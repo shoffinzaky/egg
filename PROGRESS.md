@@ -83,13 +83,14 @@
 | 21 | v4: jalan-jalan ke Pantai/Hutan/Gunung, hadiah koin/makanan/harta langka | done (belum diuji) | `Engine.startTrip/finishTrip` |
 | 22 | v4: R8 (minify + shrink resources), targetSdk 35, ukuran APK dicatat di log CI | done (belum diuji) | `proguard-rules.pro` menjaga nama enum untuk simpanan |
 | 23 | Build v4 | done | Build 6 sukses. APK 1,07 MB (sebelumnya ~6 MB) |
-| 24 | Nama file rilis jadi `egg.apk` (nama aplikasi di HP tetap Telurku); ikon telur diperbesar | in progress | Ikon dibuat oleh `tools/icon.py` (pratinjau `tools/icon_preview.png`) |
+| 24 | Nama file rilis jadi `egg.apk` (nama aplikasi di HP tetap Telurku); ikon telur diperbesar | done | Build 7 sukses, APK 1,07 MB. Ikon dibuat oleh `tools/icon.py` (pratinjau `tools/icon_preview.png`) |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 7 | f38eddc | sukses | File rilis sekarang `egg.apk`, ikon telur lebih besar. APK 1,07 MB. |
 | 6 | 765014a | sukses | **v0.4** (suara, prestasi, kebun, jalan-jalan, R8, targetSdk 35). **APK 1,07 MB.** Kunci permanen. Perlu diuji: simpanan lama tetap terbaca setelah R8. |
 | 5 | 6880e6e | gagal | v0.4: `when` di `Sprites.food` belum punya cabang WORTEL/JAGUNG/STROBERI. Diperbaiki dengan memakai gambar `CropArt`. |
 | 4 | 473820a | sukses | **v0.3** (Kelinci, Pinguin, Naga Emas, dekorasi kamar, cuaca, event). Kunci permanen. |
@@ -98,6 +99,12 @@
 | 1 | 7e03079 | sukses | Kompilasi lolos. Secrets signing belum diisi, jadi APK memakai kunci sementara (nanti harus uninstall sebelum pasang versi bertanda tangan permanen). |
 
 ## Ide / TODO berikutnya
+
+- **Mode teman/pasangan (ide pengguna, belum dikerjakan):** masing-masing tetap punya pet sendiri di HP sendiri,
+  lalu saling berinteraksi. Rencana: Firebase sebagai "kotak surat" (profil pet + kiriman), berteman lewat kode
+  seperti EGG-4821, game tetap jalan offline. Fitur bertahap: (1) Teman + Kirim Hadiah + Keakraban,
+  (2) Berkunjung + Mini-game Tanding, (3) Jalan-jalan Berdua + Telur Persahabatan (warna campuran).
+  Perlu: pengguna membuat proyek Firebase sendiri, izin INTERNET, APK naik ~1-2 MB.
 
 - Widget layar utama (ditunda pengguna).
 - Ekspresi wajah lebih beragam, animasi makan, ulang tahun pet, foto pet untuk dibagikan.
