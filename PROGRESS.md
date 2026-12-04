@@ -73,13 +73,14 @@
 | 14 | v3: hewan baru Kelinci (biasa), Pinguin (jarang), Naga Emas (super langka, telur pelangi) | done (belum diuji) | Sprite di `tools/sprites.py` → `SpriteData.kt` (ada peta `ALL`) |
 | 15 | v3: dekorasi kamar (3 dinding, 2 karpet, 4 perabot dengan efek) + tab Dekorasi di Toko | done (belum diuji) | `Decor` di Model, gambar di `Scene.kt` |
 | 16 | v3: cuaca tiap 3 jam (cerah/berawan/hujan) + event (akhir pekan, Desember, 1 Jan, 17 Ags) | done (belum diuji) | `Engine.weatherAt`, `Engine.eventAt` |
-| 17 | Build v3 | in progress | |
+| 17 | Build v3 | done | Build 4 sukses, tanda tangan permanen |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 4 | 473820a | sukses | **v0.3** (Kelinci, Pinguin, Naga Emas, dekorasi kamar, cuaca, event). Kunci permanen. |
 | 3 | d953a6e | sukses | **v0.2** (koin, toko, aksesori, 2 mini-game baru, kode simpanan, mode cepat). Kunci permanen. |
 | 2 | 50328fc | sukses | **Tanda tangan permanen aktif** (secrets terbaca). APK aman dipasang di HP. |
 | 1 | 7e03079 | sukses | Kompilasi lolos. Secrets signing belum diisi, jadi APK memakai kunci sementara (nanti harus uninstall sebelum pasang versi bertanda tangan permanen). |
