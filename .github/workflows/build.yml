@@ -62,13 +62,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk Telurku.apk
+          cp app/build/outputs/apk/release/app-release.apk egg.apk
           gh release delete latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
-          gh release create latest Telurku.apk \
+          gh release create latest egg.apk \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Telurku build ${GITHUB_RUN_NUMBER}" \
-            --notes "Unduh Telurku.apk lalu pasang di HP. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA}, tanda tangan: ${SIGNING}."
+            --notes "Unduh egg.apk lalu pasang di HP. Build ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA}, tanda tangan: ${SIGNING}."
 
       - name: Save build log to ci-logs branch
         if: always()

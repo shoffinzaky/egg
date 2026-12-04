@@ -14,7 +14,7 @@
 4. Build dilakukan oleh GitHub Actions (`.github/workflows/build.yml`) setiap push ke `main`.
    - Hasil build otomatis disimpan ke branch `ci-logs`, file `log.txt`.
      Baca dengan: `git fetch origin ci-logs` lalu `git show FETCH_HEAD:log.txt`.
-   - APK yang berhasil di-build diunggah ke GitHub Release `latest` (file `Telurku.apk`).
+   - APK yang berhasil di-build diunggah ke GitHub Release `latest` (file `egg.apk`).
    - Perubahan yang hanya menyentuh file `.md` tidak memicu build.
    - Ukuran APK tertulis di baris `apk_size_mb=` di awal `log.txt` (mulai build 5).
 5. Laptop pengguna tidak punya Java/Android SDK/`gh`; jangan mengandalkan build lokal.
@@ -83,6 +83,7 @@
 | 21 | v4: jalan-jalan ke Pantai/Hutan/Gunung, hadiah koin/makanan/harta langka | done (belum diuji) | `Engine.startTrip/finishTrip` |
 | 22 | v4: R8 (minify + shrink resources), targetSdk 35, ukuran APK dicatat di log CI | done (belum diuji) | `proguard-rules.pro` menjaga nama enum untuk simpanan |
 | 23 | Build v4 | done | Build 6 sukses. APK 1,07 MB (sebelumnya ~6 MB) |
+| 24 | Nama file rilis jadi `egg.apk` (nama aplikasi di HP tetap Telurku); ikon telur diperbesar | in progress | Ikon dibuat oleh `tools/icon.py` (pratinjau `tools/icon_preview.png`) |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build

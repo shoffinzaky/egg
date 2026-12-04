@@ -6,7 +6,7 @@ sesuai cara kamu merawatnya.
 
 ## Cara pasang
 
-1. Buka halaman **Releases** repo ini, lalu unduh `Telurku.apk` dari rilis `latest`.
+1. Buka halaman **Releases** repo ini, lalu unduh `egg.apk` dari rilis `latest`.
 2. Buka file itu di HP dan izinkan "pasang dari sumber ini" jika diminta.
 3. Saat pertama dibuka, izinkan notifikasi supaya pet bisa memanggil kamu.
 
