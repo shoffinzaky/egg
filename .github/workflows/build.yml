@@ -1,4 +1,5 @@
 name: Build APK
+# Signing: repository secrets TELURKU_KEYSTORE_B64 + TELURKU_KEYSTORE_PASSWORD (see README).
 
 on:
   push:
