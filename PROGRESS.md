@@ -65,13 +65,14 @@
 | 10 | v2: 6 aksesori + Toko (pratinjau, beli, pakai, lepas) | done (belum diuji) | `ui/Shop.kt`, posisi aksesori dihitung dari sprite (`drawAccessory`) |
 | 11 | v2: mini-game Tebak Arah & Lompat Batu, menu pilih game | done (belum diuji) | `ui/Games2.kt` |
 | 12 | v2: kode simpanan (salin/tempel, pindah HP) + mode cepat 60x | done (belum diuji) | Layar "Lainnya" |
-| 13 | Build v2 | in progress | |
+| 13 | Build v2 | done | Build 3 sukses, tanda tangan permanen |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 3 | d953a6e | sukses | **v0.2** (koin, toko, aksesori, 2 mini-game baru, kode simpanan, mode cepat). Kunci permanen. |
 | 2 | 50328fc | sukses | **Tanda tangan permanen aktif** (secrets terbaca). APK aman dipasang di HP. |
 | 1 | 7e03079 | sukses | Kompilasi lolos. Secrets signing belum diisi, jadi APK memakai kunci sementara (nanti harus uninstall sebelum pasang versi bertanda tangan permanen). |
 
