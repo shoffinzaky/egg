@@ -82,13 +82,14 @@
 | 20 | v4: kebun 3 petak (Wortel/Jagung/Stroberi), siram, panen ke Dapur; hujan = tersiram | done (belum diuji) | `ui/Garden.kt`; makanan kebun `buyable = false` |
 | 21 | v4: jalan-jalan ke Pantai/Hutan/Gunung, hadiah koin/makanan/harta langka | done (belum diuji) | `Engine.startTrip/finishTrip` |
 | 22 | v4: R8 (minify + shrink resources), targetSdk 35, ukuran APK dicatat di log CI | done (belum diuji) | `proguard-rules.pro` menjaga nama enum untuk simpanan |
-| 23 | Build v4 | in progress | |
+| 23 | Build v4 | done | Build 6 sukses. APK 1,07 MB (sebelumnya ~6 MB) |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 6 | 765014a | sukses | **v0.4** (suara, prestasi, kebun, jalan-jalan, R8, targetSdk 35). **APK 1,07 MB.** Kunci permanen. Perlu diuji: simpanan lama tetap terbaca setelah R8. |
 | 5 | 6880e6e | gagal | v0.4: `when` di `Sprites.food` belum punya cabang WORTEL/JAGUNG/STROBERI. Diperbaiki dengan memakai gambar `CropArt`. |
 | 4 | 473820a | sukses | **v0.3** (Kelinci, Pinguin, Naga Emas, dekorasi kamar, cuaca, event). Kunci permanen. |
 | 3 | d953a6e | sukses | **v0.2** (koin, toko, aksesori, 2 mini-game baru, kode simpanan, mode cepat). Kunci permanen. |
