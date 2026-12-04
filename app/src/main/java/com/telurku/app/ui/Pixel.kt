@@ -136,6 +136,9 @@ object Sprites {
         Food.BUAH -> FRUIT to FRUIT_PAL
         Food.IKAN -> FISH to FISH_PAL
         Food.ES_KRIM -> ICE to ICE_PAL
+        Food.WORTEL -> CropArt.WORTEL to CropArt.PAL
+        Food.JAGUNG -> CropArt.JAGUNG to CropArt.PAL
+        Food.STROBERI -> CropArt.STROBERI to CropArt.PAL
     }
 
     val LETTER = listOf(

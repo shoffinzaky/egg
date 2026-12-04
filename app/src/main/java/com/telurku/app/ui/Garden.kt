@@ -36,7 +36,7 @@ import com.telurku.app.game.Game
 import com.telurku.app.game.Weather
 import kotlinx.coroutines.delay
 
-private object CropArt {
+internal object CropArt {
     val SEED = listOf(
         "........",
         "........",

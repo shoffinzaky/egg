@@ -89,6 +89,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 5 | 6880e6e | gagal | v0.4: `when` di `Sprites.food` belum punya cabang WORTEL/JAGUNG/STROBERI. Diperbaiki dengan memakai gambar `CropArt`. |
 | 4 | 473820a | sukses | **v0.3** (Kelinci, Pinguin, Naga Emas, dekorasi kamar, cuaca, event). Kunci permanen. |
 | 3 | d953a6e | sukses | **v0.2** (koin, toko, aksesori, 2 mini-game baru, kode simpanan, mode cepat). Kunci permanen. |
 | 2 | 50328fc | sukses | **Tanda tangan permanen aktif** (secrets terbaca). APK aman dipasang di HP. |
