@@ -58,13 +58,14 @@
 | 4 | Gambar pixel + ruangan + UI | done (belum diuji) | `game/SpriteData.kt`, `ui/` |
 | 5 | Mini-game Tangkap Buah & Cari Jejak, notifikasi | done (belum diuji) | `ui/Games.kt`, `notify/CareWorker.kt` |
 | 6 | Push pertama, perbaiki error build, APK jadi | done | Build 1 sukses tanpa error kompilasi |
-| 7 | Pengguna menambahkan 2 secrets signing, lalu build ulang | todo | Nilainya ada di `keystore/TELURKU_KEYSTORE_*.txt` |
-| 8 | Uji di HP (dilakukan pengguna) | todo | |
+| 7 | Pengguna menambahkan 2 secrets signing, lalu build ulang | done | Build 2 ditandatangani kunci permanen. Secrets disalin lewat terminal (`Get-Content ... -Raw \| Set-Clipboard`) lalu ditempel di halaman Settings → Secrets. |
+| 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 2 | 50328fc | sukses | **Tanda tangan permanen aktif** (secrets terbaca). APK aman dipasang di HP. |
 | 1 | 7e03079 | sukses | Kompilasi lolos. Secrets signing belum diisi, jadi APK memakai kunci sementara (nanti harus uninstall sebelum pasang versi bertanda tangan permanen). |
 
 ## Ide / TODO berikutnya
