@@ -57,7 +57,7 @@
 | 3 | Logika game (Model, Engine, Store) | done (belum diuji) | `game/` |
 | 4 | Gambar pixel + ruangan + UI | done (belum diuji) | `game/SpriteData.kt`, `ui/` |
 | 5 | Mini-game Tangkap Buah & Cari Jejak, notifikasi | done (belum diuji) | `ui/Games.kt`, `notify/CareWorker.kt` |
-| 6 | Push pertama, perbaiki error build, APK jadi | in progress | |
+| 6 | Push pertama, perbaiki error build, APK jadi | done | Build 1 sukses tanpa error kompilasi |
 | 7 | Pengguna menambahkan 2 secrets signing, lalu build ulang | todo | Nilainya ada di `keystore/TELURKU_KEYSTORE_*.txt` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | |
 
@@ -65,6 +65,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 1 | 7e03079 | sukses | Kompilasi lolos. Secrets signing belum diisi, jadi APK memakai kunci sementara (nanti harus uninstall sebelum pasang versi bertanda tangan permanen). |
 
 ## Ide / TODO berikutnya
 
