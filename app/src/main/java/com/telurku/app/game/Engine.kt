@@ -30,6 +30,31 @@ object Engine {
 
     fun isNight(hour: Int) = hour >= 22 || hour < 6
 
+    /** Weather changes every 3 hours; the same for a given time on every run. */
+    fun weatherAt(time: Long): Weather {
+        val block = time / (3L * 60 * 60 * 1000)
+        return when (Random(block * 7919 + 13).nextInt(10)) {
+            in 0..4 -> Weather.CERAH
+            in 5..7 -> Weather.BERAWAN
+            else -> Weather.HUJAN
+        }
+    }
+
+    /** Today's special event, if any. Holidays win over the weekend. */
+    fun eventAt(time: Long): GameEvent? {
+        val c = Calendar.getInstance().apply { timeInMillis = time }
+        val month = c.get(Calendar.MONTH) + 1
+        val day = c.get(Calendar.DAY_OF_MONTH)
+        val dow = c.get(Calendar.DAY_OF_WEEK)
+        return when {
+            month == 1 && day == 1 -> GameEvent.TAHUN_BARU
+            month == 8 && day == 17 -> GameEvent.KEMERDEKAAN
+            dow == Calendar.SATURDAY || dow == Calendar.SUNDAY -> GameEvent.AKHIR_PEKAN
+            month == 12 -> GameEvent.LIBURAN
+            else -> null
+        }
+    }
+
     fun nowHour(): Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
 
     /** A brand new game: one random egg. */
@@ -50,13 +75,13 @@ object Engine {
         val cal = Calendar.getInstance().apply { timeInMillis = g.lastUpdate }
         for (i in 0 until steps) {
             cal.add(Calendar.SECOND, 60 / factor)
-            step(g, cal.get(Calendar.HOUR_OF_DAY))
+            step(g, cal.get(Calendar.HOUR_OF_DAY), cal.timeInMillis)
             if (g.retired) break
         }
         g.lastUpdate = if (wanted > steps || g.retired) now else g.lastUpdate + elapsed * 60_000L
     }
 
-    private fun step(g: Game, hour: Int) {
+    private fun step(g: Game, hour: Int, time: Long) {
         if (g.runaway) return
         g.ageMinutes++
 
@@ -68,17 +93,24 @@ object Engine {
         val night = isNight(hour)
         val r = 1.0 / 60.0
         if (g.asleep) {
-            g.energy += 15 * r
+            g.energy += (if (Decor.KASUR in g.placedDecor) 20 else 15) * r
             if (!night && g.energy >= 100) {
                 g.asleep = false
                 g.message = "${g.name} bangun. Selamat pagi!"
             }
         } else {
             val t = g.trait
+            val weatherMood = when (weatherAt(time)) {
+                Weather.HUJAN -> if (t == Trait.CERIA) 1.0 else 1.25
+                Weather.CERAH -> 0.9
+                Weather.BERAWAN -> 1.0
+            }
+            val toy = if (Decor.BOLA in g.placedDecor) 0.85 else 1.0
+            val plant = if (Decor.TANAMAN in g.placedDecor) 0.8 else 1.0
             g.hunger -= 7 * t.hungerRate * r
-            g.happy -= 5 * t.happyRate * r * (if (g.sick) 2 else 1)
+            g.happy -= 5 * t.happyRate * r * (if (g.sick) 2 else 1) * weatherMood * toy
             g.energy -= 4 * t.energyRate * r * (if (night) 2 else 1)
-            g.clean -= (3 * t.cleanRate + 4 * g.poops) * r
+            g.clean -= (3 * t.cleanRate * plant + 4 * g.poops) * r
 
             g.poopTimer++
             if (g.poopTimer >= POOP_EVERY_MIN) {
@@ -223,18 +255,21 @@ object Engine {
     }
 
     private fun layEgg(g: Game, bonus: Int) {
+        val wSuper = 1 + bonus
         val wLangka = 5 + bonus * 4
         val wJarang = 25 + bonus * 8
         val wBiasa = max(30, 100 - wLangka - wJarang)
-        val roll = Random.nextInt(wBiasa + wJarang + wLangka)
+        val roll = Random.nextInt(wBiasa + wJarang + wLangka + wSuper)
         val rarity = when {
-            roll < wLangka -> Rarity.LANGKA
-            roll < wLangka + wJarang -> Rarity.JARANG
+            roll < wSuper -> Rarity.SUPER
+            roll < wSuper + wLangka -> Rarity.LANGKA
+            roll < wSuper + wLangka + wJarang -> Rarity.JARANG
             else -> Rarity.BIASA
         }
         g.species = Species.entries.filter { it.rarity == rarity }.random()
         // the pattern on the shell is a hint that is right most of the time
-        g.eggRarity = if (Random.nextInt(100) < 80) rarity else Rarity.entries.random()
+        g.eggRarity = if (rarity == Rarity.SUPER || Random.nextInt(100) < 80) rarity
+            else Rarity.entries.filter { it != Rarity.SUPER }.random()
         g.trait = Trait.entries.random()
         g.name = NAMES.random()
         g.stage = Stage.TELUR
@@ -247,6 +282,7 @@ object Engine {
         g.runaway = false; g.retired = false
         g.lastUpdate = System.currentTimeMillis()
         g.message = when (g.eggRarity) {
+            Rarity.SUPER -> "Telur pelangi?! Belum pernah ada yang seperti ini..."
             Rarity.LANGKA -> "Telur berkilau terdampar di pantai! Sepertinya langka..."
             Rarity.JARANG -> "Telur bertotol terdampar di pantai. Isinya apa, ya?"
             Rarity.BIASA -> "Sebuah telur terdampar di pantai. Tunggu sebentar..."
@@ -285,8 +321,21 @@ object Engine {
         val day = c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
         if (day == g.lastGiftDay) return false
         g.lastGiftDay = day
-        g.coins += DAILY_GIFT
-        g.message = "Hadiah harian: $DAILY_GIFT koin! Sampai jumpa besok."
+        val event = eventAt(now)
+        val amount = when (event) {
+            GameEvent.TAHUN_BARU, GameEvent.KEMERDEKAAN -> 100
+            GameEvent.AKHIR_PEKAN -> DAILY_GIFT * 2
+            GameEvent.LIBURAN -> DAILY_GIFT + 10
+            null -> DAILY_GIFT
+        }
+        g.coins += amount
+        g.message = when (event) {
+            GameEvent.TAHUN_BARU -> "Selamat Tahun Baru! Hadiah spesial $amount koin!"
+            GameEvent.KEMERDEKAAN -> "Merdeka! Hadiah Hari Kemerdekaan $amount koin!"
+            GameEvent.AKHIR_PEKAN -> "Akhir pekan! Hadiah harian dobel: $amount koin."
+            GameEvent.LIBURAN -> "Bulan liburan! Hadiah harian $amount koin."
+            null -> "Hadiah harian: $amount koin! Sampai jumpa besok."
+        }
         return true
     }
 
@@ -298,6 +347,29 @@ object Engine {
         g.equipped = a
         g.message = "${a.label} dibeli dan langsung dipakai!"
         return true
+    }
+
+    fun buyDecor(g: Game, d: Decor): Boolean {
+        if (d in g.ownedDecor) return false
+        if (g.coins < d.price) { g.message = "Koinnya kurang. ${d.label} harganya ${d.price} koin."; return false }
+        g.coins -= d.price
+        g.ownedDecor.add(d)
+        place(g, d)
+        g.message = "${d.label} dibeli dan dipasang di kamar!"
+        return true
+    }
+
+    /** Puts a decoration in the room. Walls and rugs replace the one already there. */
+    fun place(g: Game, d: Decor) {
+        if (d !in g.ownedDecor) return
+        if (d.slot != DecorSlot.PERABOT) g.placedDecor.removeAll { it.slot == d.slot }
+        g.placedDecor.add(d)
+        g.message = "${d.label} dipasang."
+    }
+
+    fun unplace(g: Game, d: Decor) {
+        g.placedDecor.remove(d)
+        g.message = "${d.label} dilepas."
     }
 
     fun wear(g: Game, a: Accessory?) {

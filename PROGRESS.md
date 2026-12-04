@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-04 (v2)
+**Last updated:** 2026-12-04 (v3)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -33,7 +33,7 @@
 |---|---|
 | APK Android langsung (bukan game web) | Pengguna hanya memakai Android. Notifikasi dan simpanan lebih andal. |
 | Kotlin + Compose, struktur build sama dengan Guardrail | Sistem build CI sudah terbukti jalan. |
-| Gambar pixel ditulis sebagai teks di `SpriteData.kt` | Tidak perlu file gambar; mudah diubah. Pratinjau dibuat dengan skrip Python sementara. |
+| Gambar pixel ditulis sebagai teks di `SpriteData.kt` | Tidak perlu file gambar; mudah diubah. Sumbernya `tools/sprites.py` (jalankan `python tools/sprites.py preview.png app/src/main/java/com/telurku/app/game/SpriteData.kt` untuk pratinjau + regenerasi). |
 | Simulasi per menit dari `lastUpdate` (maks 20 hari) | Waktu terasa berjalan walau aplikasi ditutup. |
 | Worker notifikasi tidak menyimpan game | Menghindari tabrakan simpanan dengan aplikasi; simulasi deterministik. |
 | Status berhenti turun saat tidur; pet tertidur sendiri kalau energi habis | Supaya tidak perlu bangun malam-malam. |
@@ -48,6 +48,10 @@
 - Kabur: kenyang atau senang di 0 selama 12 jam, atau sehat 0.
 - Koin: awal 30, hadiah harian 20, pensiun 50; Tangkap Buah 1/buah, Tebak Arah 3/benar, Lompat Batu 1/batu.
 - Mode cepat: 60 menit game per menit asli (jam siang/malam tetap jam asli).
+- Telur: peluang dasar Biasa ~69%, Jarang 25%, Langka 5%, Super 1% (naik dengan bonus perawatan).
+- Cuaca: hujan → senang turun 1.25x (kecuali Ceria), cerah → 0.9x. Kasur: energi tidur 20/jam (bukan 15).
+  Tanaman: kotor 0.8x. Bola: senang 0.85x.
+- Hadiah harian: 20; akhir pekan 40; Desember 30; 1 Jan & 17 Ags 100.
 - Wujud dewasa: Gembul kalau kue ≥ 8 dan > 60% jumlah nasi; Bintang kalau (kesalahan + 3×kabur) ≤ 3.
 
 ## Status
@@ -66,6 +70,10 @@
 | 11 | v2: mini-game Tebak Arah & Lompat Batu, menu pilih game | done (belum diuji) | `ui/Games2.kt` |
 | 12 | v2: kode simpanan (salin/tempel, pindah HP) + mode cepat 60x | done (belum diuji) | Layar "Lainnya" |
 | 13 | Build v2 | done | Build 3 sukses, tanda tangan permanen |
+| 14 | v3: hewan baru Kelinci (biasa), Pinguin (jarang), Naga Emas (super langka, telur pelangi) | done (belum diuji) | Sprite di `tools/sprites.py` → `SpriteData.kt` (ada peta `ALL`) |
+| 15 | v3: dekorasi kamar (3 dinding, 2 karpet, 4 perabot dengan efek) + tab Dekorasi di Toko | done (belum diuji) | `Decor` di Model, gambar di `Scene.kt` |
+| 16 | v3: cuaca tiap 3 jam (cerah/berawan/hujan) + event (akhir pekan, Desember, 1 Jan, 17 Ags) | done (belum diuji) | `Engine.weatherAt`, `Engine.eventAt` |
+| 17 | Build v3 | in progress | |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
@@ -78,5 +86,7 @@
 
 ## Ide / TODO berikutnya
 
-- v3: dekorasi kamar, cuaca, hewan baru, event spesial.
+- Ekspresi wajah lebih beragam, animasi makan.
+- Lebih banyak hewan (mis. unicorn, kura-kura) dan mini-game.
+- Pengaturan suara/getar.
 - Ekspresi wajah lebih beragam (senang/sedih) di sprite.

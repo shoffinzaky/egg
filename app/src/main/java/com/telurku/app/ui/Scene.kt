@@ -7,7 +7,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.telurku.app.game.Decor
 import com.telurku.app.game.Engine
+import com.telurku.app.game.GameEvent
+import com.telurku.app.game.Weather
 import com.telurku.app.game.Food
 import com.telurku.app.game.Game
 import com.telurku.app.game.Mood
@@ -28,7 +31,7 @@ fun PetScene(g: Game, now: Long, treat: Food?, modifier: Modifier = Modifier) {
         val px = size.width / SCENE_W
         val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
 
-        drawRoom(px, hour)
+        drawRoom(g, px, hour, now)
 
         when {
             g.runaway -> {
@@ -55,48 +58,189 @@ fun PetScene(g: Game, now: Long, treat: Food?, modifier: Modifier = Modifier) {
     }
 }
 
-private fun DrawScope.drawRoom(px: Float, hour: Int) {
-    val wall = Color(0xFFFFE9C7)
-    val wallStripe = Color(0xFFFFDDB0)
-    val floor = Color(0xFFC98B5B)
-    val floorDark = Color(0xFFA86F45)
+private fun DrawScope.drawRoom(g: Game, px: Float, hour: Int, now: Long) {
+    val placed = g.placedDecor
+    val night = Engine.isNight(hour)
 
+    // wall
+    val (wall, wallStripe) = when {
+        Decor.DINDING_BIRU in placed -> Color(0xFFCDEBFF) to Color(0xFFB5DEFF)
+        Decor.DINDING_HIJAU in placed -> Color(0xFFD8F5C8) to Color(0xFFC2EBAE)
+        Decor.DINDING_BINTANG in placed -> Color(0xFF3A3170) to Color(0xFF433A80)
+        else -> Color(0xFFFFE9C7) to Color(0xFFFFDDB0)
+    }
     drawRect(wall, Offset.Zero, Size(SCENE_W * px, FLOOR_Y * px))
     for (x in 0 until SCENE_W step 6) {
         drawRect(wallStripe, Offset(x * px, 0f), Size(2 * px, FLOOR_Y * px))
     }
+    if (Decor.DINDING_BINTANG in placed) {
+        listOf(3 to 5, 12 to 12, 21 to 3, 30 to 9, 37 to 20, 8 to 24, 26 to 27, 17 to 18).forEach { (x, y) ->
+            val twinkle = ((now / 500 + x) % 4).toInt() != 0
+            if (twinkle) drawRect(Pal.yellow, Offset(x * px, y * px), Size(px, px))
+        }
+    }
+
+    // floor
+    val floor = Color(0xFFC98B5B)
+    val floorDark = Color(0xFFA86F45)
     drawRect(floor, Offset(0f, FLOOR_Y * px), Size(SCENE_W * px, (SCENE_H - FLOOR_Y) * px))
     for (x in 0 until SCENE_W step 8) {
         drawRect(floorDark, Offset(x * px, FLOOR_Y * px), Size(px, (SCENE_H - FLOOR_Y) * px))
     }
     drawRect(Pal.outline, Offset(0f, FLOOR_Y * px), Size(SCENE_W * px, px * 0.6f))
 
-    // window with the real sky
+    // window with the real sky and the current weather
+    val weather = Engine.weatherAt(now)
     val wx = 44f; val wy = 4f; val ww = 16f; val wh = 12f
     val sky = when {
-        Engine.isNight(hour) -> Color(0xFF1E2A5A)
+        night -> if (weather == Weather.CERAH) Color(0xFF1E2A5A) else Color(0xFF262A40)
+        weather == Weather.HUJAN -> Color(0xFF8E9BB0)
         hour in 17..18 -> Color(0xFFFF9E6B)
         hour in 6..7 -> Color(0xFFFFC6A8)
+        weather == Weather.BERAWAN -> Color(0xFFB4D8EE)
         else -> Color(0xFF8FD3FF)
     }
     drawRect(Pal.outline, Offset((wx - 1) * px, (wy - 1) * px), Size((ww + 2) * px, (wh + 2) * px))
     drawRect(sky, Offset(wx * px, wy * px), Size(ww * px, wh * px))
-    if (Engine.isNight(hour)) {
-        drawRect(Color(0xFFFFF3C4), Offset((wx + 10) * px, (wy + 2) * px), Size(3 * px, 3 * px))
-        listOf(2 to 3, 6 to 8, 13 to 9, 4 to 6).forEach { (x, y) ->
-            drawRect(Color.White, Offset((wx + x) * px, (wy + y) * px), Size(px * 0.7f, px * 0.7f))
+    when {
+        night && weather == Weather.CERAH -> {
+            drawRect(Color(0xFFFFF3C4), Offset((wx + 10) * px, (wy + 2) * px), Size(3 * px, 3 * px))
+            listOf(2 to 3, 6 to 8, 13 to 9, 4 to 6).forEach { (x, y) ->
+                drawRect(Color.White, Offset((wx + x) * px, (wy + y) * px), Size(px * 0.7f, px * 0.7f))
+            }
         }
-    } else {
-        drawRect(Color(0xFFFFE27A), Offset((wx + 2) * px, (wy + 2) * px), Size(3 * px, 3 * px))
-        drawRect(Color.White, Offset((wx + 7) * px, (wy + 7) * px), Size(6 * px, 2 * px))
-        drawRect(Color.White, Offset((wx + 8) * px, (wy + 6) * px), Size(3 * px, px))
+        weather == Weather.CERAH -> {
+            drawRect(Color(0xFFFFE27A), Offset((wx + 2) * px, (wy + 2) * px), Size(3 * px, 3 * px))
+            drawRect(Color.White, Offset((wx + 7) * px, (wy + 7) * px), Size(6 * px, 2 * px))
+            drawRect(Color.White, Offset((wx + 8) * px, (wy + 6) * px), Size(3 * px, px))
+        }
+        else -> {
+            val cloud = if (night) Color(0xFF4A4F66) else Color(0xFFE4E8EE)
+            val drift = ((now / 700) % 4).toInt()
+            drawRect(cloud, Offset((wx + 1 + drift) * px, (wy + 2) * px), Size(7 * px, 2 * px))
+            drawRect(cloud, Offset((wx + 2 + drift) * px, (wy + 1) * px), Size(4 * px, px))
+            drawRect(cloud, Offset((wx + 9 - drift / 2) * px, (wy + 4) * px), Size(6 * px, 2 * px))
+        }
+    }
+    if (weather == Weather.HUJAN) {
+        val fall = ((now / 120) % 4).toInt()
+        for (i in 0 until 7) {
+            val rx = wx + 1 + (i * 5) % 15
+            val ry = wy + 5 + ((i * 3 + fall) % 6)
+            drawRect(Color(0xFFCFE8FF), Offset(rx * px, ry * px), Size(px * 0.5f, px * 1.5f))
+        }
     }
     drawRect(Pal.outline, Offset((wx + ww / 2 - 0.5f) * px, wy * px), Size(px, wh * px))
     drawRect(Pal.outline, Offset(wx * px, (wy + wh / 2 - 0.5f) * px), Size(ww * px, px))
 
-    // little rug
-    drawRect(Color(0xFFFF8FA3), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, 3 * px))
-    drawRect(Color(0xFFFFB6C9), Offset(20 * px, (FLOOR_Y + 3) * px), Size(24 * px, px))
+    // rug
+    when {
+        Decor.KARPET_PELANGI in placed -> {
+            val bands = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF7FC8F8))
+            for (i in 0 until 7) {
+                drawRect(bands[i % 4], Offset((18 + i * 4) * px, (FLOOR_Y + 2) * px), Size(4 * px, 3 * px))
+            }
+        }
+        Decor.KARPET_BIRU in placed -> {
+            drawRect(Color(0xFF7FC8F8), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, 3 * px))
+            drawRect(Color(0xFFB5DEFF), Offset(20 * px, (FLOOR_Y + 3) * px), Size(24 * px, px))
+        }
+        else -> {
+            drawRect(Color(0xFFFF8FA3), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, 3 * px))
+            drawRect(Color(0xFFFFB6C9), Offset(20 * px, (FLOOR_Y + 3) * px), Size(24 * px, px))
+        }
+    }
+
+    // furniture
+    if (Decor.KASUR in placed) {
+        drawSprite(Furniture.BED, Furniture.BED_PAL, 1 * px, (FLOOR_Y - 5) * px, px)
+    }
+    if (Decor.TANAMAN in placed) {
+        drawSprite(Furniture.PLANT, Furniture.PLANT_PAL, 57 * px, (FLOOR_Y - 8) * px, px)
+    }
+    if (Decor.BOLA in placed) {
+        drawSprite(Furniture.BALL, Furniture.BALL_PAL, 49 * px, (FLOOR_Y + 1) * px, px)
+    }
+    if (Decor.LAMPU in placed) {
+        if (night) {
+            drawRect(Color(0x33FFE27A), Offset(0f, 2 * px), Size(16 * px, 16 * px))
+        }
+        drawSprite(Furniture.LAMP, Furniture.LAMP_PAL, 5 * px, 6 * px, px)
+    }
+
+    // decorations for today's event
+    val event = Engine.eventAt(now)
+    when (event) {
+        GameEvent.KEMERDEKAAN -> {
+            drawRect(Pal.outline, Offset(0f, 1 * px), Size(SCENE_W * px, px * 0.4f))
+            for (i in 0 until 16) {
+                val c = if (i % 2 == 0) Color(0xFFE84A5F) else Color.White
+                drawRect(c, Offset((i * 4 + 1) * px, 1.4f * px), Size(3 * px, px))
+                drawRect(c, Offset((i * 4 + 2) * px, 2.4f * px), Size(px, px))
+            }
+        }
+        GameEvent.LIBURAN, GameEvent.TAHUN_BARU -> {
+            val colors = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF7FC8F8))
+            val blink = ((now / 600) % 2).toInt()
+            drawRect(Color(0xFF3E9A52), Offset(0f, 1.5f * px), Size(SCENE_W * px, px * 0.4f))
+            for (i in 0 until 16) {
+                drawRect(colors[(i + blink) % 4], Offset((i * 4 + 1) * px, 2 * px), Size(px, px))
+            }
+            if (event == GameEvent.TAHUN_BARU) {
+                for (i in 0 until 10) {
+                    val cx = (i * 13 + (now / 300) % 5) % SCENE_W
+                    val cy = (i * 7 + now / 200) % FLOOR_Y
+                    drawRect(colors[i % 4], Offset(cx * px, cy * px), Size(px * 0.7f, px * 0.7f))
+                }
+            }
+        }
+        else -> Unit
+    }
+}
+
+/** Furniture pixel art. */
+private object Furniture {
+    val BED = listOf(
+        "oooo..........",
+        "owwooooooooooo",
+        "owwbbbbbbbbbbo",
+        "oddddddddddddo",
+        "oooooooooooooo",
+        "o............o",
+    )
+    val BED_PAL = mapOf('o' to Pal.outline, 'w' to Color.White, 'b' to Color(0xFFFFB6C9), 'd' to Color(0xFFB0703C))
+
+    val PLANT = listOf(
+        ".g..g.",
+        "ggg.gg",
+        ".gggg.",
+        "..gg..",
+        "oooooo",
+        "obbbbo",
+        "obbbbo",
+        ".obbo.",
+        ".oooo.",
+    )
+    val PLANT_PAL = mapOf('g' to Color(0xFF6BCB77), 'o' to Pal.outline, 'b' to Color(0xFFD9782E))
+
+    val BALL = listOf(
+        ".ooo.",
+        "orwro",
+        "owrwo",
+        "orwro",
+        ".ooo.",
+    )
+    val BALL_PAL = mapOf('o' to Pal.outline, 'r' to Color(0xFFE84A5F), 'w' to Color.White)
+
+    val LAMP = listOf(
+        "..o..",
+        "..o..",
+        ".ooo.",
+        "oyyyo",
+        "oyyyo",
+        ".ooo.",
+    )
+    val LAMP_PAL = mapOf('o' to Pal.outline, 'y' to Color(0xFFFFE27A))
 }
 
 private fun DrawScope.drawPetInRoom(g: Game, now: Long, px: Float, treat: Food?) {

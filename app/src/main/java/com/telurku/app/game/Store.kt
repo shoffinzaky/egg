@@ -71,6 +71,8 @@ object Store {
         put("equipped", g.equipped?.name ?: "")
         put("lastGiftDay", g.lastGiftDay)
         put("fastMode", g.fastMode)
+        put("ownedDecor", JSONArray(g.ownedDecor.map { it.name }))
+        put("placedDecor", JSONArray(g.placedDecor.map { it.name }))
         put("discovered", JSONArray(g.discovered.toList()))
         put("memories", JSONArray().apply {
             g.memories.forEach { m ->
@@ -124,6 +126,12 @@ object Store {
         equipped = Accessory.entries.firstOrNull { it.name == o.optString("equipped", "") }
         lastGiftDay = o.optInt("lastGiftDay", lastGiftDay)
         fastMode = o.optBoolean("fastMode", fastMode)
+        o.optJSONArray("ownedDecor")?.let { arr ->
+            for (i in 0 until arr.length()) Decor.entries.firstOrNull { it.name == arr.getString(i) }?.let { ownedDecor.add(it) }
+        }
+        o.optJSONArray("placedDecor")?.let { arr ->
+            for (i in 0 until arr.length()) Decor.entries.firstOrNull { it.name == arr.getString(i) }?.let { placedDecor.add(it) }
+        }
         o.optJSONArray("discovered")?.let { arr ->
             for (i in 0 until arr.length()) discovered.add(arr.getString(i))
         }

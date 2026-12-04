@@ -42,6 +42,18 @@ object Pal {
             'b' to Color(0xFFF26B3A), 'd' to Color(0xFFC24A22), 'l' to Color(0xFFFFF4E6),
             'a' to Color(0xFFFFFFFF), 'p' to Color(0xFFFFB3A1),
         )
+        Species.KELINCI -> mapOf(
+            'b' to Color(0xFFF4EDF7), 'd' to Color(0xFFC9BBD6), 'l' to Color(0xFFFFD6E0),
+            'a' to Color(0xFFFFFFFF), 'p' to Color(0xFFFF8FA3),
+        )
+        Species.PINGUIN -> mapOf(
+            'b' to Color(0xFF4A5D9E), 'd' to Color(0xFF34437A), 'l' to Color(0xFFFFFFFF),
+            'a' to Color(0xFFFFA640), 'p' to Color(0xFFFF8FA3),
+        )
+        Species.NAGA_EMAS -> mapOf(
+            'b' to Color(0xFFFFC93C), 'd' to Color(0xFFD99A1E), 'l' to Color(0xFFFFF3C4),
+            'a' to Color(0xFFFF6B6B), 'p' to Color(0xFFFF8FA3),
+        )
         Species.NAGA -> mapOf(
             'b' to Color(0xFF6BCB77), 'd' to Color(0xFF3E9A52), 'l' to Color(0xFFF9E07F),
             'a' to Color(0xFF9B7BFF), 'p' to Color(0xFFFF8FA3),
@@ -52,34 +64,22 @@ object Pal {
         Rarity.BIASA -> mapOf('y' to Color(0xFFFFF3C4), 'd' to Color(0xFFE8D39A))
         Rarity.JARANG -> mapOf('y' to Color(0xFFDDF3FF), 'd' to Color(0xFFA9D4EE))
         Rarity.LANGKA -> mapOf('y' to Color(0xFFFFE27A), 'd' to Color(0xFFE0B13A))
+        Rarity.SUPER -> mapOf('y' to Color(0xFFFFF6FB), 'd' to Color(0xFFE5D4F5))
     }
 
     private val base = mapOf('o' to outline, 'e' to eye, 'w' to white, 'c' to crown)
 }
 
 object Sprites {
-    fun forPet(species: Species, stage: Stage, form: Form): List<String> = when (species) {
-        Species.KUCING -> when (stage) {
-            Stage.TELUR -> SpriteData.EGG
-            Stage.BAYI -> SpriteData.KUCING_BAYI
-            Stage.ANAK -> SpriteData.KUCING_ANAK
-            Stage.REMAJA -> SpriteData.KUCING_REMAJA
-            Stage.DEWASA -> if (form == Form.GEMBUL) SpriteData.KUCING_GEMBUL else SpriteData.KUCING_DEWASA
+    fun forPet(species: Species, stage: Stage, form: Form): List<String> {
+        val suffix = when (stage) {
+            Stage.TELUR -> return SpriteData.EGG
+            Stage.BAYI -> "BAYI"
+            Stage.ANAK -> "ANAK"
+            Stage.REMAJA -> "REMAJA"
+            Stage.DEWASA -> if (form == Form.GEMBUL) "GEMBUL" else "DEWASA"
         }
-        Species.RUBAH -> when (stage) {
-            Stage.TELUR -> SpriteData.EGG
-            Stage.BAYI -> SpriteData.RUBAH_BAYI
-            Stage.ANAK -> SpriteData.RUBAH_ANAK
-            Stage.REMAJA -> SpriteData.RUBAH_REMAJA
-            Stage.DEWASA -> if (form == Form.GEMBUL) SpriteData.RUBAH_GEMBUL else SpriteData.RUBAH_DEWASA
-        }
-        Species.NAGA -> when (stage) {
-            Stage.TELUR -> SpriteData.EGG
-            Stage.BAYI -> SpriteData.NAGA_BAYI
-            Stage.ANAK -> SpriteData.NAGA_ANAK
-            Stage.REMAJA -> SpriteData.NAGA_REMAJA
-            Stage.DEWASA -> if (form == Form.GEMBUL) SpriteData.NAGA_GEMBUL else SpriteData.NAGA_DEWASA
-        }
+        return SpriteData.ALL["${species.art}_$suffix"] ?: SpriteData.EGG
     }
 
     // Small props, drawn with their own colours.
@@ -196,7 +196,8 @@ fun DrawScope.drawSprite(
             var color = pal[c] ?: continue
             if (c == 'e' && eyesClosed) {
                 val isTop = y + 1 < rows.size && x < rows[y + 1].length && rows[y + 1][x] == 'e'
-                color = if (isTop) body else pal['o'] ?: color
+                val leftColor = if (x > 0) pal[row[x - 1]] else null
+                color = if (isTop) (leftColor ?: body) else pal['o'] ?: color
             }
             val dx = if (flip) w - 1 - x else x
             drawRect(color, Offset(left + dx * px, top + y * px), Size(px + 0.5f, px + 0.5f))
@@ -245,6 +246,12 @@ fun DrawScope.drawPetOf(
             Rarity.LANGKA -> listOf(6 to 8, 10 to 7, 8 to 11).forEach { (x, y) ->
                 drawRect(Pal.white, Offset(left + x * px, top + y * px), Size(px, px))
                 drawRect(Pal.white, Offset(left + (x - 1) * px, top + y * px), Size(px * 3, px * 0.5f))
+            }
+            Rarity.SUPER -> {
+                val bands = listOf(Color(0xFFE84A5F), Color(0xFFF7A34B), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF7FC8F8), Color(0xFF9B7BFF))
+                bands.forEachIndexed { i, c ->
+                    drawRect(c, Offset(left + 4 * px, top + (5 + i) * px), Size(8 * px, px))
+                }
             }
             Rarity.BIASA -> Unit
         }

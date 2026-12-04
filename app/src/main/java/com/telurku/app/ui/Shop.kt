@@ -33,7 +33,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import com.telurku.app.game.Accessory
+import com.telurku.app.game.Decor
+import com.telurku.app.game.DecorSlot
+import kotlinx.coroutines.delay
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Game
 import com.telurku.app.game.Rarity
@@ -45,6 +51,7 @@ import com.telurku.app.game.Store
 fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
     var preview by remember { mutableStateOf(g.equipped) }
+    var decorTab by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -59,6 +66,15 @@ fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         PixelText("Koin: ${g.coins}", size = 16, color = Pal.yellow)
         Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PixelButton("Aksesori", if (decorTab) Pal.grey else Pal.yellow, Modifier.weight(1f)) { decorTab = false }
+            PixelButton("Dekorasi", if (decorTab) Pal.yellow else Pal.grey, Modifier.weight(1f)) { decorTab = true }
+        }
+        Spacer(Modifier.height(8.dp))
+
+        if (decorTab) {
+            DecorShop(g, onChange)
+        } else {
 
         // preview of the pet wearing the selected item
         Box(
@@ -110,7 +126,71 @@ fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
         PixelText("Aksesori tetap kamu miliki walau pet berganti generasi.", size = 12, color = Pal.grey)
         PixelText("Dapatkan koin dari mini-game, hadiah harian, dan pet yang pensiun.", size = 12, color = Pal.grey)
         Spacer(Modifier.height(16.dp))
+        }
     }
+}
+
+/** Room decorations: the room above shows what is placed right now. */
+@Composable
+private fun DecorShop(g: Game, onChange: () -> Unit) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(200)
+            now = System.currentTimeMillis()
+        }
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(SCENE_W / SCENE_H.toFloat())
+            .pixelBorder()
+    ) {
+        PetScene(g, now, null, Modifier.fillMaxSize())
+    }
+    Spacer(Modifier.height(4.dp))
+    PixelText(g.message, size = 13, color = Pal.grey)
+    Spacer(Modifier.height(8.dp))
+
+    for (slot in DecorSlot.entries) {
+        PixelText(
+            when (slot) {
+                DecorSlot.DINDING -> "Dinding (pilih satu)"
+                DecorSlot.KARPET -> "Karpet (pilih satu)"
+                DecorSlot.PERABOT -> "Perabot"
+            },
+            size = 15, color = Color.White,
+        )
+        Spacer(Modifier.height(4.dp))
+        for (d in Decor.entries.filter { it.slot == slot }) {
+            val owned = d in g.ownedDecor
+            val placed = d in g.placedDecor
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 3.dp)
+                    .pixelPanel(if (placed) Color(0xFFFFF0B3) else Pal.panel)
+                    .padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    PixelText(d.label, size = 15)
+                    PixelText(d.desc, size = 11, color = Color(0xFF7A6A8A))
+                    PixelText(if (owned) "Sudah punya" else "${d.price} koin", size = 12, color = Color(0xFF7A6A8A))
+                }
+                when {
+                    placed -> PixelButton("Lepas", Pal.pink) { Engine.unplace(g, d); onChange() }
+                    owned -> PixelButton("Pasang", Pal.mint) { Engine.place(g, d); onChange() }
+                    else -> PixelButton("Beli", Pal.yellow, enabled = g.coins >= d.price) {
+                        Engine.buyDecor(g, d); onChange()
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+    PixelText("Dekorasi tetap ada di kamar walau pet berganti generasi.", size = 12, color = Pal.grey)
+    Spacer(Modifier.height(16.dp))
 }
 
 /** Save code (move to another phone) and fast test mode. */

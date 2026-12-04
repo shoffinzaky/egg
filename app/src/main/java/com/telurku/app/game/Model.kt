@@ -1,13 +1,41 @@
 package com.telurku.app.game
 
 enum class Rarity(val label: String) {
-    BIASA("Biasa"), JARANG("Jarang"), LANGKA("Langka")
+    BIASA("Biasa"), JARANG("Jarang"), LANGKA("Langka"), SUPER("Super Langka")
 }
 
-enum class Species(val label: String, val rarity: Rarity) {
-    KUCING("Kucing", Rarity.BIASA),
-    RUBAH("Rubah", Rarity.JARANG),
-    NAGA("Naga Kecil", Rarity.LANGKA);
+/** [art] names the sprite set in SpriteData (a species may reuse another's art with new colours). */
+enum class Species(val label: String, val rarity: Rarity, val art: String) {
+    KUCING("Kucing", Rarity.BIASA, "KUCING"),
+    KELINCI("Kelinci", Rarity.BIASA, "KELINCI"),
+    RUBAH("Rubah", Rarity.JARANG, "RUBAH"),
+    PINGUIN("Pinguin", Rarity.JARANG, "PINGUIN"),
+    NAGA("Naga Kecil", Rarity.LANGKA, "NAGA"),
+    NAGA_EMAS("Naga Emas", Rarity.SUPER, "NAGA");
+}
+
+enum class DecorSlot { DINDING, KARPET, PERABOT }
+
+/** Room decorations. Walls and rugs: one at a time. Furniture: any number, some with effects. */
+enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val desc: String) {
+    DINDING_BIRU("Dinding Biru Langit", DecorSlot.DINDING, 40, "Dinding biru muda yang sejuk."),
+    DINDING_HIJAU("Dinding Hijau Daun", DecorSlot.DINDING, 40, "Dinding hijau yang segar."),
+    DINDING_BINTANG("Dinding Bintang", DecorSlot.DINDING, 70, "Dinding malam penuh bintang."),
+    KARPET_BIRU("Karpet Biru", DecorSlot.KARPET, 30, "Karpet biru lembut."),
+    KARPET_PELANGI("Karpet Pelangi", DecorSlot.KARPET, 60, "Karpet warna-warni."),
+    KASUR("Kasur Empuk", DecorSlot.PERABOT, 80, "Tidur memulihkan energi lebih cepat."),
+    TANAMAN("Pot Tanaman", DecorSlot.PERABOT, 50, "Kamar lebih segar: kotor lebih lambat."),
+    BOLA("Bola Mainan", DecorSlot.PERABOT, 40, "Rasa senang turun lebih lambat."),
+    LAMPU("Lampu Dinding", DecorSlot.PERABOT, 45, "Lampu hangat yang menyala di malam hari."),
+}
+
+enum class Weather(val label: String) { CERAH("Cerah"), BERAWAN("Berawan"), HUJAN("Hujan") }
+
+enum class GameEvent(val label: String) {
+    TAHUN_BARU("Tahun Baru"),
+    KEMERDEKAAN("Hari Kemerdekaan"),
+    LIBURAN("Bulan Liburan"),
+    AKHIR_PEKAN("Akhir Pekan"),
 }
 
 /** Inborn personality. Multipliers change how fast each stat drops. */
@@ -122,6 +150,10 @@ class Game {
     val owned: MutableSet<Accessory> = mutableSetOf()
     var equipped: Accessory? = null
     var lastGiftDay: Int = -1          // yyyymmdd of the last daily gift
+
+    // room (v3)
+    val ownedDecor: MutableSet<Decor> = mutableSetOf()
+    val placedDecor: MutableSet<Decor> = mutableSetOf()
 
     /** Test mode: one real minute counts as one hour. */
     var fastMode: Boolean = false

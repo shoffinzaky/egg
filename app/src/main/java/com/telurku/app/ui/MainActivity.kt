@@ -184,6 +184,12 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
         Spacer(Modifier.height(4.dp))
         PixelText(titleLine(g), size = 16, color = Color.White)
         PixelText(subLine(g), size = 13, color = Pal.mint)
+        val event = Engine.eventAt(now)
+        PixelText(
+            "Cuaca: ${Engine.weatherAt(now).label}" + (event?.let { " | ${it.label}!" } ?: ""),
+            size = 13,
+            color = Pal.yellow,
+        )
         if (g.fastMode) PixelText("MODE CEPAT menyala (1 menit = 1 jam)", size = 12, color = Pal.pink)
         Spacer(Modifier.height(8.dp))
 
@@ -290,6 +296,7 @@ private fun titleLine(g: Game): String = when {
         Rarity.BIASA -> "Telur polos"
         Rarity.JARANG -> "Telur bertotol"
         Rarity.LANGKA -> "Telur berkilau"
+        Rarity.SUPER -> "Telur pelangi"
     }
     g.runaway -> "${g.name} kabur!"
     g.stage == Stage.DEWASA && g.form != Form.BIASA -> "${g.name} - ${g.species.label} ${g.form.label}"
@@ -354,6 +361,10 @@ private fun CollectionScreen(g: Game, onBack: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         val tips = listOf(
             "Waktu tetap berjalan walau aplikasi ditutup.",
+            "Cuaca berganti tiap 3 jam. Saat hujan pet lebih cepat murung (kecuali yang Ceria); saat cerah lebih awet senang.",
+            "Dekorasi di Toko: Kasur Empuk mempercepat tidur, Pot Tanaman bikin kamar lambat kotor, Bola Mainan bikin senang lebih awet.",
+            "Event: akhir pekan hadiah harian dobel, Desember bulan liburan, 1 Januari dan 17 Agustus hadiah 100 koin.",
+            "Ada telur pelangi super langka. Rawat pet dengan baik supaya peluangnya naik!",
             "Saat tidur (lampu mati), status tidak turun.",
             "Pup yang dibiarkan bikin kotor dan bisa sakit.",
             "Kalau lapar atau sedih terlalu lama (12 jam), dia kabur. Cari jejaknya untuk membawanya pulang.",

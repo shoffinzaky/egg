@@ -33,6 +33,14 @@ sesuai cara kamu merawatnya.
 - Mini-game baru: **Tebak Arah** dan **Lompat Batu**.
 - Menu **Lainnya**: kode simpanan untuk pindah HP, dan **mode cepat** (1 menit = 1 jam) untuk uji coba.
 
+## Tambahan versi 0.3
+
+- Hewan baru: **Kelinci** (biasa), **Pinguin** (jarang), dan **Naga Emas** (super langka, dari telur pelangi).
+- **Dekorasi kamar** di Toko: dinding, karpet, dan perabot. Beberapa perabot punya efek
+  (Kasur Empuk, Pot Tanaman, Bola Mainan).
+- **Cuaca** berganti tiap 3 jam dan terlihat di jendela; hujan bikin pet lebih cepat murung.
+- **Event**: akhir pekan (hadiah dobel), bulan Desember (lampu hias), 1 Januari dan 17 Agustus (hadiah 100 koin).
+
 ## Catatan teknis
 
 - Kotlin + Jetpack Compose. Semua gambar pixel ditulis di kode (`game/SpriteData.kt`).
