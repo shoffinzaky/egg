@@ -1,0 +1,13 @@
+.gradle/
+build/
+/app/build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.cxx/
+.kotlin/
+# APK signing key: never commit. CI gets it from repository secrets.
+/keystore/
+*.p12

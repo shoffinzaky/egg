@@ -1,0 +1,73 @@
+# Telurku — Progress Log
+
+> Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
+> Update setiap kali satu langkah selesai.
+
+**Last updated:** 2026-12-04
+
+## Cara melanjutkan (untuk Claude / sesi berikutnya)
+
+1. Baca file ini dan `README.md`.
+2. Cek tabel **Status** di bawah: lanjutkan baris pertama yang belum `done`.
+3. Folder proyek: `D:\projekku(2)\egg` (repo git sendiri, di dalam folder Guardrail tapi
+   di-exclude lewat `.git/info/exclude` milik Guardrail). Remote: github.com/shoffinzaky/egg.
+4. Build dilakukan oleh GitHub Actions (`.github/workflows/build.yml`) setiap push ke `main`.
+   - Hasil build otomatis disimpan ke branch `ci-logs`, file `log.txt`.
+     Baca dengan: `git fetch origin ci-logs` lalu `git show FETCH_HEAD:log.txt`.
+   - APK yang berhasil di-build diunggah ke GitHub Release `latest` (file `Telurku.apk`).
+   - Perubahan yang hanya menyentuh file `.md` tidak memicu build.
+5. Laptop pengguna tidak punya Java/Android SDK/`gh`; jangan mengandalkan build lokal.
+
+## Konsep (disepakati dengan pengguna)
+
+- Pet virtual pixel berwarna, sejenis Tamagotchi tapi karakter dan nama sendiri.
+- Hewan acak per telur dengan kelangkaan. Versi 1: kucing (biasa), rubah (jarang), naga kecil (langka).
+- Tidak ada kematian: kalau ditelantarkan **kabur** (bisa dibujuk pulang), kalau tua **pensiun**
+  bertualang, masuk Buku Koleksi, lalu dapat telur baru (peluang langka naik kalau dirawat baik).
+- Rencana: v1 inti perawatan → v2 koin, toko, aksesori, 2 mini-game lagi, kode simpanan
+  → v3 dekorasi kamar, cuaca, hadiah harian, hewan baru.
+
+## Keputusan penting
+
+| Keputusan | Alasan |
+|---|---|
+| APK Android langsung (bukan game web) | Pengguna hanya memakai Android. Notifikasi dan simpanan lebih andal. |
+| Kotlin + Compose, struktur build sama dengan Guardrail | Sistem build CI sudah terbukti jalan. |
+| Gambar pixel ditulis sebagai teks di `SpriteData.kt` | Tidak perlu file gambar; mudah diubah. Pratinjau dibuat dengan skrip Python sementara. |
+| Simulasi per menit dari `lastUpdate` (maks 20 hari) | Waktu terasa berjalan walau aplikasi ditutup. |
+| Worker notifikasi tidak menyimpan game | Menghindari tabrakan simpanan dengan aplikasi; simulasi deterministik. |
+| Status berhenti turun saat tidur; pet tertidur sendiri kalau energi habis | Supaya tidak perlu bangun malam-malam. |
+| SharedPreferences + JSON | Data kecil, tanpa dependency tambahan. |
+| Kunci tanda tangan terpisah dari Guardrail (`keystore/telurku.p12`, di-gitignore) | Secrets: `TELURKU_KEYSTORE_B64`, `TELURKU_KEYSTORE_PASSWORD`. |
+
+## Angka permainan (di `game/Engine.kt`)
+
+- Menetas 1 menit. Bayi s.d. 24 jam, anak s.d. 72 jam, remaja s.d. 144 jam, pensiun di 312 jam.
+- Turun per jam saat bangun: kenyang 7, senang 5, energi 4 (2x di malam 22.00–06.00), bersih 3 + 4 per pup.
+  Dikali pengali sifat. Pup tiap 4 jam (maks 5).
+- Kabur: kenyang atau senang di 0 selama 12 jam, atau sehat 0.
+- Wujud dewasa: Gembul kalau kue ≥ 8 dan > 60% jumlah nasi; Bintang kalau (kesalahan + 3×kabur) ≤ 3.
+
+## Status
+
+| # | Langkah | Status | Catatan |
+|---|---|---|---|
+| 1 | Cek setup Guardrail & repo egg | done | Repo egg kosong. Tidak ada Java/SDK/gh lokal. |
+| 2 | Kerangka proyek Gradle + CI | done | AGP 8.7.3, Kotlin 2.0.21, Gradle 8.9, minSdk 26 |
+| 3 | Logika game (Model, Engine, Store) | done (belum diuji) | `game/` |
+| 4 | Gambar pixel + ruangan + UI | done (belum diuji) | `game/SpriteData.kt`, `ui/` |
+| 5 | Mini-game Tangkap Buah & Cari Jejak, notifikasi | done (belum diuji) | `ui/Games.kt`, `notify/CareWorker.kt` |
+| 6 | Push pertama, perbaiki error build, APK jadi | in progress | |
+| 7 | Pengguna menambahkan 2 secrets signing, lalu build ulang | todo | Nilainya ada di `keystore/TELURKU_KEYSTORE_*.txt` |
+| 8 | Uji di HP (dilakukan pengguna) | todo | |
+
+## Riwayat build
+
+| Run | Commit | Hasil | Catatan |
+|---|---|---|---|
+
+## Ide / TODO berikutnya
+
+- v2: koin dari mini-game, toko, aksesori, Buku Koleksi lebih lengkap, kode simpanan untuk pindah HP.
+- Ekspresi wajah lebih beragam (senang/sedih) di sprite.
+- Mode uji cepat (waktu dipercepat) untuk mencoba pertumbuhan tanpa menunggu berhari-hari.

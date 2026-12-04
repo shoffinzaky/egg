@@ -1,0 +1,101 @@
+package com.telurku.app.game
+
+enum class Rarity(val label: String) {
+    BIASA("Biasa"), JARANG("Jarang"), LANGKA("Langka")
+}
+
+enum class Species(val label: String, val rarity: Rarity) {
+    KUCING("Kucing", Rarity.BIASA),
+    RUBAH("Rubah", Rarity.JARANG),
+    NAGA("Naga Kecil", Rarity.LANGKA);
+}
+
+/** Inborn personality. Multipliers change how fast each stat drops. */
+enum class Trait(
+    val label: String,
+    val desc: String,
+    val hungerRate: Double,
+    val happyRate: Double,
+    val energyRate: Double,
+    val cleanRate: Double,
+    val destination: String,
+) {
+    RAKUS("Rakus", "Cepat lapar, tapi senang sekali saat makan.", 1.5, 1.0, 1.0, 1.0, "Kota Kuliner"),
+    PEMALAS("Pemalas", "Energinya cepat habis dan suka tidur.", 1.0, 1.0, 1.5, 1.0, "Lembah Bantal"),
+    CERIA("Ceria", "Rasa senangnya lebih awet.", 1.0, 0.6, 1.0, 1.0, "Festival Pelangi"),
+    MANJA("Manja", "Sering minta perhatian.", 1.0, 1.4, 1.0, 1.0, "Istana Pelukan"),
+    JOROK("Jorok", "Lebih cepat kotor.", 1.0, 1.0, 1.0, 1.6, "Rawa Lumpur Ceria"),
+}
+
+enum class Stage(val label: String) {
+    TELUR("Telur"), BAYI("Bayi"), ANAK("Anak"), REMAJA("Remaja"), DEWASA("Dewasa")
+}
+
+/** Adult look, decided by how the pet was raised. */
+enum class Form(val label: String) {
+    BINTANG("Bintang"), BIASA("Biasa"), GEMBUL("Gembul")
+}
+
+data class Memory(
+    val name: String,
+    val species: Species,
+    val form: Form,
+    val trait: Trait,
+    val days: Int,
+    val destination: String,
+)
+
+/**
+ * The whole saved game. Mutable on purpose: the UI holds it in a
+ * neverEqualPolicy state and reassigns it after each change.
+ */
+class Game {
+    // pet identity
+    var name: String = "Mochi"
+    var species: Species = Species.KUCING
+    var trait: Trait = Trait.CERIA
+    var eggRarity: Rarity = Rarity.BIASA      // pattern shown on the egg (a hint)
+    var stage: Stage = Stage.TELUR
+    var form: Form = Form.BIASA
+    var ageMinutes: Long = 0
+
+    // stats, 0..100
+    var hunger: Double = 80.0   // 100 = kenyang
+    var happy: Double = 80.0
+    var energy: Double = 100.0
+    var clean: Double = 100.0
+    var health: Double = 100.0
+
+    var poops: Int = 0
+    var poopTimer: Int = 0      // awake minutes since last poop
+    var sick: Boolean = false
+    var asleep: Boolean = false
+
+    // history that decides the adult form
+    var careMistakes: Int = 0
+    var meals: Int = 0
+    var snacks: Int = 0
+    var runawayCount: Int = 0
+    var neglectMinutes: Int = 0
+
+    var runaway: Boolean = false
+    var retired: Boolean = false   // waiting for the player to see the farewell
+
+    var lastUpdate: Long = System.currentTimeMillis()
+    var message: String = "Sebuah telur misterius terdampar di pantai..."
+
+    // collection across generations
+    val memories: MutableList<Memory> = mutableListOf()
+    val discovered: MutableSet<String> = mutableSetOf()   // "KUCING:BINTANG"
+    var generation: Int = 1
+    var bestCatch: Int = 0
+
+    val stageEndsAtMinutes: Long
+        get() = when (stage) {
+            Stage.TELUR -> Engine.HATCH_MIN
+            Stage.BAYI -> Engine.BABY_END
+            Stage.ANAK -> Engine.CHILD_END
+            Stage.REMAJA -> Engine.TEEN_END
+            Stage.DEWASA -> Engine.ADULT_END
+        }
+}

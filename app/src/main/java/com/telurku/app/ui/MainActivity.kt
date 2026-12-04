@@ -1,0 +1,346 @@
+package com.telurku.app.ui
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.telurku.app.game.Engine
+import com.telurku.app.game.Form
+import com.telurku.app.game.Game
+import com.telurku.app.game.Rarity
+import com.telurku.app.game.Species
+import com.telurku.app.game.Stage
+import com.telurku.app.game.Store
+import kotlinx.coroutines.delay
+
+private enum class Screen { HOME, CATCH, TRACK, KOLEKSI }
+
+class MainActivity : ComponentActivity() {
+
+    private var game by mutableStateOf(Game(), neverEqualPolicy())
+
+    private val askNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        game = Store.load(this).also { Engine.advance(it) }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        setContent {
+            TelurkuUi(game) { changed() }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Engine.advance(game)
+        changed()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        Store.save(this, game)
+    }
+
+    /** Called after the game object was changed in place: save and redraw. */
+    private fun changed() {
+        Store.save(this, game)
+        game = game
+    }
+}
+
+@Composable
+private fun TelurkuUi(g: Game, onChange: () -> Unit) {
+    var screen by remember { mutableStateOf(Screen.HOME) }
+    BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Pal.bg)
+            .safeDrawingPadding()
+    ) {
+        when (screen) {
+            Screen.HOME -> HomeScreen(g, onChange) { screen = it }
+            Screen.CATCH -> CatchGame(g) { caught ->
+                Engine.advance(g)
+                Engine.finishCatch(g, caught)
+                onChange()
+                screen = Screen.HOME
+            }
+            Screen.TRACK -> TrackGame(
+                g,
+                onFound = {
+                    Engine.bringBack(g)
+                    onChange()
+                    screen = Screen.HOME
+                },
+                onCancel = { screen = Screen.HOME },
+            )
+            Screen.KOLEKSI -> CollectionScreen(g) { screen = Screen.HOME }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var treat by remember { mutableStateOf<Treat?>(null) }
+    var treatUntil by remember { mutableLongStateOf(0L) }
+    var feeding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        var lastAdvance = System.currentTimeMillis()
+        while (true) {
+            delay(100)
+            now = System.currentTimeMillis()
+            if (now - lastAdvance > 5_000) {
+                lastAdvance = now
+                Engine.advance(g)
+                onChange()
+            }
+        }
+    }
+
+    fun act(block: () -> Boolean, show: Treat? = null) {
+        Engine.advance(g)
+        val ok = block()
+        if (ok && show != null) {
+            treat = show
+            treatUntil = System.currentTimeMillis() + 1_800
+        }
+        onChange()
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PixelText("TELURKU", size = 24, color = Pal.yellow, modifier = Modifier.weight(1f))
+            PixelText("Generasi ${g.generation}", size = 13, color = Pal.grey)
+        }
+        Spacer(Modifier.height(4.dp))
+        PixelText(titleLine(g), size = 16, color = Color.White)
+        PixelText(subLine(g), size = 13, color = Pal.mint)
+        Spacer(Modifier.height(8.dp))
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(SCENE_W / SCENE_H.toFloat())
+                .pixelBorder()
+        ) {
+            PetScene(g, now, if (now < treatUntil) treat else null, Modifier.fillMaxSize())
+        }
+        Spacer(Modifier.height(8.dp))
+
+        Box(Modifier.fillMaxWidth().pixelPanel().padding(8.dp)) {
+            PixelText(g.message, size = 14, color = Pal.ink)
+        }
+        Spacer(Modifier.height(8.dp))
+
+        if (g.stage != Stage.TELUR && !g.runaway && !g.retired) {
+            StatBar("Kenyang", g.hunger, Pal.orange)
+            StatBar("Senang", g.happy, Pal.pink)
+            StatBar("Energi", g.energy, Pal.yellow)
+            StatBar("Bersih", g.clean, Pal.blue)
+            StatBar("Sehat", g.health, Pal.green)
+            Spacer(Modifier.height(10.dp))
+        }
+
+        when {
+            g.runaway -> {
+                PixelButton("Cari jejak ${g.name}", Pal.yellow, Modifier.fillMaxWidth()) { go(Screen.TRACK) }
+                Spacer(Modifier.height(8.dp))
+                PixelButton("Koleksi", Pal.purple, Modifier.fillMaxWidth()) { go(Screen.KOLEKSI) }
+            }
+            g.retired -> {
+                PixelButton("Terima telur baru", Pal.yellow, Modifier.fillMaxWidth()) {
+                    Engine.nextEgg(g)
+                    onChange()
+                }
+                Spacer(Modifier.height(8.dp))
+                PixelButton("Koleksi", Pal.purple, Modifier.fillMaxWidth()) { go(Screen.KOLEKSI) }
+            }
+            feeding -> {
+                PixelText("Mau kasih makan apa?", size = 14, color = Color.White)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton("Nasi", Pal.mint, Modifier.weight(1f)) {
+                        feeding = false
+                        act({ Engine.feedMeal(g) }, Treat.NASI)
+                    }
+                    PixelButton("Kue", Pal.pink, Modifier.weight(1f)) {
+                        feeding = false
+                        act({ Engine.feedSnack(g) }, Treat.KUE)
+                    }
+                    PixelButton("Batal", Pal.grey, Modifier.weight(1f)) { feeding = false }
+                }
+            }
+            else -> {
+                val egg = g.stage == Stage.TELUR
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton("Makan", Pal.orange, Modifier.weight(1f), enabled = !egg) { feeding = true }
+                    PixelButton("Main", Pal.pink, Modifier.weight(1f), enabled = !egg) {
+                        Engine.advance(g)
+                        if (Engine.canPlay(g)) go(Screen.CATCH) else onChange()
+                    }
+                    PixelButton("Mandi", Pal.blue, Modifier.weight(1f), enabled = !egg) { act({ Engine.bathe(g) }) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton(if (g.asleep) "Bangun" else "Tidur", Pal.yellow, Modifier.weight(1f), enabled = !egg) {
+                        act({ Engine.toggleSleep(g) })
+                    }
+                    PixelButton("Obat", Pal.green, Modifier.weight(1f), enabled = !egg) { act({ Engine.medicine(g) }) }
+                    PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { go(Screen.KOLEKSI) }
+                }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+private fun titleLine(g: Game): String = when {
+    g.stage == Stage.TELUR -> when (g.eggRarity) {
+        Rarity.BIASA -> "Telur polos"
+        Rarity.JARANG -> "Telur bertotol"
+        Rarity.LANGKA -> "Telur berkilau"
+    }
+    g.runaway -> "${g.name} kabur!"
+    g.stage == Stage.DEWASA && g.form != Form.BIASA -> "${g.name} - ${g.species.label} ${g.form.label}"
+    else -> "${g.name} - ${g.species.label} ${g.stage.label}"
+}
+
+private fun subLine(g: Game): String {
+    if (g.stage == Stage.TELUR) return "Sebentar lagi menetas..."
+    val days = g.ageMinutes / (24 * 60)
+    val hours = (g.ageMinutes / 60) % 24
+    return "Umur $days hari $hours jam | Sifat: ${g.trait.label}"
+}
+
+@Composable
+private fun CollectionScreen(g: Game, onBack: () -> Unit) {
+    BackHandler { onBack() }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PixelText("BUKU KOLEKSI", size = 22, color = Pal.yellow, modifier = Modifier.weight(1f))
+            PixelButton("Kembali", Pal.mint) { onBack() }
+        }
+        Spacer(Modifier.height(10.dp))
+
+        for (sp in Species.entries) {
+            val known = sp.name in g.discovered
+            PixelText(
+                if (known) "${sp.label} (${sp.rarity.label})" else "??? (${sp.rarity.label})",
+                size = 15,
+                color = Color.White,
+            )
+            Spacer(Modifier.height(4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CollectionCell(sp, Stage.BAYI, Form.BIASA, known, "Bayi", Modifier.weight(1f))
+                for (f in Form.entries) {
+                    CollectionCell(sp, Stage.DEWASA, f, "${sp.name}:${f.name}" in g.discovered, f.label, Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+
+        PixelText("KENANGAN", size = 18, color = Pal.yellow)
+        Spacer(Modifier.height(4.dp))
+        if (g.memories.isEmpty()) {
+            PixelText("Belum ada. Pet yang sudah dewasa akan berangkat bertualang dan tercatat di sini.", size = 13, color = Pal.grey)
+        }
+        for (m in g.memories) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp)) {
+                PixelText(
+                    "${m.name}: ${m.species.label} ${m.form.label}, sifat ${m.trait.label}. Dirawat ${m.days} hari, lalu bertualang ke ${m.destination}.",
+                    size = 13,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        PixelText("PANDUAN", size = 18, color = Pal.yellow)
+        Spacer(Modifier.height(4.dp))
+        val tips = listOf(
+            "Waktu tetap berjalan walau aplikasi ditutup.",
+            "Saat tidur (lampu mati), status tidak turun.",
+            "Pup yang dibiarkan bikin kotor dan bisa sakit.",
+            "Kalau lapar atau sedih terlalu lama (12 jam), dia kabur. Cari jejaknya untuk membawanya pulang.",
+            "Wujud dewasa tergantung perawatan: rajin = Bintang, kebanyakan kue = Gembul.",
+            "Setelah sekitar 13 hari dia bertualang. Makin baik perawatannya, makin besar peluang telur berikutnya langka.",
+            "Rekor Tangkap Buah: ${g.bestCatch}",
+        )
+        tips.forEach { PixelText("- $it", size = 13, color = Pal.grey) }
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+private fun CollectionCell(
+    species: Species,
+    stage: Stage,
+    form: Form,
+    known: Boolean,
+    label: String,
+    modifier: Modifier,
+) {
+    Column(modifier.pixelPanel(if (known) Pal.panel else Color(0xFF4A4060)), horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.padding(4.dp).size(56.dp)) {
+            val px = size.width / 16f
+            if (known) {
+                drawPetOf(species, stage, form, Rarity.BIASA, 0f, 0f, px)
+            } else {
+                drawSilhouette(Sprites.forPet(species, stage, form), Color(0xFF2B2140), 0f, 0f, px)
+            }
+        }
+        PixelText(if (known) label else "?", size = 11, center = true)
+    }
+}

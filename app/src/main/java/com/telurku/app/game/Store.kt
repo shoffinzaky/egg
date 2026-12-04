@@ -1,0 +1,117 @@
+package com.telurku.app.game
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Saves the game as one small JSON string in SharedPreferences. */
+object Store {
+    private const val PREFS = "telurku"
+    private const val KEY = "game"
+
+    fun load(context: Context): Game {
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+            ?: return Engine.newGame()
+        return try {
+            fromJson(JSONObject(raw))
+        } catch (e: Exception) {
+            Engine.newGame()
+        }
+    }
+
+    fun save(context: Context, g: Game) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, toJson(g).toString()).apply()
+    }
+
+    private fun toJson(g: Game): JSONObject = JSONObject().apply {
+        put("name", g.name)
+        put("species", g.species.name)
+        put("trait", g.trait.name)
+        put("eggRarity", g.eggRarity.name)
+        put("stage", g.stage.name)
+        put("form", g.form.name)
+        put("ageMinutes", g.ageMinutes)
+        put("hunger", g.hunger)
+        put("happy", g.happy)
+        put("energy", g.energy)
+        put("clean", g.clean)
+        put("health", g.health)
+        put("poops", g.poops)
+        put("poopTimer", g.poopTimer)
+        put("sick", g.sick)
+        put("asleep", g.asleep)
+        put("careMistakes", g.careMistakes)
+        put("meals", g.meals)
+        put("snacks", g.snacks)
+        put("runawayCount", g.runawayCount)
+        put("neglectMinutes", g.neglectMinutes)
+        put("runaway", g.runaway)
+        put("retired", g.retired)
+        put("lastUpdate", g.lastUpdate)
+        put("message", g.message)
+        put("generation", g.generation)
+        put("bestCatch", g.bestCatch)
+        put("discovered", JSONArray(g.discovered.toList()))
+        put("memories", JSONArray().apply {
+            g.memories.forEach { m ->
+                put(JSONObject().apply {
+                    put("name", m.name)
+                    put("species", m.species.name)
+                    put("form", m.form.name)
+                    put("trait", m.trait.name)
+                    put("days", m.days)
+                    put("destination", m.destination)
+                })
+            }
+        })
+    }
+
+    private fun fromJson(o: JSONObject): Game = Game().apply {
+        name = o.optString("name", name)
+        species = Species.valueOf(o.optString("species", species.name))
+        trait = Trait.valueOf(o.optString("trait", trait.name))
+        eggRarity = Rarity.valueOf(o.optString("eggRarity", eggRarity.name))
+        stage = Stage.valueOf(o.optString("stage", stage.name))
+        form = Form.valueOf(o.optString("form", form.name))
+        ageMinutes = o.optLong("ageMinutes", ageMinutes)
+        hunger = o.optDouble("hunger", hunger)
+        happy = o.optDouble("happy", happy)
+        energy = o.optDouble("energy", energy)
+        clean = o.optDouble("clean", clean)
+        health = o.optDouble("health", health)
+        poops = o.optInt("poops", poops)
+        poopTimer = o.optInt("poopTimer", poopTimer)
+        sick = o.optBoolean("sick", sick)
+        asleep = o.optBoolean("asleep", asleep)
+        careMistakes = o.optInt("careMistakes", careMistakes)
+        meals = o.optInt("meals", meals)
+        snacks = o.optInt("snacks", snacks)
+        runawayCount = o.optInt("runawayCount", runawayCount)
+        neglectMinutes = o.optInt("neglectMinutes", neglectMinutes)
+        runaway = o.optBoolean("runaway", runaway)
+        retired = o.optBoolean("retired", retired)
+        lastUpdate = o.optLong("lastUpdate", lastUpdate)
+        message = o.optString("message", message)
+        generation = o.optInt("generation", generation)
+        bestCatch = o.optInt("bestCatch", bestCatch)
+        o.optJSONArray("discovered")?.let { arr ->
+            for (i in 0 until arr.length()) discovered.add(arr.getString(i))
+        }
+        o.optJSONArray("memories")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val m = arr.getJSONObject(i)
+                memories.add(
+                    Memory(
+                        name = m.getString("name"),
+                        species = Species.valueOf(m.getString("species")),
+                        form = Form.valueOf(m.getString("form")),
+                        trait = Trait.valueOf(m.getString("trait")),
+                        days = m.getInt("days"),
+                        destination = m.getString("destination"),
+                    )
+                )
+            }
+        }
+    }
+}
