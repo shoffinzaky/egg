@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-04 (v3)
+**Last updated:** 2026-12-04 (v4)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -16,6 +16,7 @@
      Baca dengan: `git fetch origin ci-logs` lalu `git show FETCH_HEAD:log.txt`.
    - APK yang berhasil di-build diunggah ke GitHub Release `latest` (file `Telurku.apk`).
    - Perubahan yang hanya menyentuh file `.md` tidak memicu build.
+   - Ukuran APK tertulis di baris `apk_size_mb=` di awal `log.txt` (mulai build 5).
 5. Laptop pengguna tidak punya Java/Android SDK/`gh`; jangan mengandalkan build lokal.
 
 ## Konsep (disepakati dengan pengguna)
@@ -52,6 +53,8 @@
 - Cuaca: hujan → senang turun 1.25x (kecuali Ceria), cerah → 0.9x. Kasur: energi tidur 20/jam (bukan 15).
   Tanaman: kotor 0.8x. Bola: senang 0.85x.
 - Hadiah harian: 20; akhir pekan 40; Desember 30; 1 Jan & 17 Ags 100.
+- Kebun: Wortel 2 jam/2 buah (benih 3), Jagung 4 jam/3 (6), Stroberi 6 jam/3 (10). Siram atau hujan = 1,5x.
+- Jalan-jalan: Pantai 30 mnt/energi 15, Hutan 60/25, Gunung 120/35 (15% harta langka). Selama pergi: lapar 3,5/jam saja.
 - Wujud dewasa: Gembul kalau kue ≥ 8 dan > 60% jumlah nasi; Bintang kalau (kesalahan + 3×kabur) ≤ 3.
 
 ## Status
@@ -74,6 +77,12 @@
 | 15 | v3: dekorasi kamar (3 dinding, 2 karpet, 4 perabot dengan efek) + tab Dekorasi di Toko | done (belum diuji) | `Decor` di Model, gambar di `Scene.kt` |
 | 16 | v3: cuaca tiap 3 jam (cerah/berawan/hujan) + event (akhir pekan, Desember, 1 Jan, 17 Ags) | done (belum diuji) | `Engine.weatherAt`, `Engine.eventAt` |
 | 17 | Build v3 | done | Build 4 sukses, tanda tangan permanen |
+| 18 | v4: suara efek + musik chiptune (dibuat oleh kode, tanpa file audio), bisa dimatikan di Lainnya | done (belum diuji) | `ui/Sound.kt` |
+| 19 | v4: 17 pencapaian dengan hadiah koin + layar Prestasi | done (belum diuji) | `Engine.checkAchievements` dipanggil di `MainActivity.changed()` |
+| 20 | v4: kebun 3 petak (Wortel/Jagung/Stroberi), siram, panen ke Dapur; hujan = tersiram | done (belum diuji) | `ui/Garden.kt`; makanan kebun `buyable = false` |
+| 21 | v4: jalan-jalan ke Pantai/Hutan/Gunung, hadiah koin/makanan/harta langka | done (belum diuji) | `Engine.startTrip/finishTrip` |
+| 22 | v4: R8 (minify + shrink resources), targetSdk 35, ukuran APK dicatat di log CI | done (belum diuji) | `proguard-rules.pro` menjaga nama enum untuk simpanan |
+| 23 | Build v4 | in progress | |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
@@ -87,7 +96,9 @@
 
 ## Ide / TODO berikutnya
 
-- Ekspresi wajah lebih beragam, animasi makan.
+- Widget layar utama (ditunda pengguna).
+- Ekspresi wajah lebih beragam, animasi makan, ulang tahun pet, foto pet untuk dibagikan.
 - Lebih banyak hewan (mis. unicorn, kura-kura) dan mini-game.
-- Pengaturan suara/getar.
+- Supaya tidak dianggap berbahaya saat dipasang: pengguna bisa daftar Android developer verification
+  (akun Limited Distribution, maks 20 perangkat) atau terbitkan di Play Store. Berlaku di Indonesia sejak 30 Sep 2026.
 - Ekspresi wajah lebih beragam (senang/sedih) di sprite.

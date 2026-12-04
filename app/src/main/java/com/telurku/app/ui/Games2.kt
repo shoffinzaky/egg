@@ -56,6 +56,7 @@ fun GuessGame(g: Game, onDone: (Int, Int) -> Unit) {
         facing = if (Random.nextBoolean()) 1 else -1
         result = facing == dir
         if (facing == dir) correct++
+        Sound.play(if (facing == dir) Sfx.COIN else Sfx.WRONG)
     }
 
     fun next() {
@@ -153,7 +154,10 @@ fun JumpGame(g: Game, onDone: (Int) -> Unit) {
                 val r = iter.next()
                 r.x -= speed * dt
                 val overlapX = r.x < petX + 13 && r.x + r.w > petX + 3
-                if (overlapX && petY < 4f) over = true
+                if (overlapX && petY < 4f) {
+                    over = true
+                    Sound.play(Sfx.WRONG)
+                }
                 if (!r.passed && r.x + r.w < petX + 3) {
                     r.passed = true
                     jumped++
@@ -182,7 +186,10 @@ fun JumpGame(g: Game, onDone: (Int) -> Unit) {
                     .fillMaxSize()
                     .pointerInput(Unit) {
                         detectTapGestures {
-                            if (!over && petY == 0f) vy = 62f
+                            if (!over && petY == 0f) {
+                                vy = 62f
+                                Sound.play(Sfx.JUMP)
+                            }
                         }
                     }
             ) {

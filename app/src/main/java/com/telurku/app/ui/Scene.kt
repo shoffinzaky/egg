@@ -41,6 +41,18 @@ fun PetScene(g: Game, now: Long, treat: Food?, modifier: Modifier = Modifier) {
                     drawSilhouette(Sprites.FOOT, Color(0x553B2A4A), (40 + i * 6) * px, (FLOOR_Y + 1 + (i % 2)) * px, px * 0.8f)
                 }
             }
+            g.exploring != null -> {
+                // a little sign: "gone out"
+                val sx = 26f
+                val sy = (FLOOR_Y - 10).toFloat()
+                drawRect(Color(0xFF8B5E3C), Offset((sx + 5) * px, (sy + 4) * px), Size(2 * px, 7 * px))
+                drawRect(Pal.outline, Offset((sx - 1) * px, (sy - 1) * px), Size(14 * px, 7 * px))
+                drawRect(Color(0xFFFFE2B8), Offset(sx * px, sy * px), Size(12 * px, 5 * px))
+                drawRect(Pal.outline, Offset((sx + 2) * px, (sy + 2) * px), Size(8 * px, px))
+                for (i in 0 until 3) {
+                    drawSilhouette(Sprites.FOOT, Color(0x553B2A4A), (42 + i * 6) * px, (FLOOR_Y + 1 + (i % 2)) * px, px * 0.8f)
+                }
+            }
             else -> drawPetInRoom(g, now, px, treat)
         }
 

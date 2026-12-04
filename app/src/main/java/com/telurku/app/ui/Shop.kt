@@ -273,6 +273,32 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onReplace: (Game) -> Unit, onBack:
         }
 
         Spacer(Modifier.height(18.dp))
+        PixelText("SUARA", size = 17, color = Pal.yellow)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PixelButton(
+                if (g.soundOn) "Efek: NYALA" else "Efek: MATI",
+                if (g.soundOn) Pal.mint else Pal.grey,
+                Modifier.weight(1f),
+            ) {
+                g.soundOn = !g.soundOn
+                Sound.effectsOn = g.soundOn
+                Sound.play(Sfx.TAP)
+                onChange()
+            }
+            PixelButton(
+                if (g.musicOn) "Musik: NYALA" else "Musik: MATI",
+                if (g.musicOn) Pal.mint else Pal.grey,
+                Modifier.weight(1f),
+            ) {
+                g.musicOn = !g.musicOn
+                Sound.musicOn = g.musicOn
+                if (g.musicOn) Sound.startMusic() else Sound.stopMusic()
+                onChange()
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
         PixelText("MODE CEPAT (UJI COBA)", size = 17, color = Pal.yellow)
         PixelText(
             "1 menit asli = 1 jam di game. Berguna untuk mencoba pertumbuhan sampai dewasa " +

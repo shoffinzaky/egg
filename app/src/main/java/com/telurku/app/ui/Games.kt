@@ -73,6 +73,7 @@ fun CatchGame(g: Game, onDone: (Int) -> Unit) {
                 val hit = f.y + 5 >= petTop && f.y < FIELD_H - 4 && f.x + 5 > petX + 2 && f.x < petX + 14
                 if (hit) {
                     caught++
+                    Sound.play(Sfx.CATCH)
                     iter.remove()
                 } else if (f.y > FIELD_H) {
                     iter.remove()
@@ -204,6 +205,7 @@ fun TrackGame(g: Game, onFound: () -> Unit, onCancel: () -> Unit) {
                             val ay = pos.y / px
                             if (ax in (footX - 4)..(footX + 9) && ay in (footY - 4)..(footY + 9)) {
                                 found++
+                                Sound.play(Sfx.CATCH)
                                 moveFoot()
                             }
                         }

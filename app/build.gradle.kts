@@ -19,7 +19,7 @@ android {
     defaultConfig {
         applicationId = "com.telurku.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = runNumber
         versionName = "0.1.$runNumber"
     }
@@ -38,7 +38,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks the APK; rules keep the enum names used in save files
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("telurku")
                 ?: signingConfigs.getByName("debug")
         }

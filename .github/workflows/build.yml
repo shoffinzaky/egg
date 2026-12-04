@@ -53,6 +53,11 @@ jobs:
       - name: Build
         run: gradle assembleRelease --no-daemon --console=plain 2>&1 | tee -a build.log
 
+      - name: Report APK size
+        run: |
+          SIZE=$(stat -c %s app/build/outputs/apk/release/app-release.apk)
+          echo "apk_size_bytes=$SIZE apk_size_mb=$(awk "BEGIN{printf \"%.2f\", $SIZE/1048576}")" | tee -a build.log
+
       - name: Publish APK to release "latest"
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,6 +84,7 @@ jobs:
             echo "sha=${GITHUB_SHA}"
             echo "run=${GITHUB_RUN_NUMBER}"
             echo "status=${JOB_STATUS}"
+            grep -h "apk_size" "$GITHUB_WORKSPACE/build.log" || true
             echo "=== errors ==="
             grep -nE "^e: |error:|FAILURE|What went wrong|Could not|Exception" "$GITHUB_WORKSPACE/build.log" | head -n 150 || true
             echo "=== tail ==="

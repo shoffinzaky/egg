@@ -75,15 +75,33 @@ object Engine {
         val cal = Calendar.getInstance().apply { timeInMillis = g.lastUpdate }
         for (i in 0 until steps) {
             cal.add(Calendar.SECOND, 60 / factor)
+            stepGarden(g, cal.timeInMillis)
             step(g, cal.get(Calendar.HOUR_OF_DAY), cal.timeInMillis)
             if (g.retired) break
         }
         g.lastUpdate = if (wanted > steps || g.retired) now else g.lastUpdate + elapsed * 60_000L
     }
 
+    private fun stepGarden(g: Game, time: Long) {
+        val rain = weatherAt(time) == Weather.HUJAN
+        for (p in g.plots) {
+            if (p.crop == null || p.ready) continue
+            p.grown += if (p.watered || rain) 1.5 else 1.0
+        }
+    }
+
     private fun step(g: Game, hour: Int, time: Long) {
         if (g.runaway) return
         g.ageMinutes++
+
+        // on a trip: only gets a little hungry, no mess, no neglect
+        if (g.exploring != null) {
+            g.hunger = (g.hunger - 3.5 / 60.0).coerceIn(0.0, 100.0)
+            g.exploreLeft--
+            if (g.exploreLeft <= 0) finishTrip(g)
+            if (g.ageMinutes >= g.stageEndsAtMinutes) grow(g)
+            return
+        }
 
         if (g.stage == Stage.TELUR) {
             if (g.ageMinutes >= HATCH_MIN) hatch(g)
@@ -220,6 +238,8 @@ object Engine {
     }
 
     private fun retire(g: Game) {
+        if (g.exploring != null) finishTrip(g)
+        if (g.runawayCount == 0) g.loyalRetired = true
         g.retired = true
         g.asleep = false
         val days = (g.ageMinutes / (24 * 60)).toInt()
@@ -291,15 +311,28 @@ object Engine {
 
     // ---------- player actions: each returns false when the action is refused ----------
 
-    private fun busy(g: Game): Boolean = g.stage == Stage.TELUR || g.runaway || g.retired
+    private fun busy(g: Game): Boolean {
+        if (g.exploring != null) {
+            g.message = "${g.name} sedang jalan-jalan ke ${g.exploring?.label}. Kembali ${g.exploreLeft} menit lagi."
+            return true
+        }
+        return g.stage == Stage.TELUR || g.runaway || g.retired
+    }
 
     fun feed(g: Game, food: Food): Boolean {
         if (busy(g)) return false
         if (g.asleep) { g.message = "Ssst... ${g.name} sedang tidur."; return false }
         val full = if (food.snack) 98 else 95
         if (g.hunger >= full) { g.message = "${g.name} sudah kenyang!"; return false }
-        if (g.coins < food.price) { g.message = "Koinnya kurang. ${food.label} harganya ${food.price} koin."; return false }
-        g.coins -= food.price
+        if (food.buyable) {
+            if (g.coins < food.price) { g.message = "Koinnya kurang. ${food.label} harganya ${food.price} koin."; return false }
+            g.coins -= food.price
+        } else {
+            val have = g.pantry[food] ?: 0
+            if (have <= 0) { g.message = "Stok ${food.label} habis. Tanam di kebun dulu."; return false }
+            if (have == 1) g.pantry.remove(food) else g.pantry[food] = have - 1
+        }
+        g.totalMeals++
         g.hunger += food.hunger
         g.happy += food.happy + if (g.trait == Trait.RAKUS) 6 else 0
         g.health += food.health
@@ -311,6 +344,9 @@ object Engine {
             Food.IKAN -> "Ikan bakar! ${g.name} kenyang sekali."
             Food.KUE -> "Kue! ${g.name} senang sekali."
             Food.ES_KRIM -> "Es krim! ${g.name} kegirangan."
+            Food.WORTEL -> "Kriuk! Wortel dari kebun sendiri."
+            Food.JAGUNG -> "Jagung manis hasil panen. ${g.name} kenyang!"
+            Food.STROBERI -> "Stroberi segar! ${g.name} senang sekali."
         }
         return true
     }
@@ -383,6 +419,7 @@ object Engine {
         if (g.asleep) { g.message = "Ssst... ${g.name} sedang tidur."; return false }
         g.poops = 0
         g.clean = 100.0
+        g.totalBaths++
         g.happy -= if (g.trait == Trait.JOROK) 8 else 3
         clamp(g)
         g.message = "Byur! ${g.name} sudah bersih dan wangi."
@@ -419,6 +456,7 @@ object Engine {
         g.energy -= 12
         g.hunger -= 5
         g.coins += coins
+        g.gamesPlayed++
         clamp(g)
     }
 
@@ -430,6 +468,7 @@ object Engine {
     }
 
     fun finishGuess(g: Game, correct: Int, rounds: Int) {
+        if (correct > g.bestGuess) g.bestGuess = correct
         val coins = correct * 3
         afterGame(g, correct * 6.0, coins)
         g.message = "Tebak Arah: benar $correct dari $rounds. +$coins koin"
@@ -439,6 +478,144 @@ object Engine {
         afterGame(g, jumped * 2.5, jumped)
         if (jumped > g.bestJump) g.bestJump = jumped
         g.message = "${g.name} melompati $jumped batu! +$jumped koin"
+    }
+
+    // ---------- garden ----------
+
+    fun plant(g: Game, index: Int, crop: Crop): Boolean {
+        val p = g.plots.getOrNull(index) ?: return false
+        if (p.crop != null) return false
+        if (g.coins < crop.seedPrice) { g.message = "Koinnya kurang. Benih ${crop.label} harganya ${crop.seedPrice} koin."; return false }
+        g.coins -= crop.seedPrice
+        p.crop = crop
+        p.grown = 0.0
+        p.watered = false
+        g.message = "Benih ${crop.label} ditanam. Jangan lupa disiram!"
+        return true
+    }
+
+    fun water(g: Game, index: Int): Boolean {
+        val p = g.plots.getOrNull(index) ?: return false
+        if (p.crop == null || p.ready || p.watered) return false
+        p.watered = true
+        g.message = "Byur! ${p.crop?.label} disiram dan tumbuh lebih cepat."
+        return true
+    }
+
+    fun harvest(g: Game, index: Int): Boolean {
+        val p = g.plots.getOrNull(index) ?: return false
+        val crop = p.crop ?: return false
+        if (!p.ready) return false
+        g.pantry[crop.food] = (g.pantry[crop.food] ?: 0) + crop.harvest
+        g.harvests++
+        p.crop = null
+        p.grown = 0.0
+        p.watered = false
+        g.message = "Panen ${crop.harvest} ${crop.label}! Tersimpan di dapur."
+        return true
+    }
+
+    fun minutesLeft(p: Plot): Int {
+        val c = p.crop ?: return 0
+        val speed = if (p.watered) 1.5 else 1.0
+        return ((c.growMinutes - p.grown) / speed).toInt().coerceAtLeast(0)
+    }
+
+    // ---------- trips ----------
+
+    fun startTrip(g: Game, place: Place): Boolean {
+        if (busy(g)) return false
+        if (g.asleep) { g.message = "Ssst... ${g.name} sedang tidur."; return false }
+        if (g.sick) { g.message = "${g.name} sedang sakit. Sembuhkan dulu, ya."; return false }
+        if (g.energy < place.energy + 5) { g.message = "${g.name} terlalu capek untuk ke ${place.label}."; return false }
+        if (g.hunger < 30) { g.message = "${g.name} lapar. Beri makan dulu sebelum jalan-jalan."; return false }
+        g.energy -= place.energy
+        g.exploring = place
+        g.exploreLeft = place.minutes
+        g.message = "${g.name} berangkat ke ${place.label}! Kembali ${place.minutes} menit lagi."
+        return true
+    }
+
+    private fun finishTrip(g: Game) {
+        val place = g.exploring ?: return
+        g.exploring = null
+        g.exploreLeft = 0
+        g.trips++
+        g.happy = (g.happy + 10).coerceAtMost(100.0)
+        val found = mutableListOf<String>()
+        fun give(f: Food, n: Int) {
+            g.pantry[f] = (g.pantry[f] ?: 0) + n
+            found.add("$n ${f.label}")
+        }
+        val coins = when (place) {
+            Place.PANTAI -> Random.nextInt(5, 16)
+            Place.HUTAN -> Random.nextInt(8, 21)
+            Place.GUNUNG -> Random.nextInt(20, 41)
+        }
+        g.coins += coins
+        found.add(0, "$coins koin")
+        when (place) {
+            Place.PANTAI -> if (Random.nextBoolean()) give(Food.STROBERI, 1)
+            Place.HUTAN -> {
+                give(Food.WORTEL, Random.nextInt(1, 3))
+                if (Random.nextInt(100) < 40) give(Food.STROBERI, 1)
+            }
+            Place.GUNUNG -> {
+                give(Food.JAGUNG, 2)
+                if (Random.nextInt(100) < 15) {
+                    val acc = Accessory.entries.filter { it !in g.owned }
+                    val dec = Decor.entries.filter { it !in g.ownedDecor }
+                    if (acc.isNotEmpty() && (dec.isEmpty() || Random.nextBoolean())) {
+                        val a = acc.random()
+                        g.owned.add(a)
+                        found.add("harta langka: ${a.label}!")
+                    } else if (dec.isNotEmpty()) {
+                        val d = dec.random()
+                        g.ownedDecor.add(d)
+                        found.add("harta langka: ${d.label}!")
+                    }
+                }
+            }
+        }
+        g.message = "${g.name} pulang dari ${place.label} membawa ${found.joinToString(", ")}."
+    }
+
+    // ---------- achievements ----------
+
+    /** Unlocks every achievement whose goal is met, pays its reward, and returns the new ones. */
+    fun checkAchievements(g: Game): List<Achievement> {
+        val news = mutableListOf<Achievement>()
+        for (a in Achievement.entries) {
+            if (a in g.unlocked) continue
+            val done = when (a) {
+                Achievement.MENETAS -> g.generation > 1 || g.stage != Stage.TELUR
+                Achievement.RAJIN_MAKAN -> g.totalMeals >= 50
+                Achievement.BERSIH -> g.totalBaths >= 20
+                Achievement.JAGO_MAIN -> g.gamesPlayed >= 30
+                Achievement.TANGKAP_20 -> g.bestCatch >= 20
+                Achievement.LOMPAT_15 -> g.bestJump >= 15
+                Achievement.TEBAK_SEMPURNA -> g.bestGuess >= 5
+                Achievement.BINTANG -> g.discovered.any { it.endsWith(":BINTANG") }
+                Achievement.TANPA_KABUR -> g.loyalRetired
+                Achievement.TIGA_GENERASI -> g.generation >= 3
+                Achievement.PETANI -> g.harvests >= 10
+                Achievement.PENJELAJAH -> g.trips >= 10
+                Achievement.KAYA -> g.coins >= 500
+                Achievement.FASHIONISTA -> g.owned.size == Accessory.entries.size
+                Achievement.KAMAR_IMPIAN -> g.ownedDecor.size == Decor.entries.size
+                Achievement.KOLEKTOR -> Species.entries.all { it.name in g.discovered }
+                Achievement.NAGA_EMAS -> Species.NAGA_EMAS.name in g.discovered
+            }
+            if (done) {
+                g.unlocked.add(a)
+                g.coins += a.reward
+                news.add(a)
+            }
+        }
+        if (news.isNotEmpty()) {
+            g.message = news.joinToString(" ") { "Pencapaian baru: ${it.label}! +${it.reward} koin." }
+        }
+        return news
     }
 
     fun mood(g: Game): Mood = when {

@@ -41,6 +41,14 @@ sesuai cara kamu merawatnya.
 - **Cuaca** berganti tiap 3 jam dan terlihat di jendela; hujan bikin pet lebih cepat murung.
 - **Event**: akhir pekan (hadiah dobel), bulan Desember (lampu hias), 1 Januari dan 17 Agustus (hadiah 100 koin).
 
+## Tambahan versi 0.4
+
+- **Suara dan musik** pixel (bisa dimatikan di menu Lainnya).
+- **Prestasi**: 17 tantangan dengan hadiah koin.
+- **Kebun**: tanam Wortel, Jagung, Stroberi; siram; panen ke Dapur untuk makanan gratis.
+- **Jalan-jalan** ke Pantai, Hutan, atau Gunung. Pet pulang membawa koin, makanan, kadang harta langka.
+- APK lebih kecil (R8) dan target Android terbaru.
+
 ## Catatan teknis
 
 - Kotlin + Jetpack Compose. Semua gambar pixel ditulis di kode (`game/SpriteData.kt`).

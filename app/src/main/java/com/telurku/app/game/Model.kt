@@ -64,7 +64,10 @@ enum class Form(val label: String) {
     BINTANG("Bintang"), BIASA("Biasa"), GEMBUL("Gembul")
 }
 
-/** Food bought with coins at feeding time. Nasi is always free. */
+/**
+ * Food. Buyable food is paid with coins at feeding time (Nasi is free).
+ * Garden crops are not sold: they come from the garden or from trips, and wait in the pantry.
+ */
 enum class Food(
     val label: String,
     val price: Int,
@@ -72,12 +75,61 @@ enum class Food(
     val happy: Int,
     val health: Int,
     val snack: Boolean,
+    val buyable: Boolean = true,
 ) {
     NASI("Nasi", 0, 25, 2, 1, false),
     BUAH("Buah", 5, 15, 4, 6, false),
     IKAN("Ikan", 8, 35, 6, 2, false),
     KUE("Kue", 4, 10, 15, 0, true),
     ES_KRIM("Es Krim", 10, 5, 25, -2, true),
+    WORTEL("Wortel", 0, 15, 4, 8, false, buyable = false),
+    JAGUNG("Jagung", 0, 25, 6, 4, false, buyable = false),
+    STROBERI("Stroberi", 0, 10, 14, 6, false, buyable = false),
+}
+
+/** Garden crops: seed price, real growing time in game minutes, harvest amount. */
+enum class Crop(val label: String, val seedPrice: Int, val growMinutes: Int, val harvest: Int, val food: Food) {
+    WORTEL("Wortel", 3, 2 * 60, 2, Food.WORTEL),
+    JAGUNG("Jagung", 6, 4 * 60, 3, Food.JAGUNG),
+    STROBERI("Stroberi", 10, 6 * 60, 3, Food.STROBERI),
+}
+
+/** One garden plot. [grown] counts game minutes of growth; watering makes it grow 1.5x faster. */
+class Plot {
+    var crop: Crop? = null
+    var grown: Double = 0.0
+    var watered: Boolean = false
+
+    val ready: Boolean get() = crop?.let { grown >= it.growMinutes } ?: false
+    val progress: Double get() = crop?.let { (grown / it.growMinutes).coerceIn(0.0, 1.0) } ?: 0.0
+}
+
+/** Places on Pulau Cangkang the pet can visit. Longer trips bring better finds. */
+enum class Place(val label: String, val minutes: Int, val energy: Int, val desc: String) {
+    PANTAI("Pantai", 30, 15, "Dekat. Sering ada koin dan ikan terdampar."),
+    HUTAN("Hutan", 60, 25, "Banyak buah dan benih liar."),
+    GUNUNG("Gunung", 120, 35, "Jauh dan melelahkan, tapi kadang ada harta langka."),
+}
+
+/** Achievements: unlocked once per save, each gives coins. */
+enum class Achievement(val label: String, val desc: String, val reward: Int) {
+    MENETAS("Halo Dunia", "Tetaskan telur pertamamu.", 10),
+    RAJIN_MAKAN("Juru Masak", "Beri makan 50 kali.", 30),
+    BERSIH("Si Bersih", "Mandikan pet 20 kali.", 20),
+    JAGO_MAIN("Teman Bermain", "Mainkan mini-game 30 kali.", 30),
+    TANGKAP_20("Tangan Cekatan", "Tangkap 20 buah dalam satu permainan.", 40),
+    LOMPAT_15("Kaki Pegas", "Lompati 15 batu dalam satu permainan.", 40),
+    TEBAK_SEMPURNA("Pembaca Pikiran", "Tebak Arah benar 5 dari 5.", 30),
+    BINTANG("Bintang Kecil", "Besarkan pet sampai wujud Bintang.", 50),
+    TANPA_KABUR("Sahabat Setia", "Pensiunkan pet yang tidak pernah kabur.", 50),
+    TIGA_GENERASI("Keluarga Besar", "Capai generasi ke-3.", 50),
+    PETANI("Petani Muda", "Panen 10 kali.", 30),
+    PENJELAJAH("Penjelajah", "Jalan-jalan 10 kali.", 30),
+    KAYA("Celengan Penuh", "Punya 500 koin sekaligus.", 30),
+    FASHIONISTA("Fashionista", "Miliki semua aksesori.", 80),
+    KAMAR_IMPIAN("Kamar Impian", "Miliki semua dekorasi.", 80),
+    KOLEKTOR("Kolektor", "Temukan semua 6 jenis hewan.", 100),
+    NAGA_EMAS("Legenda Emas", "Dapatkan Naga Emas.", 100),
 }
 
 /** Wearable items. Bought once, kept across generations. */
@@ -154,6 +206,22 @@ class Game {
     // room (v3)
     val ownedDecor: MutableSet<Decor> = mutableSetOf()
     val placedDecor: MutableSet<Decor> = mutableSetOf()
+
+    // garden, trips, achievements, sound (v4)
+    val pantry: MutableMap<Food, Int> = mutableMapOf()
+    val plots: List<Plot> = List(3) { Plot() }
+    var exploring: Place? = null
+    var exploreLeft: Int = 0                 // game minutes until the pet is back
+    val unlocked: MutableSet<Achievement> = mutableSetOf()
+    var totalMeals: Int = 0
+    var totalBaths: Int = 0
+    var gamesPlayed: Int = 0
+    var harvests: Int = 0
+    var trips: Int = 0
+    var bestGuess: Int = 0
+    var loyalRetired: Boolean = false
+    var soundOn: Boolean = true
+    var musicOn: Boolean = true
 
     /** Test mode: one real minute counts as one hour. */
     var fastMode: Boolean = false

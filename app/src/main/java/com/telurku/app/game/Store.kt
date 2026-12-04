@@ -73,6 +73,28 @@ object Store {
         put("fastMode", g.fastMode)
         put("ownedDecor", JSONArray(g.ownedDecor.map { it.name }))
         put("placedDecor", JSONArray(g.placedDecor.map { it.name }))
+        put("pantry", JSONObject().apply { g.pantry.forEach { (f, n) -> put(f.name, n) } })
+        put("plots", JSONArray().apply {
+            g.plots.forEach { p ->
+                put(JSONObject().apply {
+                    put("crop", p.crop?.name ?: "")
+                    put("grown", p.grown)
+                    put("watered", p.watered)
+                })
+            }
+        })
+        put("exploring", g.exploring?.name ?: "")
+        put("exploreLeft", g.exploreLeft)
+        put("unlocked", JSONArray(g.unlocked.map { it.name }))
+        put("totalMeals", g.totalMeals)
+        put("totalBaths", g.totalBaths)
+        put("gamesPlayed", g.gamesPlayed)
+        put("harvests", g.harvests)
+        put("trips", g.trips)
+        put("bestGuess", g.bestGuess)
+        put("loyalRetired", g.loyalRetired)
+        put("soundOn", g.soundOn)
+        put("musicOn", g.musicOn)
         put("discovered", JSONArray(g.discovered.toList()))
         put("memories", JSONArray().apply {
             g.memories.forEach { m ->
@@ -132,6 +154,34 @@ object Store {
         o.optJSONArray("placedDecor")?.let { arr ->
             for (i in 0 until arr.length()) Decor.entries.firstOrNull { it.name == arr.getString(i) }?.let { placedDecor.add(it) }
         }
+        o.optJSONObject("pantry")?.let { obj ->
+            for (f in Food.entries) {
+                val n = obj.optInt(f.name, 0)
+                if (n > 0) pantry[f] = n
+            }
+        }
+        o.optJSONArray("plots")?.let { arr ->
+            for (i in 0 until minOf(arr.length(), plots.size)) {
+                val p = arr.getJSONObject(i)
+                plots[i].crop = Crop.entries.firstOrNull { it.name == p.optString("crop", "") }
+                plots[i].grown = p.optDouble("grown", 0.0)
+                plots[i].watered = p.optBoolean("watered", false)
+            }
+        }
+        exploring = Place.entries.firstOrNull { it.name == o.optString("exploring", "") }
+        exploreLeft = o.optInt("exploreLeft", 0)
+        o.optJSONArray("unlocked")?.let { arr ->
+            for (i in 0 until arr.length()) Achievement.entries.firstOrNull { it.name == arr.getString(i) }?.let { unlocked.add(it) }
+        }
+        totalMeals = o.optInt("totalMeals", 0)
+        totalBaths = o.optInt("totalBaths", 0)
+        gamesPlayed = o.optInt("gamesPlayed", 0)
+        harvests = o.optInt("harvests", 0)
+        trips = o.optInt("trips", 0)
+        bestGuess = o.optInt("bestGuess", 0)
+        loyalRetired = o.optBoolean("loyalRetired", false)
+        soundOn = o.optBoolean("soundOn", true)
+        musicOn = o.optBoolean("musicOn", true)
         o.optJSONArray("discovered")?.let { arr ->
             for (i in 0 until arr.length()) discovered.add(arr.getString(i))
         }

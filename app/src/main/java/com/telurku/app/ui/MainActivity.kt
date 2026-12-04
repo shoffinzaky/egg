@@ -40,6 +40,7 @@ import androidx.core.content.ContextCompat
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Food
 import com.telurku.app.game.Form
+import com.telurku.app.game.Place
 import com.telurku.app.game.Game
 import com.telurku.app.game.Rarity
 import com.telurku.app.game.Species
@@ -47,7 +48,7 @@ import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
 import kotlinx.coroutines.delay
 
-private enum class Screen { HOME, CATCH, GUESS, JUMP, TRACK, KOLEKSI, SHOP, MORE }
+private enum class Screen { HOME, CATCH, GUESS, JUMP, TRACK, KOLEKSI, SHOP, MORE, KEBUN, PRESTASI }
 
 class MainActivity : ComponentActivity() {
 
@@ -74,20 +75,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var lastStage: Stage? = null
+
     override fun onResume() {
         super.onResume()
         Engine.advance(game)
-        Engine.claimDailyGift(game)
+        if (Engine.claimDailyGift(game)) Sound.play(Sfx.COIN)
         changed()
+        if (game.musicOn) Sound.startMusic()
     }
 
     override fun onPause() {
         super.onPause()
         Store.save(this, game)
+        Sound.stopMusic()
     }
 
-    /** Called after the game object was changed in place: save and redraw. */
+    /** Called after the game object was changed in place: check goals, save and redraw. */
     private fun changed() {
+        Sound.effectsOn = game.soundOn
+        Sound.musicOn = game.musicOn
+        if (lastStage == Stage.TELUR && game.stage != Stage.TELUR) Sound.play(Sfx.HATCH)
+        lastStage = game.stage
+        if (Engine.checkAchievements(game).isNotEmpty()) Sound.play(Sfx.ACHIEVE)
         Store.save(this, game)
         game = game
     }
@@ -136,6 +146,8 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit, onReplace: (Game) -> Unit) 
                 onCancel = { screen = Screen.HOME },
             )
             Screen.KOLEKSI -> CollectionScreen(g) { screen = Screen.HOME }
+            Screen.KEBUN -> GardenScreen(g, onChange) { screen = Screen.HOME }
+            Screen.PRESTASI -> AchievementScreen(g) { screen = Screen.HOME }
         }
     }
 }
@@ -147,6 +159,7 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
     var treatUntil by remember { mutableLongStateOf(0L) }
     var feeding by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
+    var tripping by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         var lastAdvance = System.currentTimeMillis()
@@ -161,9 +174,10 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
         }
     }
 
-    fun act(block: () -> Boolean, show: Food? = null) {
+    fun act(block: () -> Boolean, sfx: Sfx, show: Food? = null) {
         Engine.advance(g)
         val ok = block()
+        Sound.play(if (ok) sfx else Sfx.WRONG)
         if (ok && show != null) {
             treat = show
             treatUntil = System.currentTimeMillis() + 1_800
@@ -234,14 +248,23 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
             feeding -> {
                 PixelText("Mau kasih makan apa? (koin: ${g.coins})", size = 14, color = Color.White)
                 Spacer(Modifier.height(6.dp))
-                val foods = Food.entries
+                val foods = Food.entries.filter { it.buyable || (g.pantry[it] ?: 0) > 0 }
                 for (rowFoods in foods.chunked(3)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (f in rowFoods) {
-                            val label = if (f.price == 0) "${f.label}\ngratis" else "${f.label}\n${f.price} koin"
-                            PixelButton(label, if (f.snack) Pal.pink else Pal.mint, Modifier.weight(1f), enabled = g.coins >= f.price) {
+                            val label = when {
+                                !f.buyable -> "${f.label}\nstok ${g.pantry[f] ?: 0}"
+                                f.price == 0 -> "${f.label}\ngratis"
+                                else -> "${f.label}\n${f.price} koin"
+                            }
+                            val color = when {
+                                !f.buyable -> Pal.green
+                                f.snack -> Pal.pink
+                                else -> Pal.mint
+                            }
+                            PixelButton(label, color, Modifier.weight(1f), enabled = !f.buyable || g.coins >= f.price) {
                                 feeding = false
-                                act({ Engine.feed(g, f) }, f)
+                                act({ Engine.feed(g, f) }, Sfx.EAT, f)
                             }
                         }
                         if (rowFoods.size < 3) {
@@ -251,11 +274,33 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
                     Spacer(Modifier.height(8.dp))
                 }
             }
+            tripping -> {
+                PixelText("Jalan-jalan ke mana?", size = 14, color = Color.White)
+                Spacer(Modifier.height(6.dp))
+                for (place in Place.entries) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            PixelText(place.label, size = 15)
+                            PixelText(place.desc, size = 11, color = Color(0xFF7A6A8A))
+                            PixelText("${place.minutes} menit | energi -${place.energy}", size = 11, color = Color(0xFF7A6A8A))
+                        }
+                        PixelButton("Pergi", Pal.yellow) {
+                            tripping = false
+                            act({ Engine.startTrip(g, place) }, Sfx.TRIP)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                PixelButton("Batal", Pal.grey, Modifier.fillMaxWidth()) { tripping = false }
+            }
             picking -> {
                 PixelText("Main apa?", size = 14, color = Color.White)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PixelButton("Tangkap\nBuah", Pal.orange, Modifier.weight(1f)) { picking = false; go(Screen.CATCH) }
+                    PixelButton("Tangkap\nBuah", Pal.orange, Modifier.weight(1f)) { picking = false; Sound.play(Sfx.TAP); go(Screen.CATCH) }
                     PixelButton("Tebak\nArah", Pal.blue, Modifier.weight(1f)) { picking = false; go(Screen.GUESS) }
                     PixelButton("Lompat\nBatu", Pal.green, Modifier.weight(1f)) { picking = false; go(Screen.JUMP) }
                 }
@@ -265,25 +310,38 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
             else -> {
                 val egg = g.stage == Stage.TELUR
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PixelButton("Makan", Pal.orange, Modifier.weight(1f), enabled = !egg) { feeding = true }
+                    PixelButton("Makan", Pal.orange, Modifier.weight(1f), enabled = !egg) {
+                        Sound.play(Sfx.TAP)
+                        if (g.exploring != null) act({ Engine.feed(g, Food.NASI) }, Sfx.EAT) else feeding = true
+                    }
                     PixelButton("Main", Pal.pink, Modifier.weight(1f), enabled = !egg) {
                         Engine.advance(g)
-                        if (Engine.canPlay(g)) picking = true else onChange()
+                        if (Engine.canPlay(g)) { Sound.play(Sfx.TAP); picking = true } else { Sound.play(Sfx.WRONG); onChange() }
                     }
-                    PixelButton("Mandi", Pal.blue, Modifier.weight(1f), enabled = !egg) { act({ Engine.bathe(g) }) }
+                    PixelButton("Mandi", Pal.blue, Modifier.weight(1f), enabled = !egg) { act({ Engine.bathe(g) }, Sfx.BATH) }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PixelButton(if (g.asleep) "Bangun" else "Tidur", Pal.yellow, Modifier.weight(1f), enabled = !egg) {
-                        act({ Engine.toggleSleep(g) })
+                        act({ Engine.toggleSleep(g) }, if (g.asleep) Sfx.WAKE else Sfx.SLEEP)
                     }
-                    PixelButton("Obat", Pal.green, Modifier.weight(1f), enabled = !egg) { act({ Engine.medicine(g) }) }
-                    PixelButton("Toko", Pal.mint, Modifier.weight(1f)) { go(Screen.SHOP) }
+                    PixelButton("Obat", Pal.green, Modifier.weight(1f), enabled = !egg) { act({ Engine.medicine(g) }, Sfx.MEDICINE) }
+                    PixelButton("Toko", Pal.mint, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.SHOP) }
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { go(Screen.KOLEKSI) }
-                    PixelButton("Lainnya", Pal.grey, Modifier.weight(1f)) { go(Screen.MORE) }
+                    PixelButton("Kebun", Pal.green, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.KEBUN) }
+                    PixelButton("Jalan2", Pal.orange, Modifier.weight(1f), enabled = !egg) {
+                        Engine.advance(g)
+                        if (g.exploring != null) act({ Engine.startTrip(g, Place.PANTAI) }, Sfx.TRIP)
+                        else { Sound.play(Sfx.TAP); tripping = true }
+                    }
+                    PixelButton("Prestasi", Pal.yellow, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.PRESTASI) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.KOLEKSI) }
+                    PixelButton("Lainnya", Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.MORE) }
                 }
             }
         }
@@ -305,6 +363,7 @@ private fun titleLine(g: Game): String = when {
 
 private fun subLine(g: Game): String {
     if (g.stage == Stage.TELUR) return "Sebentar lagi menetas..."
+    g.exploring?.let { return "Sedang jalan-jalan ke ${it.label}, kembali ${g.exploreLeft} menit lagi" }
     val days = g.ageMinutes / (24 * 60)
     val hours = (g.ageMinutes / 60) % 24
     return "Umur $days hari $hours jam | Sifat: ${g.trait.label}"
@@ -365,6 +424,9 @@ private fun CollectionScreen(g: Game, onBack: () -> Unit) {
             "Dekorasi di Toko: Kasur Empuk mempercepat tidur, Pot Tanaman bikin kamar lambat kotor, Bola Mainan bikin senang lebih awet.",
             "Event: akhir pekan hadiah harian dobel, Desember bulan liburan, 1 Januari dan 17 Agustus hadiah 100 koin.",
             "Ada telur pelangi super langka. Rawat pet dengan baik supaya peluangnya naik!",
+            "Kebun: tanam benih, siram, lalu panen. Hasilnya masuk Dapur dan bisa jadi makanan gratis.",
+            "Jalan2: pet pergi ke Pantai, Hutan, atau Gunung dan pulang membawa koin, makanan, kadang harta langka.",
+            "Prestasi: selesaikan tantangan untuk hadiah koin.",
             "Saat tidur (lampu mati), status tidak turun.",
             "Pup yang dibiarkan bikin kotor dan bisa sakit.",
             "Kalau lapar atau sedih terlalu lama (12 jam), dia kabur. Cari jejaknya untuk membawanya pulang.",

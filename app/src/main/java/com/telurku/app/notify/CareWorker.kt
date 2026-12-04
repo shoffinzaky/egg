@@ -38,12 +38,14 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
             g.retired -> "retired" to "${g.name} sudah dewasa dan siap bertualang. Ayo ucapkan selamat jalan!"
             g.runaway -> "runaway" to "${g.name} kabur! Ada surat di kamar..."
             g.stage == Stage.TELUR -> return Result.success()
-            g.asleep -> return Result.success()
-            g.sick -> "sick" to "${g.name} sakit. Beri obat, ya."
-            g.hunger < 25 -> "hungry" to "${g.name} lapar!"
-            g.poops >= 3 -> "dirty" to "Kamar ${g.name} kotor sekali..."
-            g.happy < 25 -> "lonely" to "${g.name} kesepian. Ajak main, yuk!"
-            g.energy < 15 -> "sleepy" to "${g.name} ngantuk berat."
+            g.exploring != null -> return Result.success()
+            g.message.contains(" pulang dari ") -> "back" to g.message
+            g.sick && !g.asleep -> "sick" to "${g.name} sakit. Beri obat, ya."
+            g.hunger < 25 && !g.asleep -> "hungry" to "${g.name} lapar!"
+            g.poops >= 3 && !g.asleep -> "dirty" to "Kamar ${g.name} kotor sekali..."
+            g.happy < 25 && !g.asleep -> "lonely" to "${g.name} kesepian. Ajak main, yuk!"
+            g.energy < 15 && !g.asleep -> "sleepy" to "${g.name} ngantuk berat."
+            g.plots.any { it.ready } -> "harvest" to "Ada tanaman yang siap dipanen di kebun!"
             else -> {
                 prefs(ctx).edit().remove(KEY_LAST).apply()
                 return Result.success()
