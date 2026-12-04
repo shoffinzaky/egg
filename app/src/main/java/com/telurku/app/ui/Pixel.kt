@@ -4,6 +4,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.telurku.app.game.Accessory
+import com.telurku.app.game.Food
 import com.telurku.app.game.Form
 import com.telurku.app.game.Game
 import com.telurku.app.game.Rarity
@@ -107,6 +109,35 @@ object Sprites {
     )
     val CAKE_PAL = mapOf('r' to Color(0xFFE84A5F), 'p' to Color(0xFFFFB6C9), 'y' to Color(0xFFFFE2B8), 'o' to Pal.outline)
 
+    val FISH = listOf(
+        ".oooo..o",
+        "obbbbooo",
+        "obebbbbo",
+        "obbbbooo",
+        ".oooo..o",
+    )
+    val FISH_PAL = mapOf('o' to Pal.outline, 'b' to Color(0xFFF7A34B), 'e' to Pal.eye)
+
+    val ICE = listOf(
+        ".pp.",
+        "pppp",
+        "wwww",
+        "oyyo",
+        ".oo.",
+        ".oo.",
+    )
+    val ICE_PAL = mapOf('p' to Color(0xFFFFB6C9), 'w' to Color.White, 'y' to Color(0xFFE0B13A), 'o' to Pal.outline)
+
+    val FRUIT_PAL = mapOf('r' to Color(0xFFE84A5F), 'g' to Color(0xFF3E9A52), 'w' to Color.White)
+
+    fun food(f: Food): Pair<List<String>, Map<Char, Color>> = when (f) {
+        Food.NASI -> RICE to RICE_PAL
+        Food.KUE -> CAKE to CAKE_PAL
+        Food.BUAH -> FRUIT to FRUIT_PAL
+        Food.IKAN -> FISH to FISH_PAL
+        Food.ES_KRIM -> ICE to ICE_PAL
+    }
+
     val LETTER = listOf(
         "oooooooo",
         "owwwwwwo",
@@ -190,7 +221,7 @@ fun DrawScope.drawPet(
     eyesClosed: Boolean,
     flip: Boolean = false,
 ) {
-    drawPetOf(g.species, g.stage, g.form, g.eggRarity, left, top, px, eyesClosed, flip)
+    drawPetOf(g.species, g.stage, g.form, g.eggRarity, left, top, px, eyesClosed, flip, g.equipped)
 }
 
 fun DrawScope.drawPetOf(
@@ -203,6 +234,7 @@ fun DrawScope.drawPetOf(
     px: Float,
     eyesClosed: Boolean = false,
     flip: Boolean = false,
+    accessory: Accessory? = null,
 ) {
     if (stage == Stage.TELUR) {
         drawSprite(SpriteData.EGG, Pal.egg(eggRarity), left, top, px)
@@ -220,7 +252,92 @@ fun DrawScope.drawPetOf(
     }
     val rows = Sprites.forPet(species, stage, form)
     drawSprite(rows, Pal.species(species), left, top, px, eyesClosed, flip)
-    if (stage == Stage.DEWASA && form == Form.BINTANG) {
+    val hatOn = accessory == Accessory.TOPI_PESTA || accessory == Accessory.TOPI_PENYIHIR ||
+        accessory == Accessory.MAHKOTA_BUNGA
+    if (stage == Stage.DEWASA && form == Form.BINTANG && !hatOn) {
         drawSprite(SpriteData.CROWN, mapOf('c' to Pal.crown), left, top - px, px)
     }
+    if (accessory != null) drawAccessory(rows, accessory, left, top, px)
+}
+
+/** Places an accessory using landmarks found in the sprite (top of head, eyes). */
+fun DrawScope.drawAccessory(rows: List<String>, a: Accessory, left: Float, top: Float, px: Float) {
+    val headTop = rows.indexOfFirst { r -> (6..9).any { it < r.length && r[it] != '.' } }.coerceAtLeast(0)
+    val eyeRow = rows.indexOfFirst { 'e' in it }.coerceAtLeast(0)
+    val eyeCols = rows.getOrNull(eyeRow)?.indices?.filter { rows[eyeRow][it] == 'e' } ?: emptyList()
+    fun put(art: List<String>, pal: Map<Char, Color>, x: Int, y: Int) =
+        drawSprite(art, pal, left + x * px, top + y * px, px)
+
+    when (a) {
+        Accessory.TOPI_PESTA -> put(Acc.PARTY, Acc.PARTY_PAL, 4, headTop - Acc.PARTY.size + 1)
+        Accessory.TOPI_PENYIHIR -> put(Acc.WIZARD, Acc.WIZARD_PAL, 4, headTop - Acc.WIZARD.size + 1)
+        Accessory.MAHKOTA_BUNGA -> put(Acc.FLOWERS, Acc.FLOWERS_PAL, 4, headTop - 1)
+        Accessory.PITA -> put(Acc.BOW, Acc.BOW_PAL, 10, headTop - 1)
+        Accessory.KACAMATA -> {
+            if (eyeCols.size >= 2) {
+                val frame = Color(0xFF2A1E33)
+                val lens = Color(0x667FC8F8)
+                val l = eyeCols.first(); val r = eyeCols.last()
+                for (cx in listOf(l, r)) {
+                    drawRect(lens, Offset(left + (cx - 1) * px, top + eyeRow * px), Size(3 * px, 2 * px))
+                    drawRect(frame, Offset(left + (cx - 1) * px, top + (eyeRow - 1) * px), Size(3 * px, px))
+                    drawRect(frame, Offset(left + (cx - 1) * px, top + (eyeRow + 2) * px), Size(3 * px, px * 0.6f))
+                    drawRect(frame, Offset(left + (cx - 2) * px, top + eyeRow * px), Size(px, 2 * px))
+                    drawRect(frame, Offset(left + (cx + 2) * px, top + eyeRow * px), Size(px, 2 * px))
+                }
+                drawRect(frame, Offset(left + (l + 2) * px, top + eyeRow * px), Size((r - l - 3) * px, px * 0.6f))
+            }
+        }
+        Accessory.SYAL -> {
+            val y = eyeRow + 4
+            val row = rows.getOrNull(y) ?: return
+            val first = row.indexOfFirst { it != '.' }
+            val last = row.indexOfLast { it != '.' && it != 'a' }
+            if (first < 0 || last <= first) return
+            val red = Color(0xFFE84A5F)
+            val stripe = Color(0xFFFFF6E0)
+            for (x in first + 1 until last) {
+                drawRect(if (x % 3 == 0) stripe else red, Offset(left + x * px, top + y * px), Size(px + 0.5f, 2 * px))
+            }
+            drawRect(red, Offset(left + (first + 2) * px, top + (y + 2) * px), Size(2 * px, 2 * px))
+        }
+    }
+}
+
+/** Accessory pixel art (8 px wide hats, small bow). */
+object Acc {
+    val PARTY = listOf(
+        "...yy...",
+        "...pp...",
+        "..pyyp..",
+        "..yppy..",
+        ".pyyyyp.",
+        "oooooooo",
+    )
+    val PARTY_PAL = mapOf('y' to Color(0xFFFFD23F), 'p' to Color(0xFFFF8FA3), 'o' to Pal.outline)
+
+    val WIZARD = listOf(
+        ".....oo.",
+        "....obo.",
+        "...obbo.",
+        "...obyo.",
+        "..obbbbo",
+        "..obybbo",
+        ".obbbbbo",
+        "oooooooo",
+    )
+    val WIZARD_PAL = mapOf('b' to Color(0xFF6A4FC9), 'y' to Color(0xFFFFD23F), 'o' to Pal.outline)
+
+    val FLOWERS = listOf(
+        "p..y..p.",
+        "gggggggg",
+    )
+    val FLOWERS_PAL = mapOf('p' to Color(0xFFFF8FA3), 'y' to Color(0xFFFFD23F), 'g' to Color(0xFF6BCB77))
+
+    val BOW = listOf(
+        "pp.pp",
+        "ppopp",
+        "pp.pp",
+    )
+    val BOW_PAL = mapOf('p' to Color(0xFFE84A5F), 'o' to Pal.outline)
 }

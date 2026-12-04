@@ -36,6 +36,32 @@ enum class Form(val label: String) {
     BINTANG("Bintang"), BIASA("Biasa"), GEMBUL("Gembul")
 }
 
+/** Food bought with coins at feeding time. Nasi is always free. */
+enum class Food(
+    val label: String,
+    val price: Int,
+    val hunger: Int,
+    val happy: Int,
+    val health: Int,
+    val snack: Boolean,
+) {
+    NASI("Nasi", 0, 25, 2, 1, false),
+    BUAH("Buah", 5, 15, 4, 6, false),
+    IKAN("Ikan", 8, 35, 6, 2, false),
+    KUE("Kue", 4, 10, 15, 0, true),
+    ES_KRIM("Es Krim", 10, 5, 25, -2, true),
+}
+
+/** Wearable items. Bought once, kept across generations. */
+enum class Accessory(val label: String, val price: Int) {
+    PITA("Pita", 30),
+    TOPI_PESTA("Topi Pesta", 40),
+    SYAL("Syal", 45),
+    KACAMATA("Kacamata", 50),
+    MAHKOTA_BUNGA("Mahkota Bunga", 60),
+    TOPI_PENYIHIR("Topi Penyihir", 80),
+}
+
 data class Memory(
     val name: String,
     val species: Species,
@@ -89,6 +115,16 @@ class Game {
     val discovered: MutableSet<String> = mutableSetOf()   // "KUCING:BINTANG"
     var generation: Int = 1
     var bestCatch: Int = 0
+    var bestJump: Int = 0
+
+    // economy (v2)
+    var coins: Int = 30
+    val owned: MutableSet<Accessory> = mutableSetOf()
+    var equipped: Accessory? = null
+    var lastGiftDay: Int = -1          // yyyymmdd of the last daily gift
+
+    /** Test mode: one real minute counts as one hour. */
+    var fastMode: Boolean = false
 
     val stageEndsAtMinutes: Long
         get() = when (stage) {

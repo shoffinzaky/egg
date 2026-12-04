@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-04 (v2)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -46,6 +46,8 @@
 - Turun per jam saat bangun: kenyang 7, senang 5, energi 4 (2x di malam 22.00–06.00), bersih 3 + 4 per pup.
   Dikali pengali sifat. Pup tiap 4 jam (maks 5).
 - Kabur: kenyang atau senang di 0 selama 12 jam, atau sehat 0.
+- Koin: awal 30, hadiah harian 20, pensiun 50; Tangkap Buah 1/buah, Tebak Arah 3/benar, Lompat Batu 1/batu.
+- Mode cepat: 60 menit game per menit asli (jam siang/malam tetap jam asli).
 - Wujud dewasa: Gembul kalau kue ≥ 8 dan > 60% jumlah nasi; Bintang kalau (kesalahan + 3×kabur) ≤ 3.
 
 ## Status
@@ -59,6 +61,11 @@
 | 5 | Mini-game Tangkap Buah & Cari Jejak, notifikasi | done (belum diuji) | `ui/Games.kt`, `notify/CareWorker.kt` |
 | 6 | Push pertama, perbaiki error build, APK jadi | done | Build 1 sukses tanpa error kompilasi |
 | 7 | Pengguna menambahkan 2 secrets signing, lalu build ulang | done | Build 2 ditandatangani kunci permanen. Secrets disalin lewat terminal (`Get-Content ... -Raw \| Set-Clipboard`) lalu ditempel di halaman Settings → Secrets. |
+| 9 | v2: koin, 5 makanan berharga, hadiah harian 20 koin, koin pensiun 50 | done (belum diuji) | `Engine.feed`, `claimDailyGift` |
+| 10 | v2: 6 aksesori + Toko (pratinjau, beli, pakai, lepas) | done (belum diuji) | `ui/Shop.kt`, posisi aksesori dihitung dari sprite (`drawAccessory`) |
+| 11 | v2: mini-game Tebak Arah & Lompat Batu, menu pilih game | done (belum diuji) | `ui/Games2.kt` |
+| 12 | v2: kode simpanan (salin/tempel, pindah HP) + mode cepat 60x | done (belum diuji) | Layar "Lainnya" |
+| 13 | Build v2 | in progress | |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
@@ -70,6 +77,5 @@
 
 ## Ide / TODO berikutnya
 
-- v2: koin dari mini-game, toko, aksesori, Buku Koleksi lebih lengkap, kode simpanan untuk pindah HP.
+- v3: dekorasi kamar, cuaca, hewan baru, event spesial.
 - Ekspresi wajah lebih beragam (senang/sedih) di sprite.
-- Mode uji cepat (waktu dipercepat) untuk mencoba pertumbuhan tanpa menunggu berhari-hari.

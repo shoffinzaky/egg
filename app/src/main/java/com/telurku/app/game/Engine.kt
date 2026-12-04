@@ -19,6 +19,9 @@ object Engine {
     const val RUNAWAY_AFTER_MIN = 12 * 60     // 12 hours of hunger or happiness at zero
     private const val POOP_EVERY_MIN = 240
     private const val MAX_CATCHUP_MIN = 20L * 24 * 60
+    const val FAST_FACTOR = 60
+    const val DAILY_GIFT = 20
+    const val RETIRE_COINS = 50
 
     private val NAMES = listOf(
         "Mochi", "Bakpao", "Cimol", "Klepon", "Onde", "Tahu", "Kerupuk", "Serabi",
@@ -40,14 +43,17 @@ object Engine {
         }
         val elapsed = (now - g.lastUpdate) / 60_000L
         if (elapsed <= 0) return
-        val steps = min(elapsed, MAX_CATCHUP_MIN)
+        // fast mode: 60 game minutes per real minute; the day/night clock stays real
+        val factor = if (g.fastMode) FAST_FACTOR else 1
+        val wanted = elapsed * factor
+        val steps = min(wanted, MAX_CATCHUP_MIN)
         val cal = Calendar.getInstance().apply { timeInMillis = g.lastUpdate }
         for (i in 0 until steps) {
-            cal.add(Calendar.MINUTE, 1)
+            cal.add(Calendar.SECOND, 60 / factor)
             step(g, cal.get(Calendar.HOUR_OF_DAY))
             if (g.retired) break
         }
-        g.lastUpdate = if (elapsed > steps || g.retired) now else g.lastUpdate + steps * 60_000L
+        g.lastUpdate = if (wanted > steps || g.retired) now else g.lastUpdate + elapsed * 60_000L
     }
 
     private fun step(g: Game, hour: Int) {
@@ -186,7 +192,9 @@ object Engine {
         g.asleep = false
         val days = (g.ageMinutes / (24 * 60)).toInt()
         g.memories.add(0, Memory(g.name, g.species, g.form, g.trait, days, g.trait.destination))
-        g.message = "${g.name} sudah besar dan berangkat bertualang ke ${g.trait.destination}!"
+        g.coins += RETIRE_COINS
+        g.message = "${g.name} sudah besar dan berangkat bertualang ke ${g.trait.destination}! " +
+            "Dia meninggalkan hadiah $RETIRE_COINS koin."
     }
 
     fun bringBack(g: Game) {
@@ -249,29 +257,53 @@ object Engine {
 
     private fun busy(g: Game): Boolean = g.stage == Stage.TELUR || g.runaway || g.retired
 
-    fun feedMeal(g: Game): Boolean {
+    fun feed(g: Game, food: Food): Boolean {
         if (busy(g)) return false
         if (g.asleep) { g.message = "Ssst... ${g.name} sedang tidur."; return false }
-        if (g.hunger >= 95) { g.message = "${g.name} sudah kenyang!"; return false }
-        g.hunger += 25
-        g.meals++
-        g.happy += if (g.trait == Trait.RAKUS) 8 else 2
-        g.health += 1
+        val full = if (food.snack) 98 else 95
+        if (g.hunger >= full) { g.message = "${g.name} sudah kenyang!"; return false }
+        if (g.coins < food.price) { g.message = "Koinnya kurang. ${food.label} harganya ${food.price} koin."; return false }
+        g.coins -= food.price
+        g.hunger += food.hunger
+        g.happy += food.happy + if (g.trait == Trait.RAKUS) 6 else 0
+        g.health += food.health
+        if (food.snack) g.snacks++ else g.meals++
         clamp(g)
-        g.message = "Nyam nyam! ${g.name} makan nasi."
+        g.message = when (food) {
+            Food.NASI -> "Nyam nyam! ${g.name} makan nasi."
+            Food.BUAH -> "Segar! ${g.name} makan buah."
+            Food.IKAN -> "Ikan bakar! ${g.name} kenyang sekali."
+            Food.KUE -> "Kue! ${g.name} senang sekali."
+            Food.ES_KRIM -> "Es krim! ${g.name} kegirangan."
+        }
         return true
     }
 
-    fun feedSnack(g: Game): Boolean {
-        if (busy(g)) return false
-        if (g.asleep) { g.message = "Ssst... ${g.name} sedang tidur."; return false }
-        if (g.hunger >= 98) { g.message = "${g.name} sudah tidak muat lagi!"; return false }
-        g.hunger += 10
-        g.happy += if (g.trait == Trait.RAKUS) 20 else 15
-        g.snacks++
-        clamp(g)
-        g.message = "Kue! ${g.name} senang sekali."
+    /** Gives the daily coin gift once per calendar day. Returns true when given. */
+    fun claimDailyGift(g: Game, now: Long = System.currentTimeMillis()): Boolean {
+        val c = Calendar.getInstance().apply { timeInMillis = now }
+        val day = c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
+        if (day == g.lastGiftDay) return false
+        g.lastGiftDay = day
+        g.coins += DAILY_GIFT
+        g.message = "Hadiah harian: $DAILY_GIFT koin! Sampai jumpa besok."
         return true
+    }
+
+    fun buy(g: Game, a: Accessory): Boolean {
+        if (a in g.owned) return false
+        if (g.coins < a.price) { g.message = "Koinnya kurang. ${a.label} harganya ${a.price} koin."; return false }
+        g.coins -= a.price
+        g.owned.add(a)
+        g.equipped = a
+        g.message = "${a.label} dibeli dan langsung dipakai!"
+        return true
+    }
+
+    fun wear(g: Game, a: Accessory?) {
+        if (a != null && a !in g.owned) return
+        g.equipped = a
+        g.message = if (a == null) "Aksesori dilepas." else "${g.name} memakai ${a.label}."
     }
 
     fun bathe(g: Game): Boolean {
@@ -310,13 +342,31 @@ object Engine {
         return true
     }
 
-    fun finishCatch(g: Game, caught: Int) {
-        g.happy += caught * 3.0
+    private fun afterGame(g: Game, happy: Double, coins: Int) {
+        g.happy += happy
         g.energy -= 12
         g.hunger -= 5
-        if (caught > g.bestCatch) g.bestCatch = caught
+        g.coins += coins
         clamp(g)
-        g.message = if (caught >= 10) "Hebat! ${g.name} menangkap $caught buah!" else "${g.name} menangkap $caught buah."
+    }
+
+    fun finishCatch(g: Game, caught: Int) {
+        afterGame(g, caught * 3.0, caught)
+        if (caught > g.bestCatch) g.bestCatch = caught
+        g.message = (if (caught >= 10) "Hebat! ${g.name} menangkap $caught buah!" else "${g.name} menangkap $caught buah.") +
+            " +$caught koin"
+    }
+
+    fun finishGuess(g: Game, correct: Int, rounds: Int) {
+        val coins = correct * 3
+        afterGame(g, correct * 6.0, coins)
+        g.message = "Tebak Arah: benar $correct dari $rounds. +$coins koin"
+    }
+
+    fun finishJump(g: Game, jumped: Int) {
+        afterGame(g, jumped * 2.5, jumped)
+        if (jumped > g.bestJump) g.bestJump = jumped
+        g.message = "${g.name} melompati $jumped batu! +$jumped koin"
     }
 
     fun mood(g: Game): Mood = when {

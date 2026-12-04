@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.telurku.app.game.Engine
+import com.telurku.app.game.Food
 import com.telurku.app.game.Form
 import com.telurku.app.game.Game
 import com.telurku.app.game.Rarity
@@ -46,7 +47,7 @@ import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
 import kotlinx.coroutines.delay
 
-private enum class Screen { HOME, CATCH, TRACK, KOLEKSI }
+private enum class Screen { HOME, CATCH, GUESS, JUMP, TRACK, KOLEKSI, SHOP, MORE }
 
 class MainActivity : ComponentActivity() {
 
@@ -65,13 +66,18 @@ class MainActivity : ComponentActivity() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
-            TelurkuUi(game) { changed() }
+            TelurkuUi(game, onChange = { changed() }, onReplace = { loaded ->
+                game = loaded
+                Engine.advance(game)
+                changed()
+            })
         }
     }
 
     override fun onResume() {
         super.onResume()
         Engine.advance(game)
+        Engine.claimDailyGift(game)
         changed()
     }
 
@@ -88,7 +94,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun TelurkuUi(g: Game, onChange: () -> Unit) {
+private fun TelurkuUi(g: Game, onChange: () -> Unit, onReplace: (Game) -> Unit) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
 
@@ -106,6 +112,20 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
                 onChange()
                 screen = Screen.HOME
             }
+            Screen.GUESS -> GuessGame(g) { correct, rounds ->
+                Engine.advance(g)
+                Engine.finishGuess(g, correct, rounds)
+                onChange()
+                screen = Screen.HOME
+            }
+            Screen.JUMP -> JumpGame(g) { jumped ->
+                Engine.advance(g)
+                Engine.finishJump(g, jumped)
+                onChange()
+                screen = Screen.HOME
+            }
+            Screen.SHOP -> ShopScreen(g, onChange) { screen = Screen.HOME }
+            Screen.MORE -> MoreScreen(g, onChange, onReplace) { screen = Screen.HOME }
             Screen.TRACK -> TrackGame(
                 g,
                 onFound = {
@@ -123,9 +143,10 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
 @Composable
 private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var treat by remember { mutableStateOf<Treat?>(null) }
+    var treat by remember { mutableStateOf<Food?>(null) }
     var treatUntil by remember { mutableLongStateOf(0L) }
     var feeding by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         var lastAdvance = System.currentTimeMillis()
@@ -140,7 +161,7 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
         }
     }
 
-    fun act(block: () -> Boolean, show: Treat? = null) {
+    fun act(block: () -> Boolean, show: Food? = null) {
         Engine.advance(g)
         val ok = block()
         if (ok && show != null) {
@@ -158,11 +179,12 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             PixelText("TELURKU", size = 24, color = Pal.yellow, modifier = Modifier.weight(1f))
-            PixelText("Generasi ${g.generation}", size = 13, color = Pal.grey)
+            PixelText("${g.coins} koin", size = 15, color = Pal.yellow)
         }
         Spacer(Modifier.height(4.dp))
         PixelText(titleLine(g), size = 16, color = Color.White)
         PixelText(subLine(g), size = 13, color = Pal.mint)
+        if (g.fastMode) PixelText("MODE CEPAT menyala (1 menit = 1 jam)", size = 12, color = Pal.pink)
         Spacer(Modifier.height(8.dp))
 
         Box(
@@ -204,19 +226,35 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
                 PixelButton("Koleksi", Pal.purple, Modifier.fillMaxWidth()) { go(Screen.KOLEKSI) }
             }
             feeding -> {
-                PixelText("Mau kasih makan apa?", size = 14, color = Color.White)
+                PixelText("Mau kasih makan apa? (koin: ${g.coins})", size = 14, color = Color.White)
+                Spacer(Modifier.height(6.dp))
+                val foods = Food.entries
+                for (rowFoods in foods.chunked(3)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for (f in rowFoods) {
+                            val label = if (f.price == 0) "${f.label}\ngratis" else "${f.label}\n${f.price} koin"
+                            PixelButton(label, if (f.snack) Pal.pink else Pal.mint, Modifier.weight(1f), enabled = g.coins >= f.price) {
+                                feeding = false
+                                act({ Engine.feed(g, f) }, f)
+                            }
+                        }
+                        if (rowFoods.size < 3) {
+                            PixelButton("Batal", Pal.grey, Modifier.weight((3 - rowFoods.size).toFloat())) { feeding = false }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+            }
+            picking -> {
+                PixelText("Main apa?", size = 14, color = Color.White)
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PixelButton("Nasi", Pal.mint, Modifier.weight(1f)) {
-                        feeding = false
-                        act({ Engine.feedMeal(g) }, Treat.NASI)
-                    }
-                    PixelButton("Kue", Pal.pink, Modifier.weight(1f)) {
-                        feeding = false
-                        act({ Engine.feedSnack(g) }, Treat.KUE)
-                    }
-                    PixelButton("Batal", Pal.grey, Modifier.weight(1f)) { feeding = false }
+                    PixelButton("Tangkap\nBuah", Pal.orange, Modifier.weight(1f)) { picking = false; go(Screen.CATCH) }
+                    PixelButton("Tebak\nArah", Pal.blue, Modifier.weight(1f)) { picking = false; go(Screen.GUESS) }
+                    PixelButton("Lompat\nBatu", Pal.green, Modifier.weight(1f)) { picking = false; go(Screen.JUMP) }
                 }
+                Spacer(Modifier.height(8.dp))
+                PixelButton("Batal", Pal.grey, Modifier.fillMaxWidth()) { picking = false }
             }
             else -> {
                 val egg = g.stage == Stage.TELUR
@@ -224,7 +262,7 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
                     PixelButton("Makan", Pal.orange, Modifier.weight(1f), enabled = !egg) { feeding = true }
                     PixelButton("Main", Pal.pink, Modifier.weight(1f), enabled = !egg) {
                         Engine.advance(g)
-                        if (Engine.canPlay(g)) go(Screen.CATCH) else onChange()
+                        if (Engine.canPlay(g)) picking = true else onChange()
                     }
                     PixelButton("Mandi", Pal.blue, Modifier.weight(1f), enabled = !egg) { act({ Engine.bathe(g) }) }
                 }
@@ -234,7 +272,12 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
                         act({ Engine.toggleSleep(g) })
                     }
                     PixelButton("Obat", Pal.green, Modifier.weight(1f), enabled = !egg) { act({ Engine.medicine(g) }) }
+                    PixelButton("Toko", Pal.mint, Modifier.weight(1f)) { go(Screen.SHOP) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { go(Screen.KOLEKSI) }
+                    PixelButton("Lainnya", Pal.grey, Modifier.weight(1f)) { go(Screen.MORE) }
                 }
             }
         }
@@ -316,7 +359,9 @@ private fun CollectionScreen(g: Game, onBack: () -> Unit) {
             "Kalau lapar atau sedih terlalu lama (12 jam), dia kabur. Cari jejaknya untuk membawanya pulang.",
             "Wujud dewasa tergantung perawatan: rajin = Bintang, kebanyakan kue = Gembul.",
             "Setelah sekitar 13 hari dia bertualang. Makin baik perawatannya, makin besar peluang telur berikutnya langka.",
-            "Rekor Tangkap Buah: ${g.bestCatch}",
+            "Koin didapat dari mini-game, hadiah harian (sekali sehari), dan pet yang pensiun.",
+            "Rekor Tangkap Buah: ${g.bestCatch} | Rekor Lompat Batu: ${g.bestJump}",
+            "Generasi sekarang: ${g.generation}",
         )
         tips.forEach { PixelText("- $it", size = 13, color = Pal.grey) }
         Spacer(Modifier.height(16.dp))

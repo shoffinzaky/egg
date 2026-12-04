@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.telurku.app.game.Engine
+import com.telurku.app.game.Food
 import com.telurku.app.game.Game
 import com.telurku.app.game.Mood
 import com.telurku.app.game.Stage
@@ -16,16 +17,13 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** Food shown next to the pet for a moment after feeding. */
-enum class Treat { NASI, KUE }
-
 const val SCENE_W = 64
 const val SCENE_H = 40
 private const val FLOOR_Y = 34   // art pixel row where the floor starts
 
 /** The pet's room: wall, window with the real sky, floor, the pet, and its mess. */
 @Composable
-fun PetScene(g: Game, now: Long, treat: Treat?, modifier: Modifier = Modifier) {
+fun PetScene(g: Game, now: Long, treat: Food?, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val px = size.width / SCENE_W
         val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
@@ -101,7 +99,7 @@ private fun DrawScope.drawRoom(px: Float, hour: Int) {
     drawRect(Color(0xFFFFB6C9), Offset(20 * px, (FLOOR_Y + 3) * px), Size(24 * px, px))
 }
 
-private fun DrawScope.drawPetInRoom(g: Game, now: Long, px: Float, treat: Treat?) {
+private fun DrawScope.drawPetInRoom(g: Game, now: Long, px: Float, treat: Food?) {
     val mood = Engine.mood(g)
     val sprite = 16
     val top0 = (FLOOR_Y - sprite + 1).toFloat()
@@ -138,10 +136,9 @@ private fun DrawScope.drawPetInRoom(g: Game, now: Long, px: Float, treat: Treat?
     if (g.retired) {
         drawSprite(Sprites.BAG, Sprites.BAG_PAL, (x + 15) * px, (FLOOR_Y - 7) * px, px)
     }
-    when (treat) {
-        Treat.NASI -> drawSprite(Sprites.RICE, Sprites.RICE_PAL, (x + 15) * px, (FLOOR_Y - 4) * px, px)
-        Treat.KUE -> drawSprite(Sprites.CAKE, Sprites.CAKE_PAL, (x + 15) * px, (FLOOR_Y - 5) * px, px)
-        null -> Unit
+    if (treat != null) {
+        val (art, pal) = Sprites.food(treat)
+        drawSprite(art, pal, (x + 15) * px, (FLOOR_Y - art.size + 1) * px, px)
     }
     if (mood == Mood.SENANG && !walking && treat != null) {
         drawHeart((x + 6) * px, (top - 5) * px, px)

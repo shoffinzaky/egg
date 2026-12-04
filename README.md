@@ -24,6 +24,15 @@ sesuai cara kamu merawatnya.
 - Mini-game **Tangkap Buah**.
 - Notifikasi pengingat (dicek tiap sekitar 30 menit).
 
+## Tambahan versi 0.2
+
+- **Koin**: dari mini-game, hadiah harian (sekali sehari), dan pet yang pensiun.
+- **Makanan**: Nasi (gratis), Buah, Ikan, Kue, Es Krim. Kue dan es krim dihitung camilan.
+- **Toko aksesori**: Pita, Topi Pesta, Syal, Kacamata, Mahkota Bunga, Topi Penyihir.
+  Bisa dilihat dulu di pet sebelum dibeli. Tetap dimiliki walau pet berganti generasi.
+- Mini-game baru: **Tebak Arah** dan **Lompat Batu**.
+- Menu **Lainnya**: kode simpanan untuk pindah HP, dan **mode cepat** (1 menit = 1 jam) untuk uji coba.
+
 ## Catatan teknis
 
 - Kotlin + Jetpack Compose. Semua gambar pixel ditulis di kode (`game/SpriteData.kt`).

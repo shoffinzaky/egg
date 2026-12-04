@@ -1,6 +1,7 @@
 package com.telurku.app.game
 
 import android.content.Context
+import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -22,6 +23,18 @@ object Store {
     fun save(context: Context, g: Game) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY, toJson(g).toString()).apply()
+    }
+
+    /** A save code the player can copy to another phone. */
+    fun exportCode(g: Game): String =
+        Base64.encodeToString(toJson(g).toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+
+    /** Reads a save code; null when the code is broken. */
+    fun importCode(code: String): Game? = try {
+        val json = String(Base64.decode(code.trim(), Base64.DEFAULT), Charsets.UTF_8)
+        fromJson(JSONObject(json)).also { it.message = "Simpanan berhasil dipindahkan. Halo lagi, ${it.name}!" }
+    } catch (e: Exception) {
+        null
     }
 
     private fun toJson(g: Game): JSONObject = JSONObject().apply {
@@ -52,6 +65,12 @@ object Store {
         put("message", g.message)
         put("generation", g.generation)
         put("bestCatch", g.bestCatch)
+        put("bestJump", g.bestJump)
+        put("coins", g.coins)
+        put("owned", JSONArray(g.owned.map { it.name }))
+        put("equipped", g.equipped?.name ?: "")
+        put("lastGiftDay", g.lastGiftDay)
+        put("fastMode", g.fastMode)
         put("discovered", JSONArray(g.discovered.toList()))
         put("memories", JSONArray().apply {
             g.memories.forEach { m ->
@@ -95,6 +114,16 @@ object Store {
         message = o.optString("message", message)
         generation = o.optInt("generation", generation)
         bestCatch = o.optInt("bestCatch", bestCatch)
+        bestJump = o.optInt("bestJump", bestJump)
+        coins = o.optInt("coins", coins)
+        o.optJSONArray("owned")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                Accessory.entries.firstOrNull { it.name == arr.getString(i) }?.let { owned.add(it) }
+            }
+        }
+        equipped = Accessory.entries.firstOrNull { it.name == o.optString("equipped", "") }
+        lastGiftDay = o.optInt("lastGiftDay", lastGiftDay)
+        fastMode = o.optBoolean("fastMode", fastMode)
         o.optJSONArray("discovered")?.let { arr ->
             for (i in 0 until arr.length()) discovered.add(arr.getString(i))
         }
