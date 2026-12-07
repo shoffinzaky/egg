@@ -1,5 +1,8 @@
 package com.telurku.app.game
 
+// NOTE: saves store enum constant NAMES. Never rename or remove a constant below;
+// only add new ones, so an update never loses the player's data.
+
 enum class Rarity(val label: String) {
     BIASA("Biasa"), JARANG("Jarang"), LANGKA("Langka"), SUPER("Super Langka")
 }
@@ -14,19 +17,33 @@ enum class Species(val label: String, val rarity: Rarity, val art: String) {
     NAGA_EMAS("Naga Emas", Rarity.SUPER, "NAGA");
 }
 
-enum class DecorSlot { DINDING, KARPET, PERABOT }
+enum class DecorSlot(val label: String) {
+    DINDING("Dinding (pilih satu)"),
+    KARPET("Karpet (pilih satu)"),
+    PERABOT("Perabot kamar"),
+    DAPUR("Hiasan dapur"),
+}
 
-/** Room decorations. Walls and rugs: one at a time. Furniture: any number, some with effects. */
+/** Room decorations. Walls and rugs: one at a time. Furniture and kitchen items: any number. */
 enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val desc: String) {
     DINDING_BIRU("Dinding Biru Langit", DecorSlot.DINDING, 40, "Dinding biru muda yang sejuk."),
     DINDING_HIJAU("Dinding Hijau Daun", DecorSlot.DINDING, 40, "Dinding hijau yang segar."),
     DINDING_BINTANG("Dinding Bintang", DecorSlot.DINDING, 70, "Dinding malam penuh bintang."),
     KARPET_BIRU("Karpet Biru", DecorSlot.KARPET, 30, "Karpet biru lembut."),
     KARPET_PELANGI("Karpet Pelangi", DecorSlot.KARPET, 60, "Karpet warna-warni."),
-    KASUR("Kasur Empuk", DecorSlot.PERABOT, 80, "Tidur memulihkan energi jauh lebih cepat."),
+    KASUR("Kasur Empuk", DecorSlot.PERABOT, 80, "Pet tidur di kasur. Energi pulih lebih cepat."),
     TANAMAN("Pot Tanaman", DecorSlot.PERABOT, 50, "Kamar lebih segar: kotor lebih lambat."),
     BOLA("Bola Mainan", DecorSlot.PERABOT, 40, "Rasa senang turun lebih lambat."),
     LAMPU("Lampu Dinding", DecorSlot.PERABOT, 45, "Lampu hangat yang menyala di malam hari."),
+    RAK_BUKU("Rak Buku", DecorSlot.PERABOT, 55, "Rak penuh buku cerita warna-warni."),
+    LUKISAN("Lukisan Pantai", DecorSlot.PERABOT, 45, "Lukisan laut di dinding kamar."),
+    AKUARIUM("Akuarium", DecorSlot.PERABOT, 90, "Ikan kecil berenang. Senang turun lebih lambat."),
+    KULKAS("Kulkas", DecorSlot.DAPUR, 60, "Kulkas besar di pojok dapur."),
+    RAK_BUMBU("Rak Bumbu", DecorSlot.DAPUR, 35, "Toples bumbu warna-warni."),
+    JAM_DINDING("Jam Dinding", DecorSlot.DAPUR, 40, "Jam bulat yang jarumnya bergerak."),
+    LAMPU_GANTUNG("Lampu Gantung", DecorSlot.DAPUR, 50, "Lampu hangat di atas kompor."),
+    TIRAI("Tirai Kotak-kotak", DecorSlot.DAPUR, 30, "Tirai merah putih di jendela dapur."),
+    POT_KEMANGI("Pot Kemangi", DecorSlot.DAPUR, 25, "Tanaman kecil di jendela dapur."),
 }
 
 enum class Weather(val label: String) { CERAH("Cerah"), BERAWAN("Berawan"), HUJAN("Hujan") }
@@ -64,54 +81,105 @@ enum class Form(val label: String) {
     BINTANG("Bintang"), BIASA("Biasa"), GEMBUL("Gembul")
 }
 
+enum class FoodKind {
+    FEED,      // bought with coins right when feeding (Nasi is free)
+    CROP,      // grown in the garden
+    GROCERY,   // bought at the supermarket, used for cooking
+    DISH,      // cooked in the kitchen
+    FAIL,      // a cooking experiment that went wrong
+}
+
 /**
- * Food. Buyable food is paid with coins at feeding time (Nasi is free).
- * Garden crops and cooked dishes are not sold in the shop: they wait in the pantry.
- * [sell] is what the shop pays for one (0 = cannot be sold).
+ * Everything the pet can eat or cook with. All of it can wait in the pantry.
+ * [price]: coins when feeding (FEED) or at the supermarket (GROCERY).
+ * [sell]: base price at the market stall (0 = cannot be sold). [edible] = false must be cooked first.
  */
 enum class Food(
     val label: String,
-    val price: Int,
-    val hunger: Int,
-    val happy: Int,
-    val health: Int,
-    val snack: Boolean,
-    val buyable: Boolean = true,
+    val kind: FoodKind,
+    val price: Int = 0,
+    val hunger: Int = 0,
+    val happy: Int = 0,
+    val health: Int = 0,
+    val snack: Boolean = false,
     val sell: Int = 0,
-    val dish: Boolean = false,
+    val edible: Boolean = true,
 ) {
-    NASI("Nasi", 0, 25, 2, 1, false),
-    BUAH("Buah", 5, 15, 4, 6, false),
-    IKAN("Ikan", 8, 35, 6, 2, false),
-    KUE("Kue", 4, 10, 15, 0, true),
-    ES_KRIM("Es Krim", 10, 5, 25, -2, true),
-    WORTEL("Wortel", 0, 15, 4, 8, false, buyable = false, sell = 3),
-    JAGUNG("Jagung", 0, 25, 6, 4, false, buyable = false, sell = 4),
-    STROBERI("Stroberi", 0, 10, 14, 6, false, buyable = false, sell = 6),
-    // cooked dishes (v5): each has its own fullness and happiness
-    SUP_WORTEL("Sup Wortel", 0, 40, 12, 10, false, buyable = false, sell = 10, dish = true),
-    JAGUNG_BAKAR("Jagung Bakar", 0, 32, 16, 3, false, buyable = false, sell = 8, dish = true),
-    PERKEDEL("Perkedel Jagung", 0, 50, 18, 6, false, buyable = false, sell = 16, dish = true),
-    PUDING("Puding Stroberi", 0, 18, 35, 4, true, buyable = false, sell = 15, dish = true),
-    SALAD("Salad Kebun", 0, 45, 25, 15, false, buyable = false, sell = 18, dish = true),
-    NASI_GORENG("Nasi Goreng Sayur", 0, 60, 22, 8, false, buyable = false, sell = 20, dish = true),
+    NASI("Nasi", FoodKind.FEED, 0, 25, 2, 1),
+    BUAH("Buah", FoodKind.FEED, 5, 15, 4, 6),
+    IKAN("Ikan", FoodKind.FEED, 8, 35, 6, 2),
+    KUE("Kue", FoodKind.FEED, 4, 10, 15, 0, snack = true),
+    ES_KRIM("Es Krim", FoodKind.FEED, 10, 5, 25, -2, snack = true),
+
+    WORTEL("Wortel", FoodKind.CROP, 0, 15, 4, 8, sell = 3),
+    JAGUNG("Jagung", FoodKind.CROP, 0, 25, 6, 4, sell = 4),
+    STROBERI("Stroberi", FoodKind.CROP, 0, 10, 14, 6, sell = 6),
+    TOMAT("Tomat", FoodKind.CROP, 0, 10, 6, 8, sell = 4),
+    KENTANG("Kentang", FoodKind.CROP, sell = 5, edible = false),
+
+    TELUR("Telur", FoodKind.GROCERY, 4, sell = 2, edible = false),
+    SUSU("Susu", FoodKind.GROCERY, 5, 10, 10, 4, sell = 2),
+    TEPUNG("Tepung", FoodKind.GROCERY, 3, sell = 1, edible = false),
+    GULA("Gula", FoodKind.GROCERY, 2, sell = 1, edible = false),
+    KEJU("Keju", FoodKind.GROCERY, 8, 10, 12, 2, sell = 4),
+    BAWANG("Bawang", FoodKind.GROCERY, 2, sell = 1, edible = false),
+    COKELAT("Cokelat", FoodKind.GROCERY, 6, 5, 20, -1, snack = true, sell = 3),
+    MIE("Mie", FoodKind.GROCERY, 4, sell = 2, edible = false),
+
+    SUP_WORTEL("Sup Wortel", FoodKind.DISH, 0, 40, 12, 10, sell = 12),
+    JAGUNG_BAKAR("Jagung Bakar", FoodKind.DISH, 0, 32, 16, 3, sell = 8),
+    PERKEDEL("Perkedel Kentang", FoodKind.DISH, 0, 50, 18, 6, sell = 18),
+    PUDING("Puding Stroberi", FoodKind.DISH, 0, 18, 35, 4, snack = true, sell = 18),
+    SALAD("Salad Kebun", FoodKind.DISH, 0, 45, 25, 15, sell = 20),
+    NASI_GORENG("Nasi Goreng Sayur", FoodKind.DISH, 0, 60, 22, 8, sell = 24),
+    TELUR_DADAR("Telur Dadar", FoodKind.DISH, 0, 30, 10, 5, sell = 9),
+    KUE_COKELAT("Kue Cokelat", FoodKind.DISH, 0, 20, 40, 0, snack = true, sell = 28),
+    PANCAKE("Pancake Stroberi", FoodKind.DISH, 0, 35, 30, 4, sell = 26),
+    MIE_GORENG("Mie Goreng", FoodKind.DISH, 0, 55, 20, 3, sell = 20),
+    SUP_TOMAT("Sup Tomat", FoodKind.DISH, 0, 38, 14, 12, sell = 14),
+    KENTANG_KEJU("Kentang Keju", FoodKind.DISH, 0, 45, 24, 4, sell = 20),
+    PIZZA("Pizza Mini", FoodKind.DISH, 0, 50, 30, 5, sell = 30),
+    SUSU_COKELAT("Susu Cokelat", FoodKind.DISH, 0, 10, 28, 3, snack = true, sell = 14),
+    JUS_STROBERI("Jus Stroberi", FoodKind.DISH, 0, 8, 22, 6, sell = 10),
+    BUBUR_JAGUNG("Bubur Jagung", FoodKind.DISH, 0, 40, 22, 6, sell = 18),
+    GOSONG("Masakan Gosong", FoodKind.FAIL, 0, 8, -5, 0, sell = 1);
+
+    /** Paid with coins at feeding time when there is none in the pantry. */
+    val buyable: Boolean get() = kind == FoodKind.FEED
+    val dish: Boolean get() = kind == FoodKind.DISH
+    val ingredient: Boolean get() = kind == FoodKind.CROP || kind == FoodKind.GROCERY
 }
 
-/** Cooking: pantry ingredients (and sometimes coins) become a dish in the pantry. */
-enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val coins: Int = 0) {
-    SUP_WORTEL(Food.SUP_WORTEL, mapOf(Food.WORTEL to 2)),
-    JAGUNG_BAKAR(Food.JAGUNG_BAKAR, mapOf(Food.JAGUNG to 1)),
-    PUDING(Food.PUDING, mapOf(Food.STROBERI to 2)),
-    PERKEDEL(Food.PERKEDEL, mapOf(Food.JAGUNG to 2, Food.WORTEL to 1)),
-    SALAD(Food.SALAD, mapOf(Food.WORTEL to 1, Food.JAGUNG to 1, Food.STROBERI to 1)),
-    NASI_GORENG(Food.NASI_GORENG, mapOf(Food.WORTEL to 1, Food.JAGUNG to 1), coins = 5),
+/**
+ * A recipe: exactly these ingredients in the pot. [starter] recipes are in the menu book from
+ * the start; the others are found by trying ingredients in the pot.
+ */
+enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val starter: Boolean, val hint: String) {
+    SUP_WORTEL(Food.SUP_WORTEL, mapOf(Food.WORTEL to 2, Food.BAWANG to 1), true, "Sayur oranye dan bumbu."),
+    JAGUNG_BAKAR(Food.JAGUNG_BAKAR, mapOf(Food.JAGUNG to 1), true, "Cukup satu bahan dari kebun."),
+    TELUR_DADAR(Food.TELUR_DADAR, mapOf(Food.TELUR to 1, Food.BAWANG to 1), true, "Telur dan bumbu."),
+    PUDING(Food.PUDING, mapOf(Food.STROBERI to 2, Food.SUSU to 1), false, "Dua buah merah dan sesuatu yang putih."),
+    PERKEDEL(Food.PERKEDEL, mapOf(Food.KENTANG to 2, Food.TELUR to 1), false, "Dua umbi dari kebun dan satu bahan dari supermarket."),
+    SALAD(Food.SALAD, mapOf(Food.WORTEL to 1, Food.TOMAT to 1, Food.STROBERI to 1), false, "Tiga hasil kebun yang berbeda warna."),
+    NASI_GORENG(Food.NASI_GORENG, mapOf(Food.WORTEL to 1, Food.JAGUNG to 1, Food.TELUR to 1, Food.BAWANG to 1), false, "Empat bahan: dua dari kebun, dua dari supermarket."),
+    KUE_COKELAT(Food.KUE_COKELAT, mapOf(Food.TEPUNG to 1, Food.TELUR to 1, Food.COKELAT to 1, Food.GULA to 1), false, "Bahan kue biasa, ditambah dua yang manis."),
+    PANCAKE(Food.PANCAKE, mapOf(Food.TEPUNG to 1, Food.TELUR to 1, Food.SUSU to 1, Food.STROBERI to 1), false, "Adonan tepung, telur, susu, dan buah merah."),
+    MIE_GORENG(Food.MIE_GORENG, mapOf(Food.MIE to 1, Food.TELUR to 1, Food.BAWANG to 1), false, "Mie dengan dua teman gurih."),
+    SUP_TOMAT(Food.SUP_TOMAT, mapOf(Food.TOMAT to 2, Food.BAWANG to 1), false, "Mirip sup wortel, tapi warnanya merah."),
+    KENTANG_KEJU(Food.KENTANG_KEJU, mapOf(Food.KENTANG to 1, Food.KEJU to 1), false, "Umbi kebun dan sesuatu yang kuning dari supermarket."),
+    PIZZA(Food.PIZZA, mapOf(Food.TEPUNG to 1, Food.TOMAT to 1, Food.KEJU to 1), false, "Adonan, saus merah, dan lelehan kuning."),
+    SUSU_COKELAT(Food.SUSU_COKELAT, mapOf(Food.SUSU to 1, Food.COKELAT to 1), false, "Minuman dari dua bahan supermarket."),
+    JUS_STROBERI(Food.JUS_STROBERI, mapOf(Food.STROBERI to 1, Food.GULA to 1), false, "Satu buah merah dan pemanis."),
+    BUBUR_JAGUNG(Food.BUBUR_JAGUNG, mapOf(Food.JAGUNG to 1, Food.SUSU to 1, Food.GULA to 1), false, "Jagung dimasak dengan susu dan pemanis."),
 }
 
-/** Garden crops: seed price, real growing time in game minutes, harvest amount. */
+/** Garden crops: seed price, growing time in game minutes, harvest amount. */
 enum class Crop(val label: String, val seedPrice: Int, val growMinutes: Int, val harvest: Int, val food: Food) {
-    WORTEL("Wortel", 3, 2 * 60, 2, Food.WORTEL),
-    JAGUNG("Jagung", 6, 4 * 60, 3, Food.JAGUNG),
-    STROBERI("Stroberi", 10, 6 * 60, 3, Food.STROBERI),
+    WORTEL("Wortel", 3, 20, 2, Food.WORTEL),
+    JAGUNG("Jagung", 6, 45, 3, Food.JAGUNG),
+    STROBERI("Stroberi", 10, 90, 3, Food.STROBERI),
+    TOMAT("Tomat", 4, 30, 2, Food.TOMAT),
+    KENTANG("Kentang", 7, 60, 3, Food.KENTANG),
 }
 
 /** One garden plot. [grown] counts game minutes of growth; watering makes it grow 1.5x faster. */
@@ -124,6 +192,24 @@ class Plot {
     val progress: Double get() = crop?.let { (grown / it.growMinutes).coerceIn(0.0, 1.0) } ?: 0.0
 }
 
+/** Market stall price choice: higher price, longer wait for a buyer. */
+enum class PriceLevel(val label: String, val mult: Double, val minutes: Int) {
+    MURAH("Murah", 1.0, 2),
+    PAS("Pas", 1.5, 6),
+    MAHAL("Mahal", 2.0, 15),
+}
+
+/** One shelf of the market stall. Sold when the real time passes [sellAt]. */
+class StallSlot {
+    var food: Food? = null
+    var count: Int = 0
+    var coins: Int = 0
+    var sellAt: Long = 0
+    var listedAt: Long = 0
+
+    fun sold(now: Long) = food != null && now >= sellAt
+}
+
 /** Places on Pulau Cangkang the pet can visit. Longer trips bring better finds. */
 enum class Place(val label: String, val minutes: Int, val energy: Int, val desc: String) {
     PANTAI("Pantai", 30, 15, "Dekat. Sering ada koin dan ikan terdampar."),
@@ -131,10 +217,23 @@ enum class Place(val label: String, val minutes: Int, val energy: Int, val desc:
     GUNUNG("Gunung", 120, 35, "Jauh dan melelahkan, tapi kadang ada harta langka."),
 }
 
-/** Achievements: unlocked once per save, each gives coins. */
+/** Daily missions: three are picked each day. Progress counts from the start of the day. */
+enum class Mission(val desc: String, val goal: Int, val reward: Int) {
+    MAKAN("Beri makan 3 kali", 3, 15),
+    MAIN("Main mini-game 2 kali", 2, 15),
+    MANDI("Mandikan pet", 1, 10),
+    PANEN("Panen 2 kali", 2, 20),
+    MASAK("Masak 2 masakan", 2, 20),
+    JUAL("Laku 2 kali di Pasar", 2, 20),
+    BELANJA("Beli 3 bahan di Supermarket", 3, 10),
+    JALAN("Ajak jalan-jalan", 1, 15),
+    TANAM("Tanam 3 benih", 3, 15),
+}
+
+/** Achievements: unlocked once per save; the coins are collected with a tap. */
 enum class Achievement(val label: String, val desc: String, val reward: Int) {
     MENETAS("Halo Dunia", "Tetaskan telur pertamamu.", 10),
-    RAJIN_MAKAN("Juru Masak", "Beri makan 50 kali.", 30),
+    RAJIN_MAKAN("Juru Makan", "Beri makan 50 kali.", 30),
     BERSIH("Si Bersih", "Mandikan pet 20 kali.", 20),
     JAGO_MAIN("Teman Bermain", "Mainkan mini-game 30 kali.", 30),
     TANGKAP_20("Tangan Cekatan", "Tangkap 20 buah dalam satu permainan.", 40),
@@ -147,14 +246,22 @@ enum class Achievement(val label: String, val desc: String, val reward: Int) {
     PENJELAJAH("Penjelajah", "Jalan-jalan 10 kali.", 30),
     KAYA("Celengan Penuh", "Punya 500 koin sekaligus.", 30),
     FASHIONISTA("Fashionista", "Miliki semua aksesori.", 80),
-    KAMAR_IMPIAN("Kamar Impian", "Miliki semua dekorasi.", 80),
+    KAMAR_IMPIAN("Rumah Impian", "Miliki semua dekorasi.", 80),
     KOLEKTOR("Kolektor", "Temukan semua 6 jenis hewan.", 100),
     NAGA_EMAS("Legenda Emas", "Dapatkan Naga Emas.", 100),
     KOKI("Koki Cilik", "Masak 10 kali.", 30),
-    PEDAGANG("Pedagang Pasar", "Jual 20 barang di toko.", 30),
+    PEDAGANG("Pedagang Pasar", "Jual 20 barang.", 30),
     SUSUN_10("Ahli Susun", "Hapus 10 baris dalam satu permainan Susun Balok.", 40),
     KARTU("Ingatan Tajam", "Selesaikan Kartu Kembar dalam 12 langkah atau kurang.", 40),
     KEPITING_25("Pemburu Kepiting", "Ketuk 25 kepiting dalam satu permainan.", 40),
+    RESEP_5("Penemu Resep", "Punya 5 resep di Buku Menu.", 30),
+    RESEP_10("Koki Penasaran", "Punya 10 resep di Buku Menu.", 60),
+    RESEP_SEMUA("Buku Menu Lengkap", "Temukan semua resep.", 150),
+    PASAR_10("Juragan Pasar", "Laku 10 kali di kios Pasar.", 40),
+    KEBUN_PENUH("Kebun Luas", "Buka semua 8 petak kebun.", 60),
+    MISI_10("Rajin Misi", "Selesaikan 10 misi harian.", 50),
+    BELANJA_20("Pelanggan Setia", "Beli 20 bahan di Supermarket.", 20),
+    KEINGINAN_5("Pengertian", "Penuhi 5 keinginan pet.", 40),
 }
 
 /** Wearable items. Bought once, kept across generations. [hat] items sit on the head. */
@@ -243,12 +350,14 @@ class Game {
 
     // garden, trips, achievements, sound (v4)
     val pantry: MutableMap<Food, Int> = mutableMapOf()
-    val plots: List<Plot> = List(3) { Plot() }
+    val plots: List<Plot> = List(Engine.MAX_PLOTS) { Plot() }
+    var plotsOwned: Int = 3
     var exploring: Place? = null
     var exploreLeft: Int = 0                 // old saves only (game minutes); v5 uses the times below
     var tripEndsAt: Long = 0                 // real time the pet comes home
     var tripLength: Long = 0                 // real length of the trip in ms, for the progress bar
     val unlocked: MutableSet<Achievement> = mutableSetOf()
+    val claimed: MutableSet<Achievement> = mutableSetOf()   // reward collected
     var totalMeals: Int = 0
     var totalBaths: Int = 0
     var gamesPlayed: Int = 0
@@ -256,12 +365,31 @@ class Game {
     var trips: Int = 0
     var bestGuess: Int = 0
     var loyalRetired: Boolean = false
+
     // cooking, selling, new games (v5)
     var cooks: Int = 0
     var sold: Int = 0
     var bestLines: Int = 0
     var bestCardMoves: Int = 0               // fewest moves to finish Kartu Kembar, 0 = never finished
     var bestCrab: Int = 0
+
+    // market, shop, recipes, missions, wishes (v6)
+    val stall: List<StallSlot> = List(Engine.STALL_SLOTS) { StallSlot() }
+    val recipes: MutableSet<Recipe> = Recipe.entries.filter { it.starter }.toMutableSet()
+    var stallSales: Int = 0
+    var groceries: Int = 0
+    var planted: Int = 0
+    var missionDay: Int = -1
+    val missions: MutableList<Mission> = mutableListOf()
+    val missionBase: IntArray = IntArray(3)
+    val missionClaimed: BooleanArray = BooleanArray(3)
+    var missionBonus: Boolean = false
+    var missionsDone: Int = 0
+    var wish: Food? = null
+    var wishLeft: Int = 0                    // game minutes before the wish is forgotten
+    var wishCooldown: Int = 90               // game minutes until the next wish
+    var wishesDone: Int = 0
+
     var soundOn: Boolean = true
     var musicOn: Boolean = true
 

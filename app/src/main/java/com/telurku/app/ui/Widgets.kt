@@ -12,9 +12,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -104,27 +119,48 @@ fun PixelText(
     modifier: Modifier = Modifier,
     center: Boolean = false,
 ) {
-    // whole screen pixels per font cell, so every letter stays crisp
-    val cell = with(LocalDensity.current) { (size / 9f).dp.toPx() }.roundToInt().coerceAtLeast(1).toFloat()
-    val shadow = if (size >= 20) Color(0xFF15101F) else null
-    Layout(
-        content = {},
-        modifier = modifier.drawBehind {
-            val lines = PixelFont.wrap(text, PixelFont.charsFit(this.size.width, cell))
-            lines.forEachIndexed { i, line ->
-                val w = PixelFont.lineWidth(line.length, cell)
-                val left = if (center) (((this.size.width - w) / 2f) / cell).roundToInt() * cell else 0f
-                val top = i * PixelFont.LINE * cell
-                if (shadow != null) PixelFont.drawLine(this, line, left + cell, top + cell, cell, shadow)
-                PixelFont.drawLine(this, line, left, top, cell, color)
+    Text(
+        text = text,
+        modifier = modifier,
+        color = color,
+        fontSize = size.sp,
+        lineHeight = (size + 8).sp,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.Bold,
+        textAlign = if (center) TextAlign.Center else null,
+        style = if (size >= 20) TextStyle(shadow = Shadow(Color(0xFF15101F), Offset(4f, 4f), 0f)) else TextStyle.Default,
+    )
+}
+
+/** A small round "?" button that opens an explanation. */
+@Composable
+fun InfoButton(title: String, lines: List<String>, modifier: Modifier = Modifier) {
+    var open by remember { mutableStateOf(false) }
+    PixelButton("?", Pal.blue, modifier) { Sound.play(Sfx.TAP); open = true }
+    if (open) InfoDialog(title, lines) { open = false }
+}
+
+@Composable
+fun InfoDialog(title: String, lines: List<String>, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 560.dp)
+                .pixelPanel()
+                .padding(12.dp)
+        ) {
+            PixelText(title, size = 18, color = Pal.ink)
+            Spacer(Modifier.height(8.dp))
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                for (l in lines) {
+                    PixelText("- $l", size = 14, color = Pal.ink)
+                    Spacer(Modifier.height(6.dp))
+                }
             }
-        },
-    ) { _, c ->
-        val maxChars = if (c.hasBoundedWidth) PixelFont.charsFit(c.maxWidth.toFloat(), cell) else Int.MAX_VALUE
-        val lines = PixelFont.wrap(text, maxChars)
-        val w = ceil(PixelFont.lineWidth(lines.maxOf { it.length }, cell)).toInt()
-        val h = ceil(PixelFont.height(lines.size, cell) + (if (shadow != null) cell else 0f)).toInt()
-        layout(w.coerceIn(c.minWidth, c.maxWidth), h.coerceIn(c.minHeight, c.maxHeight)) {}
+            Spacer(Modifier.height(8.dp))
+            PixelButton("Mengerti", Pal.mint, Modifier.fillMaxWidth()) { onClose() }
+        }
     }
 }
 
@@ -167,6 +203,8 @@ fun PixelButton(
     color: Color,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    textSize: Int = 15,
+    badge: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -187,12 +225,17 @@ fun PixelButton(
                 drawRect(bottom, Offset(o, size.height - o - b), Size(size.width - 2 * o, b))
                 drawRect(bottom, Offset(size.width - o - b, o), Size(b, size.height - 2 * o))
                 if (pressed) drawRect(Color(0x22000000), Offset(o, o), Size(size.width - 2 * o, size.height - 2 * o))
+                if (badge) {
+                    val d = 9.dp.toPx()
+                    drawRect(Pal.outline, Offset(size.width - d - o + 2.dp.toPx(), o - 2.dp.toPx()), Size(d, d))
+                    drawRect(Color(0xFFE84A5F), Offset(size.width - d - o + 4.dp.toPx(), o), Size(d - 4.dp.toPx(), d - 4.dp.toPx()))
+                }
             }
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
             .padding(start = 10.dp, end = 10.dp, top = if (pressed) 14.dp else 12.dp, bottom = if (pressed) 10.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {
-        PixelText(label, size = 15, color = Pal.ink, center = true)
+        PixelText(label, size = textSize, color = Pal.ink, center = true)
     }
 }
 

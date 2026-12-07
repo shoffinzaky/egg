@@ -48,10 +48,10 @@ import com.telurku.app.game.Store
 
 /** Accessory shop: preview each item on the current pet, buy, wear or take off. */
 @Composable
-fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
+fun ShopScreen(g: Game, onChange: () -> Unit, initialTab: Int = 0, onBack: () -> Unit) {
     BackHandler { onBack() }
     var preview by remember { mutableStateOf(g.equipped) }
-    var tab by remember { mutableStateOf(0) }   // 0 accessories, 1 decor, 2 sell
+    var tab by remember { mutableStateOf(initialTab) }   // 0 accessories, 1 decor
 
     Column(
         Modifier
@@ -69,14 +69,11 @@ fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PixelButton("Aksesori", if (tab == 0) Pal.yellow else Pal.grey, Modifier.weight(1f)) { tab = 0 }
             PixelButton("Dekorasi", if (tab == 1) Pal.yellow else Pal.grey, Modifier.weight(1f)) { tab = 1 }
-            PixelButton("Jual", if (tab == 2) Pal.yellow else Pal.grey, Modifier.weight(0.7f)) { tab = 2 }
         }
         Spacer(Modifier.height(8.dp))
 
         if (tab == 1) {
             DecorShop(g, onChange)
-        } else if (tab == 2) {
-            SellShop(g, onChange)
         } else {
 
         // preview of the pet wearing the selected item
@@ -109,7 +106,7 @@ fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
                     PixelText(a.label, size = 15)
                     PixelText(if (owned) "Sudah punya" else "${a.price} koin", size = 12, color = Color(0xFF7A6A8A))
                 }
-                PixelButton("Lihat", Pal.grey) { preview = a }
+                PixelButton("Coba", Pal.blue) { Sound.play(Sfx.TAP); preview = a }
                 Spacer(Modifier.width(6.dp))
                 when {
                     wearing -> PixelButton("Lepas", Pal.pink) {
@@ -133,37 +130,54 @@ fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     }
 }
 
-/** Room decorations: the room above shows what is placed right now. */
+/** Decorations: try any of them on the room first ("Coba"), then buy the ones you like. */
 @Composable
 private fun DecorShop(g: Game, onChange: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var room by remember { mutableStateOf(0) }       // 0 bedroom, 1 kitchen
+    var trying by remember { mutableStateOf<Decor?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(200)
+            delay(100)
             now = System.currentTimeMillis()
         }
     }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .aspectRatio(SCENE_W / SCENE_H.toFloat())
-            .pixelBorder()
-    ) {
-        PetScene(g, now, null, Modifier.fillMaxSize())
+    val shown: Set<Decor> = g.placedDecor.toMutableSet().also { set ->
+        trying?.let { t ->
+            if (t.slot == DecorSlot.DINDING || t.slot == DecorSlot.KARPET) set.removeAll { it.slot == t.slot }
+            set.add(t)
+        }
+    }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        PixelButton("Kamar", if (room == 0) Pal.mint else Pal.grey, Modifier.weight(1f)) { room = 0; trying = null }
+        PixelButton("Dapur", if (room == 1) Pal.mint else Pal.grey, Modifier.weight(1f)) { room = 1; trying = null }
+    }
+    Spacer(Modifier.height(6.dp))
+    Box(Modifier.fillMaxWidth().pixelBorder()) {
+        if (room == 0) {
+            PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), placed = shown)
+        } else {
+            Canvas(Modifier.fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
+                val px = size.width / KIT_W
+                drawKitchen(shown, now, px)
+                drawStovePot(now, px, emptyList(), -1f)
+            }
+        }
     }
     Spacer(Modifier.height(4.dp))
-    PixelText(g.message, size = 13, color = Pal.grey)
+    Box(Modifier.fillMaxWidth().pixelPanel(Color(0xFFFFF0B3)).padding(6.dp)) {
+        val t = trying
+        PixelText(
+            if (t != null) "Mencoba: ${t.label}. Belum dibeli. Suka? Tekan Beli." else g.message,
+            size = 13,
+        )
+    }
     Spacer(Modifier.height(8.dp))
 
-    for (slot in DecorSlot.entries) {
-        PixelText(
-            when (slot) {
-                DecorSlot.DINDING -> "Dinding (pilih satu)"
-                DecorSlot.KARPET -> "Karpet (pilih satu)"
-                DecorSlot.PERABOT -> "Perabot"
-            },
-            size = 15, color = Color.White,
-        )
+    val slots = if (room == 0) listOf(DecorSlot.DINDING, DecorSlot.KARPET, DecorSlot.PERABOT) else listOf(DecorSlot.DAPUR)
+    for (slot in slots) {
+        PixelText(slot.label, size = 15, color = Color.White)
         Spacer(Modifier.height(4.dp))
         for (d in Decor.entries.filter { it.slot == slot }) {
             val owned = d in g.ownedDecor
@@ -172,27 +186,52 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .padding(vertical = 3.dp)
-                    .pixelPanel(if (placed) Color(0xFFFFF0B3) else Pal.panel)
+                    .pixelPanel(
+                        when {
+                            trying == d -> Color(0xFFDDF3FF)
+                            placed -> Color(0xFFFFF0B3)
+                            else -> Pal.panel
+                        }
+                    )
                     .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
                     PixelText(d.label, size = 15)
                     PixelText(d.desc, size = 11, color = Color(0xFF7A6A8A))
-                    PixelText(if (owned) "Sudah punya" else "${d.price} koin", size = 12, color = Color(0xFF7A6A8A))
+                    PixelText(
+                        when {
+                            placed -> "Terpasang"
+                            owned -> "Sudah punya"
+                            else -> "${d.price} koin"
+                        },
+                        size = 12, color = Color(0xFF7A6A8A),
+                    )
+                }
+                if (!owned) {
+                    PixelButton(if (trying == d) "Batal" else "Coba", Pal.blue) {
+                        Sound.play(Sfx.TAP)
+                        trying = if (trying == d) null else d
+                    }
+                    Spacer(Modifier.width(6.dp))
                 }
                 when {
                     placed -> PixelButton("Lepas", Pal.pink) { Engine.unplace(g, d); onChange() }
                     owned -> PixelButton("Pasang", Pal.mint) { Engine.place(g, d); onChange() }
                     else -> PixelButton("Beli", Pal.yellow, enabled = g.coins >= d.price) {
-                        Engine.buyDecor(g, d); onChange()
+                        if (Engine.buyDecor(g, d)) {
+                            Sound.play(Sfx.BUY)
+                            if (trying == d) trying = null
+                        } else Sound.play(Sfx.WRONG)
+                        onChange()
                     }
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
     }
-    PixelText("Dekorasi tetap ada di kamar walau pet berganti generasi.", size = 12, color = Pal.grey)
+    PixelText("Tekan Coba untuk melihat hasilnya dulu tanpa membeli. Semua dekorasi boleh dipasang bersamaan.", size = 12, color = Pal.grey)
+    PixelText("Dekorasi tetap ada walau pet berganti generasi.", size = 12, color = Pal.grey)
     Spacer(Modifier.height(16.dp))
 }
 

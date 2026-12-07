@@ -93,7 +93,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
             )
             val n = NotificationCompat.Builder(ctx, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_egg)
-                .setContentTitle("Telurku")
+                .setContentTitle("egg")
                 .setContentText(text)
                 .setContentIntent(open)
                 .setAutoCancel(true)

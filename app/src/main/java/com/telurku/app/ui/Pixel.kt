@@ -145,6 +145,27 @@ object Sprites {
         Food.PUDING -> Dish.PUDDING to Dish.PAL
         Food.SALAD -> Dish.SALAD to Dish.PAL
         Food.NASI_GORENG -> Dish.FRIED_RICE to Dish.PAL
+        Food.TOMAT -> CropArt.TOMAT to CropArt.PAL
+        Food.KENTANG -> CropArt.KENTANG_ITEM to CropArt.PAL
+        Food.TELUR -> Dish.EGG to Dish.PAL
+        Food.SUSU -> Dish.MILK to Dish.PAL
+        Food.TEPUNG -> Dish.FLOUR to Dish.PAL
+        Food.GULA -> Dish.SUGAR to Dish.PAL
+        Food.KEJU -> Dish.CHEESE to Dish.PAL
+        Food.BAWANG -> Dish.ONION to Dish.PAL
+        Food.COKELAT -> Dish.CHOCO to Dish.PAL
+        Food.MIE -> Dish.NOODLE_PACK to Dish.PAL
+        Food.TELUR_DADAR -> Dish.OMELET to Dish.PAL
+        Food.KUE_COKELAT -> Dish.CHOCO_CAKE to Dish.PAL
+        Food.PANCAKE -> Dish.PANCAKE to Dish.PAL
+        Food.MIE_GORENG -> Dish.NOODLES to Dish.PAL
+        Food.SUP_TOMAT -> Dish.TOMATO_SOUP to Dish.PAL
+        Food.KENTANG_KEJU -> Dish.CHEESE_POTATO to Dish.PAL
+        Food.PIZZA -> Dish.PIZZA to Dish.PAL
+        Food.SUSU_COKELAT -> Dish.CHOCO_MILK to Dish.PAL
+        Food.JUS_STROBERI -> Dish.JUICE to Dish.PAL
+        Food.BUBUR_JAGUNG -> Dish.PORRIDGE to Dish.PAL
+        Food.GOSONG -> Dish.BURNT to Dish.PAL
     }
 
     val LETTER = listOf(
@@ -492,10 +513,147 @@ object Dish {
         "owwwwwo",
         ".ooooo.",
     )
+    val EGG = listOf(
+        ".oo.",
+        "owwo",
+        "owwo",
+        "owwo",
+        ".oo.",
+    )
+    val MILK = listOf(
+        ".oo.",
+        "onno",
+        "owwo",
+        "owno",
+        "owwo",
+        "oooo",
+    )
+    val FLOUR = listOf(
+        ".o.o.",
+        "owwwo",
+        "owtwo",
+        "owwwo",
+        "ooooo",
+    )
+    val SUGAR = listOf(
+        "ww.ww",
+        "ww.ww",
+        ".....",
+        "..ww.",
+        "..ww.",
+    )
+    val CHEESE = listOf(
+        "....y",
+        "..yyy",
+        "yyyty",
+        "ytyyy",
+        "yyyyy",
+    )
+    val ONION = listOf(
+        "..g..",
+        ".vvv.",
+        "vvwvv",
+        "vvvvv",
+        ".vvv.",
+    )
+    val CHOCO = listOf(
+        "cccc",
+        "cdcd",
+        "cccc",
+        "cdcd",
+        "cccc",
+    )
+    val NOODLE_PACK = listOf(
+        "oooooo",
+        "oyyyyo",
+        "oywyyo",
+        "oyyyyo",
+        "oooooo",
+    )
+    val OMELET = listOf(
+        ".yyyy.",
+        "yykyyy",
+        "owwwwo",
+        ".oooo.",
+    )
+    val CHOCO_CAKE = listOf(
+        "..r...",
+        ".cccc.",
+        "cccccc",
+        "cdcdcd",
+        "cccccc",
+    )
+    val PANCAKE = listOf(
+        ".rr...",
+        "kkkkk.",
+        "ttttt.",
+        "kkkkk.",
+        "owwwwo",
+    )
+    val NOODLES = listOf(
+        ".y.y..",
+        "yykyyy",
+        "ykyyky",
+        "owwwwo",
+        ".oooo.",
+    )
+    val TOMATO_SOUP = listOf(
+        ".s..s.",
+        "..s...",
+        "orrrro",
+        "owwwwo",
+        ".owwo.",
+    )
+    val CHEESE_POTATO = listOf(
+        "..yy..",
+        ".tytt.",
+        "tttytt",
+        "owwwwo",
+        ".oooo.",
+    )
+    val PIZZA = listOf(
+        ".yyyy.",
+        "yryyry",
+        "yygyyy",
+        "yryyry",
+        ".yyyy.",
+    )
+    val CHOCO_MILK = listOf(
+        "o..o",
+        "owwo",
+        "occo",
+        "occo",
+        ".oo.",
+    )
+    val JUICE = listOf(
+        "..g.",
+        "o.go",
+        "oqqo",
+        "orro",
+        "orro",
+        ".oo.",
+    )
+    val PORRIDGE = listOf(
+        ".s..s.",
+        "..s...",
+        "oyyyyo",
+        "owwwwo",
+        ".owwo.",
+    )
+    val BURNT = listOf(
+        ".s.s..",
+        "..s...",
+        ".xxxx.",
+        "xxxxxx",
+        "owwwwo",
+        ".oooo.",
+    )
     val PAL = mapOf(
         'o' to Pal.outline, 'w' to Color.White, 's' to Color(0xCCFFFFFF),
         'k' to Color(0xFFF7A34B), 'y' to Color(0xFFFFD23F), 'd' to Color(0xFF8B5E3C),
         'b' to Color(0xFFB0703C), 'r' to Color(0xFFE84A5F), 'p' to Color(0xFFFFB6C9),
-        'q' to Color(0xFFFF8FA3), 'g' to Color(0xFF6BCB77),
+        'q' to Color(0xFFFF8FA3), 'g' to Color(0xFF6BCB77), 'n' to Color(0xFF7FC8F8),
+        't' to Color(0xFFE6B870), 'v' to Color(0xFFD9A8D9), 'c' to Color(0xFF6B3E26),
+        'x' to Color(0xFF2A1E33),
     )
 }

@@ -1,4 +1,4 @@
-# Telurku
+# egg
 
 Game pet virtual pixel berwarna untuk Android. Telur misterius menetas jadi hewan acak
 (kucing, rubah, atau naga kecil). Rawat dia setiap hari, maka dia tumbuh dan berubah wujud
@@ -64,6 +64,26 @@ sesuai cara kamu merawatnya.
 - **Ganti nama** pet di menu Lainnya. Kode simpanan dihapus.
 - 9 aksesori baru (total 15), huruf pixel buatan sendiri, tombol bergaya pixel.
 - Perbaikan: angka koin di Toko kadang tidak berubah setelah membeli.
+
+## Tambahan versi 0.6 (masukan pengguna)
+
+- Nama game sekarang **egg**. Layar utama dibagi ruangan: **Kamar, Dapur, Mandi, Kebun, Kota**.
+- **Dapur**: tab Masak (resep yang sudah diketahui), **Racik** (masukkan 1-4 bahan ke panci,
+  campuran yang pas membuka resep rahasia, yang salah jadi gosong), dan **Buku Menu** (16 resep, petunjuk
+  untuk yang belum ketemu). Hiasan dapur: kulkas, rak bumbu, jam dinding, lampu gantung, tirai, pot kemangi.
+- **Kota**: **Supermarket** (telur, susu, tepung, gula, keju, bawang, cokelat, mie), **Pasar** (lapak 4 rak:
+  pilih barang, jumlah, harga Murah/Pas/Mahal, tunggu pembeli datang, ambil koinnya), dan Jalan-jalan.
+- **Kebun**: 2 halaman, sampai 8 petak (petak baru dibeli koin), tanaman baru Tomat dan Kentang, efek siram
+  (tanah basah berkilau, air memercik), hitung mundur di tiap petak, penjelasan waktu tumbuh dan kegunaan benih.
+- **Kamar mandi**: sabuni dengan jari, bilas pakai pancuran, keringkan pakai handuk.
+- Pup di lantai dibersihkan dengan mengetuknya. Pet tidur di kasur kalau punya Kasur.
+- **Misi harian** (3 per hari + bonus), **keinginan pet** (gelembung makanan, bonus koin kalau dipenuhi).
+- Hadiah **Prestasi** diambil lewat tombol Ambil; 8 prestasi baru.
+- Dekorasi bisa **dicoba** dulu sebelum dibeli; dekorasi kamar baru: rak buku, lukisan, akuarium.
+- Huruf kembali ke huruf biasa yang lebih besar; penjelasan dipindah ke tombol **?**.
+- Tombol Obat hanya muncul saat pet sakit. Animasi pet dan tanaman lebih halus.
+- Update ini menimpa versi lama tanpa menghapus simpanan (paket dan kunci tanda tangan sama,
+  simpanan cadangan otomatis).
 
 ## Catatan teknis
 

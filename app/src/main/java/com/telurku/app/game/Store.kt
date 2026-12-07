@@ -4,19 +4,39 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Saves the game as one small JSON string in SharedPreferences. */
+/**
+ * Saves the game as one small JSON string in SharedPreferences.
+ *
+ * Update safety: the prefs file and key never change (installing a new APK over the old one
+ * keeps them). Every field is read with a default, an unknown enum name is skipped instead of
+ * failing, and the last save that loaded fine is kept as a backup. If a save cannot be read at
+ * all it is parked under "game_broken" and never overwritten.
+ */
 object Store {
-    private const val PREFS = "telurku"
+    private const val PREFS = "telurku"        // do not rename: this is where old saves live
     private const val KEY = "game"
+    private const val KEY_BACKUP = "game_backup"
+    private const val KEY_BROKEN = "game_broken"
 
     fun load(context: Context): Game {
-        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-            ?: return Engine.newGame()
-        return try {
-            fromJson(JSONObject(raw))
-        } catch (e: Exception) {
-            Engine.newGame()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val raw = prefs.getString(KEY, null)
+        if (raw != null) {
+            parse(raw)?.let { g ->
+                prefs.edit().putString(KEY_BACKUP, raw).apply()
+                return g
+            }
+            if (prefs.getString(KEY_BROKEN, null) == null) prefs.edit().putString(KEY_BROKEN, raw).apply()
         }
+        // main save missing or unreadable: try the backup before starting over
+        prefs.getString(KEY_BACKUP, null)?.let { b -> parse(b)?.let { return it } }
+        return Engine.newGame()
+    }
+
+    private fun parse(raw: String): Game? = try {
+        fromJson(JSONObject(raw))
+    } catch (e: Exception) {
+        null
     }
 
     fun save(context: Context, g: Game) {
@@ -24,7 +44,19 @@ object Store {
             .edit().putString(KEY, toJson(g).toString()).apply()
     }
 
+    private inline fun <reified T : Enum<T>> enumOf(name: String?, default: T): T =
+        enumValues<T>().firstOrNull { it.name == name } ?: default
+
+    private inline fun <reified T : Enum<T>> enumOrNull(name: String?): T? =
+        enumValues<T>().firstOrNull { it.name == name }
+
+    private inline fun <reified T : Enum<T>> readSet(o: JSONObject, key: String, into: MutableSet<T>) {
+        val arr = o.optJSONArray(key) ?: return
+        for (i in 0 until arr.length()) enumOrNull<T>(arr.optString(i))?.let { into.add(it) }
+    }
+
     private fun toJson(g: Game): JSONObject = JSONObject().apply {
+        put("version", 6)
         put("name", g.name)
         put("species", g.species.name)
         put("trait", g.trait.name)
@@ -70,6 +102,7 @@ object Store {
                 })
             }
         })
+        put("plotsOwned", g.plotsOwned)
         put("exploring", g.exploring?.name ?: "")
         put("exploreLeft", g.exploreLeft)
         put("tripEndsAt", g.tripEndsAt)
@@ -80,6 +113,7 @@ object Store {
         put("bestCardMoves", g.bestCardMoves)
         put("bestCrab", g.bestCrab)
         put("unlocked", JSONArray(g.unlocked.map { it.name }))
+        put("claimed", JSONArray(g.claimed.map { it.name }))
         put("totalMeals", g.totalMeals)
         put("totalBaths", g.totalBaths)
         put("gamesPlayed", g.gamesPlayed)
@@ -89,6 +123,31 @@ object Store {
         put("loyalRetired", g.loyalRetired)
         put("soundOn", g.soundOn)
         put("musicOn", g.musicOn)
+        put("stall", JSONArray().apply {
+            g.stall.forEach { s ->
+                put(JSONObject().apply {
+                    put("food", s.food?.name ?: "")
+                    put("count", s.count)
+                    put("coins", s.coins)
+                    put("sellAt", s.sellAt)
+                    put("listedAt", s.listedAt)
+                })
+            }
+        })
+        put("recipes", JSONArray(g.recipes.map { it.name }))
+        put("stallSales", g.stallSales)
+        put("groceries", g.groceries)
+        put("planted", g.planted)
+        put("missionDay", g.missionDay)
+        put("missions", JSONArray(g.missions.map { it.name }))
+        put("missionBase", JSONArray(g.missionBase.toList()))
+        put("missionClaimed", JSONArray(g.missionClaimed.toList()))
+        put("missionBonus", g.missionBonus)
+        put("missionsDone", g.missionsDone)
+        put("wish", g.wish?.name ?: "")
+        put("wishLeft", g.wishLeft)
+        put("wishCooldown", g.wishCooldown)
+        put("wishesDone", g.wishesDone)
         put("discovered", JSONArray(g.discovered.toList()))
         put("memories", JSONArray().apply {
             g.memories.forEach { m ->
@@ -106,11 +165,11 @@ object Store {
 
     private fun fromJson(o: JSONObject): Game = Game().apply {
         name = o.optString("name", name)
-        species = Species.valueOf(o.optString("species", species.name))
-        trait = Trait.valueOf(o.optString("trait", trait.name))
-        eggRarity = Rarity.valueOf(o.optString("eggRarity", eggRarity.name))
-        stage = Stage.valueOf(o.optString("stage", stage.name))
-        form = Form.valueOf(o.optString("form", form.name))
+        species = enumOf(o.optString("species"), species)
+        trait = enumOf(o.optString("trait"), trait)
+        eggRarity = enumOf(o.optString("eggRarity"), eggRarity)
+        stage = enumOf(o.optString("stage"), stage)
+        form = enumOf(o.optString("form"), form)
         ageMinutes = o.optLong("ageMinutes", ageMinutes)
         hunger = o.optDouble("hunger", hunger)
         happy = o.optDouble("happy", happy)
@@ -134,20 +193,12 @@ object Store {
         bestCatch = o.optInt("bestCatch", bestCatch)
         bestJump = o.optInt("bestJump", bestJump)
         coins = o.optInt("coins", coins)
-        o.optJSONArray("owned")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                Accessory.entries.firstOrNull { it.name == arr.getString(i) }?.let { owned.add(it) }
-            }
-        }
-        equipped = Accessory.entries.firstOrNull { it.name == o.optString("equipped", "") }
+        readSet(o, "owned", owned)
+        equipped = enumOrNull<Accessory>(o.optString("equipped", ""))
         lastGiftDay = o.optInt("lastGiftDay", lastGiftDay)
         fastMode = o.optBoolean("fastMode", fastMode)
-        o.optJSONArray("ownedDecor")?.let { arr ->
-            for (i in 0 until arr.length()) Decor.entries.firstOrNull { it.name == arr.getString(i) }?.let { ownedDecor.add(it) }
-        }
-        o.optJSONArray("placedDecor")?.let { arr ->
-            for (i in 0 until arr.length()) Decor.entries.firstOrNull { it.name == arr.getString(i) }?.let { placedDecor.add(it) }
-        }
+        readSet(o, "ownedDecor", ownedDecor)
+        readSet(o, "placedDecor", placedDecor)
         o.optJSONObject("pantry")?.let { obj ->
             for (f in Food.entries) {
                 val n = obj.optInt(f.name, 0)
@@ -156,13 +207,14 @@ object Store {
         }
         o.optJSONArray("plots")?.let { arr ->
             for (i in 0 until minOf(arr.length(), plots.size)) {
-                val p = arr.getJSONObject(i)
-                plots[i].crop = Crop.entries.firstOrNull { it.name == p.optString("crop", "") }
+                val p = arr.optJSONObject(i) ?: continue
+                plots[i].crop = enumOrNull<Crop>(p.optString("crop", ""))
                 plots[i].grown = p.optDouble("grown", 0.0)
                 plots[i].watered = p.optBoolean("watered", false)
             }
         }
-        exploring = Place.entries.firstOrNull { it.name == o.optString("exploring", "") }
+        plotsOwned = o.optInt("plotsOwned", 3).coerceIn(3, plots.size)
+        exploring = enumOrNull<Place>(o.optString("exploring", ""))
         exploreLeft = o.optInt("exploreLeft", 0)
         tripEndsAt = o.optLong("tripEndsAt", 0L)
         tripLength = o.optLong("tripLength", 0L)
@@ -176,9 +228,9 @@ object Store {
         bestLines = o.optInt("bestLines", 0)
         bestCardMoves = o.optInt("bestCardMoves", 0)
         bestCrab = o.optInt("bestCrab", 0)
-        o.optJSONArray("unlocked")?.let { arr ->
-            for (i in 0 until arr.length()) Achievement.entries.firstOrNull { it.name == arr.getString(i) }?.let { unlocked.add(it) }
-        }
+        readSet(o, "unlocked", unlocked)
+        if (o.has("claimed")) readSet(o, "claimed", claimed)
+        else claimed.addAll(unlocked)          // before v6 the reward was paid on unlock
         totalMeals = o.optInt("totalMeals", 0)
         totalBaths = o.optInt("totalBaths", 0)
         gamesPlayed = o.optInt("gamesPlayed", 0)
@@ -188,20 +240,51 @@ object Store {
         loyalRetired = o.optBoolean("loyalRetired", false)
         soundOn = o.optBoolean("soundOn", true)
         musicOn = o.optBoolean("musicOn", true)
+        o.optJSONArray("stall")?.let { arr ->
+            for (i in 0 until minOf(arr.length(), stall.size)) {
+                val s = arr.optJSONObject(i) ?: continue
+                stall[i].food = enumOrNull<Food>(s.optString("food", ""))
+                stall[i].count = s.optInt("count", 0)
+                stall[i].coins = s.optInt("coins", 0)
+                stall[i].sellAt = s.optLong("sellAt", 0L)
+                stall[i].listedAt = s.optLong("listedAt", 0L)
+            }
+        }
+        readSet(o, "recipes", recipes)
+        stallSales = o.optInt("stallSales", 0)
+        groceries = o.optInt("groceries", 0)
+        planted = o.optInt("planted", 0)
+        missionDay = o.optInt("missionDay", -1)
+        o.optJSONArray("missions")?.let { arr ->
+            for (i in 0 until arr.length()) enumOrNull<Mission>(arr.optString(i))?.let { missions.add(it) }
+        }
+        if (missions.size != 3) { missions.clear(); missionDay = -1 }
+        o.optJSONArray("missionBase")?.let { arr ->
+            for (i in 0 until minOf(arr.length(), 3)) missionBase[i] = arr.optInt(i, 0)
+        }
+        o.optJSONArray("missionClaimed")?.let { arr ->
+            for (i in 0 until minOf(arr.length(), 3)) missionClaimed[i] = arr.optBoolean(i, false)
+        }
+        missionBonus = o.optBoolean("missionBonus", false)
+        missionsDone = o.optInt("missionsDone", 0)
+        wish = enumOrNull<Food>(o.optString("wish", ""))
+        wishLeft = o.optInt("wishLeft", 0)
+        wishCooldown = o.optInt("wishCooldown", 90)
+        wishesDone = o.optInt("wishesDone", 0)
         o.optJSONArray("discovered")?.let { arr ->
-            for (i in 0 until arr.length()) discovered.add(arr.getString(i))
+            for (i in 0 until arr.length()) discovered.add(arr.optString(i))
         }
         o.optJSONArray("memories")?.let { arr ->
             for (i in 0 until arr.length()) {
-                val m = arr.getJSONObject(i)
+                val m = arr.optJSONObject(i) ?: continue
                 memories.add(
                     Memory(
-                        name = m.getString("name"),
-                        species = Species.valueOf(m.getString("species")),
-                        form = Form.valueOf(m.getString("form")),
-                        trait = Trait.valueOf(m.getString("trait")),
-                        days = m.getInt("days"),
-                        destination = m.getString("destination"),
+                        name = m.optString("name", "?"),
+                        species = enumOf(m.optString("species"), Species.KUCING),
+                        form = enumOf(m.optString("form"), Form.BIASA),
+                        trait = enumOf(m.optString("trait"), Trait.CERIA),
+                        days = m.optInt("days", 0),
+                        destination = m.optString("destination", ""),
                     )
                 )
             }

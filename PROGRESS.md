@@ -96,7 +96,14 @@
 | 30 | v5: ganti nama, hapus kode simpanan, 9 aksesori baru, huruf pixel + tombol pixel | done (belum diuji) | Huruf: `tools/font.py` → `ui/FontData.kt` (pratinjau `tools/font_preview.png`). Aksesori: `tools/acc_preview2.py`. |
 | 31 | v5: perbaikan koin tidak sinkron | done (belum diuji) | Penyebab: Compose strong skipping melewati layar karena objek Game sama. Dimatikan di `app/build.gradle.kts`. |
 | 32 | Build v5 | done | Build 8 sukses, APK 1,08 MB. |
-| 8 | Uji di HP (dilakukan pengguna) | todo | v5 perlu dicek: koin di Toko, hitung mundur jalan-jalan, energi saat HP ditinggal, huruf pixel terbaca, 3 game baru. Cek lama: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
+| 33 | v6 (masukan pengguna 2026-12-07): data baru (bahan supermarket, 16 resep, pasar, misi, keinginan, 8 petak, prestasi diklaim) | done (belum diuji) | `game/Model.kt`, `game/Engine.kt`. Enum hanya ditambah, tidak ada yang diganti nama/dihapus. |
+| 34 | v6: simpanan aman saat update | done (belum diuji) | `Store.kt` versi 6: simpanan sah disalin ke `game_backup`; simpanan rusak disimpan di `game_broken` lalu pakai cadangan. Simpanan lama: prestasi yang sudah terbuka dianggap sudah diklaim. |
+| 35 | v6: huruf kembali ke Text Monospace Bold (lineHeight +8), tombol "?" (`InfoButton`) | done (belum diuji) | `ui/Widgets.kt`. Huruf pixel masih dipakai di dalam gambar (`drawPixelText`). |
+| 36 | v6: layar utama per ruangan (Kamar/Dapur/Mandi/Kebun/Kota), tanda merah di tombol, judul EGG, baris hari pendek | done (belum diuji) | `ui/MainActivity.kt` (`Room`, `BedroomPanel`) |
+| 37 | v6: Dapur (Masak, Racik, Buku Menu), Kota (Supermarket, Pasar, Jalan2), Kamar Mandi interaktif, Kebun 2 halaman | done (belum diuji) | `ui/Kitchen.kt`, `ui/Town.kt`, `ui/Bath.kt`, `ui/Garden.kt` |
+| 38 | v6: pet tidur di kasur, ketuk pup, dekorasi baru, coba dekorasi sebelum beli, animasi halus | done (belum diuji) | `ui/Scene.kt`, `ui/Shop.kt`. Jam layar 60 ms. |
+| 39 | v6: nama aplikasi "egg" (label + notifikasi) | done | Paket `com.telurku.app` dan prefs `telurku` sengaja tetap supaya update tidak menghapus data. |
+| 8 | Uji di HP (dilakukan pengguna) | todo | v6 perlu dicek: update menimpa v5 tanpa kehilangan data, Racik menemukan resep, Pasar laku saat aplikasi ditutup, mandi (sabun/bilas/handuk), siram kebun, tidur di kasur, coba dekorasi. |
 
 ## Riwayat build
 
