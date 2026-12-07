@@ -134,6 +134,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 15 | 9b286f6 | sukses | **v0.8.1** (Halaman + kotak surat bergoyang, Kantor Pos di Kota, perangko bergambar, stempel, animasi kirim & buka surat, tampilan surat). APK 2,18 MB. Lolos pada percobaan pertama. |
 | 14 | 3357dca | sukses | **v0.8** (Teman: kode pemain, daftar teman, Kantor Pos surat + stiker + perangko, notifikasi surat). APK 2,15 MB (naik karena Firebase). Lolos pada percobaan pertama. |
 | 13 | e388de2 | sukses | **v0.7.3** (Butik dihapus, belanja lewat Dekorasi; tembok dapur; nasi 3 koin). APK 1,17 MB. Lolos pada percobaan pertama. |
 | 12 | e2474b7 | sukses | **v0.7.2** (awan tidak keluar gambar, Pedagang lebih detail + status Terjual). APK 1,17 MB. Lolos pada percobaan pertama. |
