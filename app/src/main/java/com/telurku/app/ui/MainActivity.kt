@@ -114,7 +114,8 @@ class MainActivity : ComponentActivity() {
 private fun TelurkuUi(g: Game, onChange: () -> Unit) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     var room by remember { mutableStateOf(Room.KAMAR) }
-    var shopTab by remember { mutableStateOf(0) }
+    var townTab by remember { mutableStateOf(TOWN_TOKO) }
+    var butikTab by remember { mutableStateOf(0) }
     BackHandler(enabled = screen != Screen.HOME || room != Room.KAMAR) {
         if (screen != Screen.HOME) screen = Screen.HOME else room = Room.KAMAR
     }
@@ -126,9 +127,15 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
             .safeDrawingPadding()
     ) {
         when (screen) {
-            Screen.HOME -> HomeScreen(g, room, { room = it }, onChange) { s, tab ->
-                shopTab = tab
-                screen = s
+            Screen.HOME -> HomeScreen(g, room, { room = it }, townTab, { townTab = it }, butikTab, onChange) { s, tab ->
+                if (s == Screen.SHOP) {
+                    // decorations live in the Butik, in the town
+                    butikTab = tab
+                    townTab = TOWN_BUTIK
+                    room = Room.KOTA
+                } else {
+                    screen = s
+                }
             }
             Screen.CATCH -> CatchGame(g) { caught ->
                 Engine.advance(g)
@@ -178,7 +185,7 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
                 onChange()
                 screen = Screen.HOME
             }
-            Screen.SHOP -> ShopScreen(g, onChange, shopTab) { screen = Screen.HOME }
+            Screen.SHOP -> Unit
             Screen.MORE -> MoreScreen(g, onChange) { screen = Screen.HOME }
             Screen.TRACK -> TrackGame(
                 g,
@@ -206,27 +213,17 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
     }
 }
 
-private val STATUS_INFO = listOf(
-    "Kenyang: beri makan.",
-    "Senang: ajak main, beri camilan.",
-    "Energi: tidurkan.",
-    "Bersih: mandikan, ketuk pup.",
-    "Sehat di bawah 40 = sakit. Obat untuk menyembuhkan.",
-    "Lapar atau sedih 12 jam = kabur.",
-)
-
-private val HOME_INFO = listOf(
-    "Kamar: makan, main, tidur.",
-    "Dapur: masak dan racik resep baru.",
-    "Mandi: sabun, bilas, handuk.",
-    "Kebun: tanam, siram, panen.",
-    "Kota: belanja, jualan, pedagang, jalan-jalan.",
-    "Tanda merah = ada yang menunggu.",
-    "Naik level untuk membuka barang baru.",
-)
-
 @Composable
-private fun HomeScreen(g: Game, room: Room, setRoom: (Room) -> Unit, onChange: () -> Unit, go: (Screen, Int) -> Unit) {
+private fun HomeScreen(
+    g: Game,
+    room: Room,
+    setRoom: (Room) -> Unit,
+    townTab: Int,
+    setTownTab: (Int) -> Unit,
+    butikTab: Int,
+    onChange: () -> Unit,
+    go: (Screen, Int) -> Unit,
+) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(Unit) {
@@ -246,19 +243,23 @@ private fun HomeScreen(g: Game, room: Room, setRoom: (Room) -> Unit, onChange: (
     }
 
     Column(Modifier.fillMaxSize()) {
-        // header: app name, pet, day / trip countdown, coins and level
-        Column(Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        // header: app name, pet, day / trip countdown, coins and level, then the latest news
+        Column(Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PixelText("EGG", size = 24, color = Pal.yellow)
+                PixelText("EGG", size = 26, color = Pal.yellow)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    PixelText(titleLine(g), size = 15, color = Color.White)
-                    PixelText(subLine(g, now), size = 12, color = if (g.exploring != null) Pal.yellow else Pal.mint)
+                    PixelText(titleLine(g), size = 16, color = Color.White)
+                    PixelText(subLine(g, now), size = 13, color = if (g.exploring != null) Pal.yellow else Pal.mint)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    PixelText("${g.coins} koin", size = 15, color = Pal.yellow)
-                    PixelText("Lv ${Meta.level(g)}", size = 12, color = Pal.mint)
+                    PixelText("${g.coins} koin", size = 16, color = Pal.yellow)
+                    PixelText("Lv ${Meta.level(g)}", size = 13, color = Pal.mint)
                 }
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().background(Color(0xFF3A3150)).padding(horizontal = 8.dp, vertical = 6.dp)) {
+                PixelText(g.message, size = 13, color = Color.White)
             }
             Spacer(Modifier.height(4.dp))
             Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xFF3A3150))) {
@@ -277,7 +278,7 @@ private fun HomeScreen(g: Game, room: Room, setRoom: (Room) -> Unit, onChange: (
                 Room.DAPUR -> KitchenPanel(g, now, onChange)
                 Room.MANDI -> BathPanel(g, now, onChange)
                 Room.KEBUN -> GardenPanel(g, now, onChange)
-                Room.KOTA -> TownPanel(g, now, onChange)
+                Room.KOTA -> TownPanel(g, now, onChange, townTab, setTownTab, butikTab)
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -302,16 +303,14 @@ private fun HomeScreen(g: Game, room: Room, setRoom: (Room) -> Unit, onChange: (
                 }
             }
             Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 PixelButton("Misi", Pal.orange, Modifier.weight(1f), textSize = 12, badge = Engine.missionsWaiting(g) > 0) {
                     Sound.play(Sfx.TAP); go(Screen.MISI, 0)
                 }
-                PixelButton("Prestasi", Pal.yellow, Modifier.weight(1.4f), textSize = 12, badge = Engine.claimable(g) > 0) {
+                PixelButton("Prestasi", Pal.yellow, Modifier.weight(1f), textSize = 12, badge = Engine.claimable(g) > 0) {
                     Sound.play(Sfx.TAP); go(Screen.PRESTASI, 0)
                 }
-                PixelButton("Toko", Pal.mint, Modifier.weight(1f), textSize = 12) { Sound.play(Sfx.TAP); go(Screen.SHOP, 0) }
-                PixelButton("Lain", Pal.grey, Modifier.weight(1f), textSize = 12) { Sound.play(Sfx.TAP); go(Screen.MORE, 0) }
-                InfoButton("Panduan", HOME_INFO)
+                PixelButton("Pengaturan", Pal.grey, Modifier.weight(1f), textSize = 12) { Sound.play(Sfx.TAP); go(Screen.MORE, 0) }
             }
         }
     }
@@ -351,22 +350,21 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
     if (giftText.isNotEmpty()) InfoDialog("Kejutan!", listOf(giftText)) { giftText = "" }
     Spacer(Modifier.height(6.dp))
 
-    Box(Modifier.fillMaxWidth().pixelPanel().padding(8.dp)) {
-        val hint = when {
-            g.exploring != null -> ""
-            g.giftBox -> "\nAda kotak di pintu. Ketuk!"
-            g.poops > 0 && !g.asleep -> "\nKetuk pup untuk membersihkan."
-            else -> ""
-        }
-        PixelText(g.message + hint, size = 14, color = Pal.ink)
+    val hint = when {
+        g.exploring != null -> "Kamar sepi. Lihat ${g.name} di Kota > Jalan2."
+        g.giftBox -> "Ada kotak di pintu. Ketuk!"
+        g.poops > 0 && !g.asleep -> "Ketuk pup untuk membersihkan."
+        else -> ""
     }
-    Spacer(Modifier.height(6.dp))
+    if (hint.isNotEmpty()) {
+        Box(Modifier.fillMaxWidth().pixelPanel().padding(8.dp)) {
+            PixelText(hint, size = 14, color = Pal.ink)
+        }
+        Spacer(Modifier.height(6.dp))
+    }
 
     if (g.stage != Stage.TELUR && !g.runaway && !g.retired) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            PixelText(if (g.sick) "SAKIT" else "Status", size = 14, color = if (g.sick) Pal.pink else Pal.yellow, modifier = Modifier.weight(1f))
-            InfoButton("Status", STATUS_INFO)
-        }
+        PixelText(if (g.sick) "SAKIT" else "Status", size = 14, color = if (g.sick) Pal.pink else Pal.yellow)
         StatBar("Kenyang", g.hunger, Pal.orange)
         StatBar("Senang", g.happy, Pal.pink)
         StatBar("Energi", g.energy, Pal.yellow)
@@ -408,7 +406,7 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
                             f.snack -> Pal.pink
                             else -> Pal.mint
                         }
-                        PixelButton(label, color, Modifier.weight(1f), enabled = have > 0 || g.coins >= f.price, textSize = 13) {
+                        PixelButton(label, color, Modifier.weight(1f), enabled = have > 0 || g.coins >= f.price) {
                             feeding = false
                             act({ Engine.feed(g, f) }, Sfx.EAT, f)
                         }
@@ -441,7 +439,7 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
                             Screen.RUSH -> lv >= Meta.RUSH_LEVEL
                             else -> true
                         }
-                        PixelButton(label, color, Modifier.weight(1f), enabled = open, textSize = 13) {
+                        PixelButton(label, color, Modifier.weight(1f), enabled = open) {
                             picking = false
                             Sound.play(Sfx.TAP)
                             go(screen, 0)
@@ -474,7 +472,7 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
                 if (g.sick) {
                     PixelButton("Obat", Pal.green, Modifier.weight(1f), badge = true) { act({ Engine.medicine(g) }, Sfx.MEDICINE) }
                 }
-                PixelButton("Dekorasi", Pal.mint, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.SHOP, 1) }
+                PixelButton("Dekorasi", Pal.mint, Modifier.weight(1f), enabled = !away) { Sound.play(Sfx.TAP); go(Screen.SHOP, 1) }
                 PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.KOLEKSI, 0) }
             }
         }

@@ -48,11 +48,6 @@ private enum class BathStep(val hint: String) {
     DONE("Bersih dan wangi!"),
 }
 
-val BATH_INFO = listOf(
-    "Usap sabun, bilas, lalu keringkan.",
-    "Kotor terlalu lama = bisa sakit.",
-)
-
 /** The bathroom: soap the pet with your finger, rinse with the shower, rub dry with a towel. */
 @Composable
 fun BathPanel(g: Game, now: Long, onChange: () -> Unit) {
@@ -118,7 +113,6 @@ fun BathPanel(g: Game, now: Long, onChange: () -> Unit) {
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         PixelText("Kamar Mandi", size = 16, color = Color.White, modifier = Modifier.weight(1f))
-        InfoButton("Tentang mandi", BATH_INFO)
     }
     Spacer(Modifier.height(6.dp))
     Box(Modifier.fillMaxWidth().pixelBorder()) {

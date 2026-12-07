@@ -99,6 +99,13 @@ sesuai cara kamu merawatnya.
 - Tampilan: header hanya nama + info (hitung mundur jalan-jalan cukup di sini), tombol di bawah,
   Koleksi lebih besar, penjelasan lebih singkat, pemandangan gunung biru lebih halus.
 
+### Perbaikan 0.7.1
+
+- **Kota** jadi satu menu luar: Toko, Supermarket, Butik (aksesori, baju, dekorasi), Pedagang, Jalan2.
+  Saat pet pergi, kamar kosong dan pet hanya terlihat di Jalan2; menu Kota lain ditutup sampai pet pulang.
+- Latar Toko dan Supermarket lebih halus. Header lebih besar dan menampilkan kabar terbaru.
+- Tombol "?" dihapus, "Lainnya" jadi "Pengaturan", ukuran tombol seragam, coba aksesori satu per satu.
+
 ## Catatan teknis
 
 - Kotlin + Jetpack Compose. Semua gambar pixel ditulis di kode (`game/SpriteData.kt`).

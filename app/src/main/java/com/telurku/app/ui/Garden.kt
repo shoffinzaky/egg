@@ -148,13 +148,6 @@ private const val PER_PAGE = 4
 
 private fun plotX(slot: Int) = 2f + slot * 15.5f
 
-val GARDEN_INFO = listOf(
-    "Tanam benih, siram biar 1,5x lebih cepat.",
-    "Hujan = tersiram sendiri.",
-    "Berkilau = siap panen. Hasil masuk Dapur.",
-    "Petak dan benih baru terbuka saat naik level.",
-)
-
 /**
  * The garden, shown in the Kebun room: two pages of four plots. Plant, water (the soil turns dark
  * and shiny), and harvest into the pantry. Each plot shows a countdown.
@@ -189,8 +182,6 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit) {
         PixelButton("<", Pal.green, enabled = page > 0) { Sound.play(Sfx.TAP); page = 0; choosing = -1 }
         PixelText("Kebun ${page + 1}/2", size = 16, color = Color.White, modifier = Modifier.weight(1f), center = true)
         PixelButton(">", Pal.green, enabled = page < 1) { Sound.play(Sfx.TAP); page = 1; choosing = -1 }
-        Spacer(Modifier.width(6.dp))
-        InfoButton("Cara berkebun", GARDEN_INFO)
     }
     Spacer(Modifier.height(6.dp))
 
@@ -619,17 +610,7 @@ fun MissionScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
             .verticalScroll(rememberScrollState())
             .padding(12.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PixelText("MISI HARIAN", size = 22, color = Pal.yellow, modifier = Modifier.weight(1f))
-            InfoButton(
-                "Misi harian",
-                listOf(
-                    "3 misi baru tiap hari.",
-                    "Selesai = ketuk Ambil.",
-                    "Semua beres = bonus +${Engine.MISSION_BONUS} koin.",
-                ),
-            )
-        }
+        PixelText("MISI HARIAN", size = 22, color = Pal.yellow)
         Spacer(Modifier.height(4.dp))
         PixelText("${g.coins} koin  |  ${g.missionsDone} misi selesai", size = 15, color = Pal.mint)
         Spacer(Modifier.height(8.dp))

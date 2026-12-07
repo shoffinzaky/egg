@@ -110,6 +110,11 @@
 | 44 | v7: tampilan: header tetap (EGG, nama pet, hari/hitung mundur jalan-jalan satu-satunya, koin, level), tombol ruangan + menu di bawah, Kembali di bawah, Koleksi lebih besar + Album, teks ? dipersingkat, kolom nama dengan petunjuk di dalam | done (belum diuji) | `ui/MainActivity.kt`, `BackBar` di `ui/Shop.kt`. |
 | 45 | v7: pemandangan jalan-jalan pakai piksel setengah ukuran; gunung biru bersalju + kabut + pinus, pantai dan hutan lebih detail | done (belum diuji) | `Scene.drawTrip` (`s = px / 2`). |
 | 46 | v7: notifikasi kabar baik (pet pulang, barang laku, panen siap, kotak misterius, pedagang datang), tiap kabar sekali | done (belum diuji) | `CareWorker.sendEvents`, kunci tersimpan di `events_seen`. |
+| 47 | v7.1 (masukan pengguna 2026-12-07): Kota jadi satu menu luar dengan tab sama besar: Toko (lapak, papan "TOKO"), Supermarket, Butik (aksesori/baju/dekorasi, dulu tombol Toko di bawah), Pedagang, Jalan2 | done (belum diuji) | `TownPanel(tab, setTab, butikTab)`, `ButikPanel` di `ui/Shop.kt`. Tombol Dekorasi di Kamar membuka Kota > Butik > Dekorasi. |
+| 48 | v7.1: saat pet pergi: kamar kosong, adegan jalan-jalan hanya di Kota > Jalan2, tab Kota lain terkunci | done (belum diuji) | `PetScene(trip = true)` |
+| 49 | v7.1: latar Toko dan Supermarket piksel setengah ukuran (langit gradasi, awan, rumah, pohon, etalase, pintu geser) | done (belum diuji) | `drawTownBack`, `drawSupermarket` di `ui/Town.kt` |
+| 50 | v7.1: header lebih besar + baris kabar (pesan game pindah ke header); semua tombol "?" dihapus; "Lainnya" jadi "Pengaturan"; mandi ditolak kalau Bersih >= 90 | done (belum diuji) | `Engine.canBathe` |
+| 51 | v7.1: ukuran tombol seragam (min 84x50 dp, huruf 13; tab 12); coba aksesori hanya 1 barang, bisa Batal | done (belum diuji) | `PixelButton` pakai `defaultMinSize` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

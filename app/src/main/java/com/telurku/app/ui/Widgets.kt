@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -203,7 +204,7 @@ fun PixelButton(
     color: Color,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    textSize: Int = 15,
+    textSize: Int = 13,
     badge: Boolean = false,
     onClick: () -> Unit,
 ) {
@@ -211,6 +212,7 @@ fun PixelButton(
     val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
+            .defaultMinSize(minWidth = 84.dp, minHeight = 50.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .border(4.dp, Pal.outline)
             .background(color)

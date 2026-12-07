@@ -38,57 +38,119 @@ import com.telurku.app.game.Recipe
 import com.telurku.app.game.Stage
 import kotlin.math.sin
 
-val TOWN_INFO = listOf(
-    "Supermarket: beli bahan masak.",
-    "Pasar: pajang barang, tunggu pembeli. Mahal = 2x koin tapi lama.",
-    "Pedagang: datang sebentar tiap hari, jual barang tema lebih murah.",
-    "Jalan2: pet pergi, pulang bawa hadiah.",
-)
+const val TOWN_SUPER = 0
+const val TOWN_TOKO = 1
+const val TOWN_TRIPS = 2
+const val TOWN_MERCHANT = 3
+const val TOWN_BUTIK = 4
 
-/** The town: supermarket, market stall, and trips. */
+/** Outside: Toko (your stall), Supermarket, Butik, travelling merchant, and trips. */
 @Composable
-fun TownPanel(g: Game, now: Long, onChange: () -> Unit) {
-    var tab by remember { mutableIntStateOf(1) }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf("Pasar", "Super\nmarket", "Pedagang", "Jalan2").forEachIndexed { k, label ->
-            val i = listOf(1, 0, 3, 2)[k]
-            val badge = i == 3 && tab != 3 && Meta.merchantHere(now)
-            PixelButton(label, if (tab == i) Pal.yellow else Pal.grey, Modifier.weight(1f), textSize = 12, badge = badge) { Sound.play(Sfx.TAP); tab = i }
+fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) -> Unit, butikTab: Int = 0) {
+    val away = g.exploring != null
+    val shown = if (away) TOWN_TRIPS else tab
+    val tabs = listOf(
+        TOWN_TOKO to "Toko", TOWN_SUPER to "Supermarket", TOWN_BUTIK to "Butik",
+        TOWN_MERCHANT to "Pedagang", TOWN_TRIPS to "Jalan2",
+    )
+    for (row in tabs.chunked(3)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for ((i, label) in row) {
+                val badge = !away && i == TOWN_MERCHANT && shown != TOWN_MERCHANT && Meta.merchantHere(now)
+                PixelButton(
+                    label, if (shown == i) Pal.yellow else Pal.grey, Modifier.weight(1f),
+                    enabled = !away || i == TOWN_TRIPS, textSize = 12, badge = badge,
+                ) { Sound.play(Sfx.TAP); setTab(i) }
+            }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
-        InfoButton("Tentang Kota", TOWN_INFO)
+        Spacer(Modifier.height(6.dp))
     }
-    Spacer(Modifier.height(8.dp))
-    when (tab) {
-        0 -> Supermarket(g, onChange)
-        1 -> Market(g, now, onChange)
-        3 -> Merchant(g, now, onChange)
+    if (away) {
+        PixelText("Tunggu ${g.name} pulang untuk belanja.", size = 12, color = Pal.grey)
+        Spacer(Modifier.height(6.dp))
+    }
+    when (shown) {
+        TOWN_SUPER -> Supermarket(g, now, onChange)
+        TOWN_TOKO -> Market(g, now, onChange)
+        TOWN_MERCHANT -> Merchant(g, now, onChange)
+        TOWN_BUTIK -> ButikPanel(g, onChange, butikTab)
         else -> Trips(g, now, onChange)
     }
 }
 
-@Composable
-private fun Supermarket(g: Game, onChange: () -> Unit) {
-    Box(Modifier.fillMaxWidth().pixelBorder()) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(64f / 14f)) {
-            val px = size.width / 64f
-            drawRect(Color(0xFFFFF6E0), Offset.Zero, size)
-            // awning stripes
-            for (x in 0 until 64 step 4) {
-                drawRect(if (x % 8 == 0) Color(0xFF6BCB77) else Color.White, Offset(x * px, 0f), Size(4 * px, 3 * px))
-                drawRect(if (x % 8 == 0) Color(0xFF6BCB77) else Color.White, Offset((x + 1) * px, 3 * px), Size(2 * px, px))
-            }
-            drawPixelText("SUPERMARKET", 10 * px, 5.5f * px, px * 0.65f, Pal.ink)
-            // shelves with goods
-            val goods = Food.entries.filter { it.kind == FoodKind.GROCERY }
-            goods.forEachIndexed { k, f ->
-                val (art, pal) = Sprites.food(f)
-                drawSprite(art, pal, (2 + k * 7.6f) * px, 7.5f * px, px * 0.75f)
-            }
-            drawRect(Color(0xFF8B5E3C), Offset(0f, 12.5f * px), Size(size.width, 1.5f * px))
+/** Sky, clouds or stars, and a row of little houses and trees, drawn with half-size pixels down to [groundY]. */
+private fun DrawScope.drawTownBack(now: Long, px: Float, groundY: Float) {
+    val hour = java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY)
+    val night = Engine.isNight(hour)
+    val s = px / 2f
+    val w = (size.width / s).toInt() + 1
+    val gy = (groundY * 2).toInt()
+    fun r(x: Number, y: Number, rw: Number, rh: Number, c: Color) =
+        drawRect(c, Offset(x.toFloat() * s, y.toFloat() * s), Size(rw.toFloat() * s + 0.4f, rh.toFloat() * s + 0.4f))
+
+    val top = if (night) Color(0xFF0F1838) else Color(0xFF4A9BE8)
+    val low = if (night) Color(0xFF2E3D78) else Color(0xFFCDEBFF)
+    val bands = 10
+    for (i in 0 until bands) {
+        r(0, gy * i / bands.toFloat(), w, gy / bands.toFloat() + 1, androidx.compose.ui.graphics.lerp(top, low, i / (bands - 1f)))
+    }
+    if (night) {
+        for (i in 0 until 12) {
+            if (((now / 400 + i) % 5).toInt() != 0) r((i * 37 + 5) % w, (i * 7 + 2) % (gy / 2 + 1), 1, 1, Color.White)
+        }
+    } else {
+        val drift = (now / 140) % (w + 30)
+        for (i in 0 until 2) {
+            val cx = ((drift + i * 61) % (w + 30)) - 24f
+            val cy = 4f + i * 6
+            r(cx + 4, cy, 10, 2, Color.White)
+            r(cx, cy + 2, 18, 3, Color.White)
+            r(cx + 1, cy + 5, 16, 1, Color(0xFFDCEBFA))
         }
     }
-    Spacer(Modifier.height(4.dp))
-    PixelText(g.message, size = 13, color = Pal.grey)
+    // back trees
+    val tree = if (night) Color(0xFF1E4A34) else Color(0xFF5FB46D)
+    val treeDark = if (night) Color(0xFF173A28) else Color(0xFF3E9A52)
+    for (i in 0 until 9) {
+        val tx = i * 15 + (i * 7) % 5
+        val th = 8 + (i * 5) % 5
+        for (dy in 0 until th) {
+            val half = kotlin.math.sqrt((th * th / 4f - (dy - th / 2f) * (dy - th / 2f)).coerceAtLeast(0f))
+            r(tx - half, gy - th - 2 + dy, half * 2, 1, if (dy > th / 2) treeDark else tree)
+        }
+    }
+    // houses: body, stepped roof, windows (lit at night), door
+    val houses = listOf<List<Long>>(
+        listOf<Long>(2, 16, 14, 0xFFFFB6C9, 0xFFB0603C),
+        listOf<Long>(22, 14, 11, 0xFFFFF1C9, 0xFF8B5E3C),
+        listOf<Long>(94, 16, 15, 0xFFB5DEFF, 0xFF5A6FA8),
+        listOf<Long>(112, 14, 12, 0xFFFFE27A, 0xFFB0603C),
+    )
+    for (hh in houses) {
+        val hx = hh[0].toInt(); val hw = hh[1].toInt(); val ht = hh[2].toInt()
+        val body = Color(hh[3]); val roof = Color(hh[4])
+        val by = gy - ht
+        r(hx, by, hw, ht, Pal.outline)
+        r(hx + 1, by + 1, hw - 2, ht - 1, body)
+        r(hx + 1, by + 1, 1, ht - 1, Color.White.copy(alpha = 0.3f))
+        for (k in 0 until 5) r(hx - 1 + k, by - 1 - k, hw + 2 - k * 2, 1, roof)
+        r(hx - 1, by - 1, hw + 2, 1, Pal.outline)
+        val win = if (night) Color(0xFFFFE27A) else Color(0xFF7FC8F8)
+        r(hx + 3, by + 3, 3, 3, Pal.outline); r(hx + 3.5f, by + 3.5f, 2, 2, win)
+        r(hx + hw - 6, by + 3, 3, 3, Pal.outline); r(hx + hw - 5.5f, by + 3.5f, 2, 2, win)
+        r(hx + hw / 2 - 1.5f, gy - 5, 3, 5, Pal.outline)
+        r(hx + hw / 2 - 1f, gy - 4.5f, 2, 4.5f, Color(0xFF8B5E3C))
+    }
+}
+
+@Composable
+private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
+    Box(Modifier.fillMaxWidth().pixelBorder()) {
+        Canvas(Modifier.fillMaxWidth().aspectRatio(64f / 28f)) {
+            drawSupermarket(now, size.width / 64f)
+        }
+    }
     Spacer(Modifier.height(6.dp))
     for (f in Food.entries.filter { it.kind == FoodKind.GROCERY }) {
         val open = Meta.level(g) >= f.level
@@ -132,8 +194,6 @@ private fun Market(g: Game, now: Long, onChange: () -> Unit) {
             drawMarket(g, now, size.width / 64f)
         }
     }
-    Spacer(Modifier.height(4.dp))
-    PixelText(g.message, size = 13, color = Pal.grey)
     Spacer(Modifier.height(6.dp))
 
     for (i in 0 until Engine.STALL_SLOTS) {
@@ -259,21 +319,75 @@ private fun ListPicker(g: Game, onList: (Food, Int, PriceLevel) -> Unit) {
     }
 }
 
+/** The supermarket front, with half-size pixels: sign, striped awning, windows full of goods, sliding door. */
+private fun DrawScope.drawSupermarket(now: Long, px: Float) {
+    val groundY = 24f
+    drawTownBack(now, px, groundY)
+    val s = px / 2f
+    fun r(x: Number, y: Number, rw: Number, rh: Number, c: Color) =
+        drawRect(c, Offset(x.toFloat() * s, y.toFloat() * s), Size(rw.toFloat() * s + 0.4f, rh.toFloat() * s + 0.4f))
+    val gy = (groundY * 2).toInt()
+    val bx = 18; val bw = 92; val top = 8
+    // building
+    r(bx - 1, top - 1, bw + 2, gy - top + 1, Pal.outline)
+    r(bx, top, bw, gy - top, Color(0xFFFFF6E0))
+    for (y in top + 4 until gy step 4) r(bx, y, bw, 0.5f, Color(0xFFF0E2C4))
+    // sign board
+    r(bx + 6, top - 6, bw - 12, 9, Pal.outline)
+    r(bx + 7, top - 5, bw - 14, 7, Color(0xFF3E9A52))
+    val cell = px * 0.45f
+    val tw = PixelFont.lineWidth(11, cell)
+    drawPixelText("SUPERMARKET", (bx + bw / 2f) * s - tw / 2, (top - 4) * s, cell, Color.White)
+    // awning with scallops
+    for (k in 0 until bw / 6) {
+        val c = if (k % 2 == 0) Color(0xFF6BCB77) else Color.White
+        r(bx + k * 6, top + 4, 6, 5, c)
+        r(bx + k * 6 + 1, top + 9, 4, 1, c)
+    }
+    r(bx, top + 4, bw, 0.6f, Pal.outline)
+    // two windows with shelves of goods
+    val goods = Food.entries.filter { it.kind == FoodKind.GROCERY }
+    for (wi in 0 until 2) {
+        val wx = if (wi == 0) bx + 4 else bx + bw - 36
+        r(wx - 1, top + 13, 34, 22, Pal.outline)
+        r(wx, top + 14, 32, 20, Color(0xFFDDF3FF))
+        r(wx, top + 24, 32, 1, Color(0xFF8B5E3C))
+        r(wx, top + 33, 32, 1, Color(0xFF8B5E3C))
+        for (k in 0 until 4) {
+            val f = goods.getOrNull(wi * 4 + k) ?: continue
+            val (art, pal) = Sprites.food(f)
+            drawSprite(art, pal, (wx + 1 + k * 8) * s, (top + 16) * s, px * 0.42f)
+            drawSprite(art, pal, (wx + 1 + k * 8) * s, (top + 25.5f) * s, px * 0.42f)
+        }
+        r(wx + 2, top + 15, 1, 6, Color.White.copy(alpha = 0.7f))
+        r(wx + 4, top + 15, 1, 3, Color.White.copy(alpha = 0.7f))
+    }
+    // sliding glass door that opens now and then
+    val open = ((now / 2500) % 3).toInt() == 0
+    val dx = bx + bw / 2 - 9
+    r(dx - 1, top + 13, 20, gy - top - 13, Pal.outline)
+    r(dx, top + 14, 18, gy - top - 14, Color(0xFF5A6A8A))
+    val slide = if (open) 6 else 0
+    r(dx + 1 - slide, top + 15, 8, gy - top - 15, Color(0xFFBFE6FF))
+    r(dx + 9 + slide, top + 15, 8, gy - top - 15, Color(0xFFBFE6FF))
+    r(dx + 2 - slide, top + 16, 1, 8, Color.White)
+    r(dx + 10 + slide, top + 16, 1, 8, Color.White)
+    // pavement
+    r(0, gy, size.width / s, 8, Color(0xFFC9C2D3))
+    r(0, gy, size.width / s, 1, Color(0xFFE4DFEB))
+    for (x in 0 until (size.width / s).toInt() step 10) r(x, gy + 1, 0.6f, 7, Color(0xFFB0A8BD))
+}
+
 /** A roadside stall with four shelves; townsfolk walk up to buy. */
 private fun DrawScope.drawMarket(g: Game, now: Long, px: Float) {
-    val hour = java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY)
-    val night = Engine.isNight(hour)
-    drawRect(if (night) Color(0xFF1E2A5A) else Color(0xFF8FD3FF), Offset.Zero, Size(64 * px, 20 * px))
-    // houses in the back
-    listOf(Triple(2f, Color(0xFFFFB6C9), 7f), Triple(48f, Color(0xFFB5DEFF), 8f), Triple(57f, Color(0xFFFFE27A), 6f)).forEach { (x, c, h) ->
-        drawRect(Pal.outline, Offset(x * px, (20 - h) * px), Size(7 * px, h * px))
-        drawRect(c, Offset((x + 0.5f) * px, (20.5f - h) * px), Size(6 * px, (h - 0.5f) * px))
-        drawRect(Color(0xFFB0703C), Offset((x - 0.5f) * px, (19 - h) * px), Size(8 * px, 1.5f * px))
-        drawRect(if (night) Color(0xFFFFE27A) else Color(0xFF7FC8F8), Offset((x + 2) * px, (22 - h) * px), Size(2 * px, 2 * px))
-    }
-    // road
-    drawRect(Color(0xFFD9C3A0), Offset(0f, 20 * px), Size(64 * px, 10 * px))
-    for (x in 0 until 64 step 8) drawRect(Color(0xFFC4AC86), Offset((x + 2) * px, 25 * px), Size(3 * px, px * 0.6f))
+    drawTownBack(now, px, 20f)
+    // road, with half-size pixels
+    val hp = px / 2f
+    drawRect(Color(0xFFC9C2D3), Offset(0f, 20 * px), Size(64 * px, 2 * px))
+    drawRect(Color(0xFFE4DFEB), Offset(0f, 20 * px), Size(64 * px, hp))
+    drawRect(Color(0xFFD9C3A0), Offset(0f, 22 * px), Size(64 * px, 8 * px))
+    for (x in 0 until 128 step 7) drawRect(Color(0xFFC4AC86), Offset((x + 2) * hp, (44 + (x % 3)) * hp + 4 * px), Size(2 * hp, hp))
+    for (x in 0 until 128 step 16) drawRect(Color(0xFFF5EEDD), Offset((x + 4) * hp, 26 * px), Size(6 * hp, hp))
 
     // stall
     val sx = 14f; val sw = 32f
@@ -288,7 +402,8 @@ private fun DrawScope.drawMarket(g: Game, now: Long, px: Float) {
     // sign
     drawRect(Pal.outline, Offset((sx + 9) * px, 6.5f * px), Size(14 * px, 5 * px))
     drawRect(Color(0xFFFFE2B8), Offset((sx + 9.5f) * px, 7 * px), Size(13 * px, 4 * px))
-    drawPixelText("LAPAK ${g.name.take(5).uppercase()}", (sx + 10.2f) * px, 7.8f * px, px * 0.36f, Pal.ink)
+    val signCell = px * 0.5f
+    drawPixelText("TOKO", (sx + 16) * px - PixelFont.lineWidth(4, signCell) / 2, 7.5f * px, signCell, Pal.ink)
     // counter
     drawRect(Pal.outline, Offset((sx - 0.5f) * px, 15 * px), Size((sw + 1) * px, 6 * px))
     drawRect(Color(0xFFD9935A), Offset(sx * px, 15.5f * px), Size(sw * px, 5 * px))
@@ -356,12 +471,11 @@ private fun DrawScope.drawBuyer(x: Float, feet: Float, px: Float, seed: Int, now
 private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
     val out = g.exploring
     if (out != null) {
-        Box(Modifier.fillMaxWidth().pixelPanel().padding(8.dp)) {
-            Column {
-                PixelText("${g.name} sedang di ${out.label}", size = 15)
-                ProgressBar(Engine.tripProgress(g, now), Pal.yellow)
-            }
+        Box(Modifier.fillMaxWidth().pixelBorder()) {
+            PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), trip = true)
         }
+        Spacer(Modifier.height(6.dp))
+        PixelText("${g.name} sedang di ${out.label}.", size = 14, color = Color.White)
         Spacer(Modifier.height(16.dp))
         return
     }
@@ -385,8 +499,6 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
             }
         }
     }
-    Spacer(Modifier.height(4.dp))
-    PixelText(g.message, size = 13, color = Pal.grey)
     Spacer(Modifier.height(16.dp))
 }
 
@@ -427,7 +539,6 @@ private fun Merchant(g: Game, now: Long, onChange: () -> Unit) {
         return
     }
     PixelText("Pergi dalam ${Engine.clock(Meta.merchantSeconds(now))} · diskon 25%", size = 13, color = Pal.yellow)
-    PixelText(g.message, size = 13, color = Pal.grey)
     Spacer(Modifier.height(6.dp))
     val offers = Meta.offers(g, now)
     if (offers.isEmpty()) PixelText("Semua barang sudah kamu punya!", size = 13, color = Color.White)

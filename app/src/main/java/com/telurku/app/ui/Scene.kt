@@ -41,6 +41,7 @@ fun PetScene(
     placed: Set<Decor> = g.placedDecor,
     onPoop: (() -> Unit)? = null,
     onGift: (() -> Unit)? = null,
+    trip: Boolean = false,
 ) {
     val tap = if (onPoop == null) Modifier else Modifier.pointerInput(onPoop, onGift) {
         detectTapGestures { pos ->
@@ -62,10 +63,12 @@ fun PetScene(
         val px = size.width / SCENE_W
         val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
 
-        if (g.exploring != null && !g.runaway && !g.retired) {
+        // the trip is shown in the town (Jalan2); the bedroom stays empty meanwhile
+        if (trip) {
             drawTrip(g, now, px, hour)
             return@Canvas
         }
+        val away = g.exploring != null && !g.runaway && !g.retired
 
         drawRoom(placed, px, hour, now)
         if (Meta.isBirthday(g) && !g.runaway) drawParty(now, px)
@@ -79,6 +82,7 @@ fun PetScene(
                     drawSilhouette(Sprites.FOOT, Color(0x553B2A4A), (40 + i * 6) * px, (FLOOR_Y + 1 + (i % 2)) * px, px * 0.8f)
                 }
             }
+            away -> Unit
             else -> drawPetInRoom(g, now, px, treat, Decor.KASUR in placed)
         }
 

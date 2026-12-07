@@ -530,6 +530,7 @@ object Engine {
     fun canBathe(g: Game): Boolean {
         if (busy(g)) return false
         if (g.asleep) { g.message = "Ssst... ${g.name} sedang tidur."; return false }
+        if (g.clean >= 90) { g.message = "${g.name} masih bersih, belum perlu mandi."; return false }
         return true
     }
 

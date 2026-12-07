@@ -44,14 +44,6 @@ private const val COOK_MS = 1_800L
 const val KIT_W = 64f
 const val KIT_H = 34f
 
-val KITCHEN_INFO = listOf(
-    "Masak: pilih resep yang sudah ditemukan.",
-    "Racik: campur 1-4 bahan. Pas = resep baru!",
-    "Salah campur = gosong, tetap bisa dimakan.",
-    "Bahan: dari Kebun dan Supermarket.",
-    "Masakan bisa disuapkan atau dijual.",
-)
-
 /** A food's pixel art centred in a square. */
 @Composable
 fun FoodIcon(f: Food, size: Dp = 28.dp, modifier: Modifier = Modifier) {
@@ -107,12 +99,11 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         val tabs = listOf("Masak", "Racik", "Buku Menu")
         tabs.forEachIndexed { i, label ->
-            PixelButton(label, if (tab == i) Pal.yellow else Pal.grey, Modifier.weight(if (i == 2) 1.4f else 1f)) {
+            PixelButton(label, if (tab == i) Pal.yellow else Pal.grey, Modifier.weight(1f)) {
                 Sound.play(Sfx.TAP)
                 tab = i
             }
         }
-        InfoButton("Cara memasak", KITCHEN_INFO)
     }
     Spacer(Modifier.height(6.dp))
 
