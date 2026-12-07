@@ -95,13 +95,14 @@
 | 29 | v5: energi tidur 40/jam (Kasur 55), naik 6/jam saat HP ditinggal (catch-up >= 10 menit) | done (belum diuji) | Layar berhenti menjalankan jam saat aplikasi di latar belakang (`MainActivity.resumed`). |
 | 30 | v5: ganti nama, hapus kode simpanan, 9 aksesori baru, huruf pixel + tombol pixel | done (belum diuji) | Huruf: `tools/font.py` → `ui/FontData.kt` (pratinjau `tools/font_preview.png`). Aksesori: `tools/acc_preview2.py`. |
 | 31 | v5: perbaikan koin tidak sinkron | done (belum diuji) | Penyebab: Compose strong skipping melewati layar karena objek Game sama. Dimatikan di `app/build.gradle.kts`. |
-| 32 | Build v5 | todo | |
-| 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
+| 32 | Build v5 | done | Build 8 sukses, APK 1,08 MB. |
+| 8 | Uji di HP (dilakukan pengguna) | todo | v5 perlu dicek: koin di Toko, hitung mundur jalan-jalan, energi saat HP ditinggal, huruf pixel terbaca, 3 game baru. Cek lama: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 8 | 8b30617 | sukses | **v0.5** (masukan pengguna: masak, jual, 3 game baru, hitung mundur, huruf pixel, 9 aksesori, perbaikan koin). APK 1,08 MB. Kunci permanen. Peringatan: `enableStrongSkippingMode` usang, tetap jalan. |
 | 7 | f38eddc | sukses | File rilis sekarang `egg.apk`, ikon telur lebih besar. APK 1,07 MB. |
 | 6 | 765014a | sukses | **v0.4** (suara, prestasi, kebun, jalan-jalan, R8, targetSdk 35). **APK 1,07 MB.** Kunci permanen. Perlu diuji: simpanan lama tetap terbaca setelah R8. |
 | 5 | 6880e6e | gagal | v0.4: `when` di `Sprites.food` belum punya cabang WORTEL/JAGUNG/STROBERI. Diperbaiki dengan memakai gambar `CropArt`. |
