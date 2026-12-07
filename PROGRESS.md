@@ -126,6 +126,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 13 | e388de2 | sukses | **v0.7.3** (Butik dihapus, belanja lewat Dekorasi; tembok dapur; nasi 3 koin). APK 1,17 MB. Lolos pada percobaan pertama. |
 | 12 | e2474b7 | sukses | **v0.7.2** (awan tidak keluar gambar, Pedagang lebih detail + status Terjual). APK 1,17 MB. Lolos pada percobaan pertama. |
 | 11 | b47a77e | sukses | **v0.7.1** (Kota satu menu luar + Butik, kamar kosong saat pergi, latar kota halus, header + kabar, tombol seragam, tanpa "?", Pengaturan). APK 1,17 MB. Lolos pada percobaan pertama. |
 | 10 | 2c44e34 | sukses | **v0.7** (level, tema + baju, beruntun, pedagang, kotak misterius, ulang tahun, album, Mancing, Masak Kilat, tata letak baru, pemandangan halus, notifikasi kabar baik). APK 1,17 MB. Lolos pada percobaan pertama. |
