@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-04 (v4)
+**Last updated:** 2026-12-07 (v5)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -47,6 +47,10 @@
 - Turun per jam saat bangun: kenyang 7, senang 5, energi 4 (2x di malam 22.00–06.00), bersih 3 + 4 per pup.
   Dikali pengali sifat. Pup tiap 4 jam (maks 5).
 - Kabur: kenyang atau senang di 0 selama 12 jam, atau sehat 0.
+- v5: tidur +40 energi/jam (Kasur +55). Kalau catch-up >= 10 menit asli (HP ditinggal), pet yang bangun
+  mendapat +6 energi/jam, bukan turun.
+- v5 jual: Wortel 3, Jagung 4, Stroberi 6, masakan 8-20. Susun Balok 2 koin/baris, Kepiting 1 koin/2 ekor,
+  Kartu Kembar 6-16 koin (makin sedikit langkah makin banyak).
 - Koin: awal 30, hadiah harian 20, pensiun 50; Tangkap Buah 1/buah, Tebak Arah 3/benar, Lompat Batu 1/batu.
 - Mode cepat: 60 menit game per menit asli (jam siang/malam tetap jam asli).
 - Telur: peluang dasar Biasa ~69%, Jarang 25%, Langka 5%, Super 1% (naik dengan bonus perawatan).
@@ -84,6 +88,14 @@
 | 22 | v4: R8 (minify + shrink resources), targetSdk 35, ukuran APK dicatat di log CI | done (belum diuji) | `proguard-rules.pro` menjaga nama enum untuk simpanan |
 | 23 | Build v4 | done | Build 6 sukses. APK 1,07 MB (sebelumnya ~6 MB) |
 | 24 | Nama file rilis jadi `egg.apk` (nama aplikasi di HP tetap Telurku); ikon telur diperbesar | done | Build 7 sukses, APK 1,07 MB. Ikon dibuat oleh `tools/icon.py` (pratinjau `tools/icon_preview.png`) |
+| 25 | v5 (masukan pengguna 2026-12-07): masak 6 resep + tab Jual di Toko | done (belum diuji) | `Recipe` di Model, `ui/Kitchen.kt`, `Engine.cook/sell` |
+| 26 | v5: Tangkap Buah tanpa waktu + bom + 3 nyawa; Lompat Batu lebih cepat | done (belum diuji) | `ui/Games.kt`, `ui/Games2.kt` |
+| 27 | v5: game baru Susun Balok, Kartu Kembar, Ketuk Kepiting | done (belum diuji) | `ui/Games3.kt`. Nama "Susun Balok" sengaja bukan nama game lain. |
+| 28 | v5: jalan-jalan pakai jam asli (`tripEndsAt`), hitung mundur mm:ss di atas & bawah, layar tujuan + pet berjalan | done (belum diuji) | `Scene.drawTrip`. Simpanan lama dikonversi dari `exploreLeft`. |
+| 29 | v5: energi tidur 40/jam (Kasur 55), naik 6/jam saat HP ditinggal (catch-up >= 10 menit) | done (belum diuji) | Layar berhenti menjalankan jam saat aplikasi di latar belakang (`MainActivity.resumed`). |
+| 30 | v5: ganti nama, hapus kode simpanan, 9 aksesori baru, huruf pixel + tombol pixel | done (belum diuji) | Huruf: `tools/font.py` → `ui/FontData.kt` (pratinjau `tools/font_preview.png`). Aksesori: `tools/acc_preview2.py`. |
+| 31 | v5: perbaikan koin tidak sinkron | done (belum diuji) | Penyebab: Compose strong skipping melewati layar karena objek Game sama. Dimatikan di `app/build.gradle.kts`. |
+| 32 | Build v5 | todo | |
 | 8 | Uji di HP (dilakukan pengguna) | todo | Cek: telur menetas ±1 menit, tombol, Tangkap Buah, notifikasi, waktu berjalan saat aplikasi ditutup. |
 
 ## Riwayat build

@@ -48,7 +48,7 @@ import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
 import kotlinx.coroutines.delay
 
-private enum class Screen { HOME, CATCH, GUESS, JUMP, TRACK, KOLEKSI, SHOP, MORE, KEBUN, PRESTASI }
+private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, TRACK, KOLEKSI, SHOP, MORE, KEBUN, MASAK, PRESTASI }
 
 class MainActivity : ComponentActivity() {
 
@@ -67,11 +67,7 @@ class MainActivity : ComponentActivity() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
-            TelurkuUi(game, onChange = { changed() }, onReplace = { loaded ->
-                game = loaded
-                Engine.advance(game)
-                changed()
-            })
+            TelurkuUi(game, onChange = { changed() })
         }
     }
 
@@ -79,6 +75,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         Engine.advance(game)
         if (Engine.claimDailyGift(game)) Sound.play(Sfx.COIN)
         changed()
@@ -87,6 +84,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        resumed = false
         Store.save(this, game)
         Sound.stopMusic()
     }
@@ -101,17 +99,24 @@ class MainActivity : ComponentActivity() {
         Store.save(this, game)
         game = game
     }
+
+    companion object {
+        /** False while the app is in the background, so screens stop running the clock
+         *  (the time away is caught up on return, which lets the pet rest). */
+        @Volatile
+        var resumed = false
+    }
 }
 
 @Composable
-private fun TelurkuUi(g: Game, onChange: () -> Unit, onReplace: (Game) -> Unit) {
+private fun TelurkuUi(g: Game, onChange: () -> Unit) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(Pal.bg)
+            .pixelBackdrop()
             .safeDrawingPadding()
     ) {
         when (screen) {
@@ -134,8 +139,27 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit, onReplace: (Game) -> Unit) 
                 onChange()
                 screen = Screen.HOME
             }
+            Screen.BLOCKS -> BlocksGame(g) { lines ->
+                Engine.advance(g)
+                Engine.finishBlocks(g, lines)
+                onChange()
+                screen = Screen.HOME
+            }
+            Screen.CARDS -> CardsGame(g) { pairs, moves, all ->
+                Engine.advance(g)
+                Engine.finishCards(g, pairs, moves, all)
+                onChange()
+                screen = Screen.HOME
+            }
+            Screen.CRAB -> CrabGame(g) { hits ->
+                Engine.advance(g)
+                Engine.finishCrab(g, hits)
+                onChange()
+                screen = Screen.HOME
+            }
             Screen.SHOP -> ShopScreen(g, onChange) { screen = Screen.HOME }
-            Screen.MORE -> MoreScreen(g, onChange, onReplace) { screen = Screen.HOME }
+            Screen.MASAK -> KitchenScreen(g, onChange) { screen = Screen.HOME }
+            Screen.MORE -> MoreScreen(g, onChange) { screen = Screen.HOME }
             Screen.TRACK -> TrackGame(
                 g,
                 onFound = {
@@ -165,10 +189,13 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
         var lastAdvance = System.currentTimeMillis()
         while (true) {
             delay(100)
+            if (!MainActivity.resumed) continue
             now = System.currentTimeMillis()
-            if (now - lastAdvance > 5_000) {
+            val tripOver = g.exploring != null && now >= g.tripEndsAt
+            if (now - lastAdvance > 5_000 || tripOver) {
                 lastAdvance = now
                 Engine.advance(g)
+                if (tripOver && g.exploring == null) Sound.play(Sfx.COIN)
                 onChange()
             }
         }
@@ -197,7 +224,7 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
         }
         Spacer(Modifier.height(4.dp))
         PixelText(titleLine(g), size = 16, color = Color.White)
-        PixelText(subLine(g), size = 13, color = Pal.mint)
+        PixelText(subLine(g, now), size = 13, color = Pal.mint)
         val event = Engine.eventAt(now)
         PixelText(
             "Cuaca: ${Engine.weatherAt(now).label}" + (event?.let { " | ${it.label}!" } ?: ""),
@@ -218,7 +245,11 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
         Spacer(Modifier.height(8.dp))
 
         Box(Modifier.fillMaxWidth().pixelPanel().padding(8.dp)) {
-            PixelText(g.message, size = 14, color = Pal.ink)
+            val out = g.exploring
+            val shown = if (out != null && !g.runaway && !g.retired) {
+                "${g.name} sedang menjelajah ${out.label}... Pulang dalam ${Engine.clock(Engine.tripSecondsLeft(g, now))}."
+            } else g.message
+            PixelText(shown, size = 14, color = Pal.ink)
         }
         Spacer(Modifier.height(8.dp))
 
@@ -301,8 +332,14 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PixelButton("Tangkap\nBuah", Pal.orange, Modifier.weight(1f)) { picking = false; Sound.play(Sfx.TAP); go(Screen.CATCH) }
-                    PixelButton("Tebak\nArah", Pal.blue, Modifier.weight(1f)) { picking = false; go(Screen.GUESS) }
-                    PixelButton("Lompat\nBatu", Pal.green, Modifier.weight(1f)) { picking = false; go(Screen.JUMP) }
+                    PixelButton("Tebak\nArah", Pal.blue, Modifier.weight(1f)) { picking = false; Sound.play(Sfx.TAP); go(Screen.GUESS) }
+                    PixelButton("Lompat\nBatu", Pal.green, Modifier.weight(1f)) { picking = false; Sound.play(Sfx.TAP); go(Screen.JUMP) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton("Susun\nBalok", Pal.purple, Modifier.weight(1f)) { picking = false; Sound.play(Sfx.TAP); go(Screen.BLOCKS) }
+                    PixelButton("Kartu\nKembar", Pal.yellow, Modifier.weight(1f)) { picking = false; Sound.play(Sfx.TAP); go(Screen.CARDS) }
+                    PixelButton("Ketuk\nKepiting", Pal.pink, Modifier.weight(1f)) { picking = false; Sound.play(Sfx.TAP); go(Screen.CRAB) }
                 }
                 Spacer(Modifier.height(8.dp))
                 PixelButton("Batal", Pal.grey, Modifier.fillMaxWidth()) { picking = false }
@@ -340,6 +377,7 @@ private fun HomeScreen(g: Game, onChange: () -> Unit, go: (Screen) -> Unit) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PixelButton("Masak", Pal.orange, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.MASAK) }
                     PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.KOLEKSI) }
                     PixelButton("Lainnya", Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.MORE) }
                 }
@@ -361,9 +399,9 @@ private fun titleLine(g: Game): String = when {
     else -> "${g.name} - ${g.species.label} ${g.stage.label}"
 }
 
-private fun subLine(g: Game): String {
+private fun subLine(g: Game, now: Long): String {
     if (g.stage == Stage.TELUR) return "Sebentar lagi menetas..."
-    g.exploring?.let { return "Sedang jalan-jalan ke ${it.label}, kembali ${g.exploreLeft} menit lagi" }
+    g.exploring?.let { return "Di ${it.label} | pulang dalam ${Engine.clock(Engine.tripSecondsLeft(g, now))}" }
     val days = g.ageMinutes / (24 * 60)
     val hours = (g.ageMinutes / 60) % 24
     return "Umur $days hari $hours jam | Sifat: ${g.trait.label}"
@@ -427,13 +465,18 @@ private fun CollectionScreen(g: Game, onBack: () -> Unit) {
             "Kebun: tanam benih, siram, lalu panen. Hasilnya masuk Dapur dan bisa jadi makanan gratis.",
             "Jalan2: pet pergi ke Pantai, Hutan, atau Gunung dan pulang membawa koin, makanan, kadang harta langka.",
             "Prestasi: selesaikan tantangan untuk hadiah koin.",
-            "Saat tidur (lampu mati), status tidak turun.",
+            "Saat tidur (lampu mati), status tidak turun dan energi cepat pulih.",
+            "Kalau HP ditinggal (aplikasi ditutup), pet ikut beristirahat: energinya pelan-pelan naik.",
+            "Masak: ubah hasil kebun jadi masakan. Tiap masakan punya kenyang dan senang sendiri.",
+            "Toko tab Jual: jual hasil panen dan masakan untuk koin.",
+            "Ganti nama pet di menu Lainnya.",
             "Pup yang dibiarkan bikin kotor dan bisa sakit.",
             "Kalau lapar atau sedih terlalu lama (12 jam), dia kabur. Cari jejaknya untuk membawanya pulang.",
             "Wujud dewasa tergantung perawatan: rajin = Bintang, kebanyakan kue = Gembul.",
             "Setelah sekitar 13 hari dia bertualang. Makin baik perawatannya, makin besar peluang telur berikutnya langka.",
             "Koin didapat dari mini-game, hadiah harian (sekali sehari), dan pet yang pensiun.",
             "Rekor Tangkap Buah: ${g.bestCatch} | Rekor Lompat Batu: ${g.bestJump}",
+            "Rekor Susun Balok: ${g.bestLines} baris | Rekor Kepiting: ${g.bestCrab}",
             "Generasi sekarang: ${g.generation}",
         )
         tips.forEach { PixelText("- $it", size = 13, color = Pal.grey) }

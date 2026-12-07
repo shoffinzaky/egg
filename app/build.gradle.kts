@@ -66,6 +66,12 @@ android {
     }
 }
 
+// Screens get the same Game object after every change, so they must always redraw.
+// With strong skipping on, Compose skipped them (same object) and coins could look out of date.
+composeCompiler {
+    enableStrongSkippingMode = false
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)

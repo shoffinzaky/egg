@@ -110,6 +110,7 @@ fun GardenScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
         var last = 0L
         while (true) {
             delay(200)
+            if (!MainActivity.resumed) continue
             now = System.currentTimeMillis()
             if (now - last > 5_000) {
                 last = now

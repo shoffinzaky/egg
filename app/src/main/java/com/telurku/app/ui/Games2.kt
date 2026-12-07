@@ -132,22 +132,24 @@ fun JumpGame(g: Game, onDone: (Int) -> Unit) {
 
     LaunchedEffect(Unit) {
         var last = withFrameMillis { it }
-        var spawn = 1.2f
-        var speed = 26f
+        var spawn = 1.0f
+        var speed = 34f
         while (!over) {
             val nowMs = withFrameMillis { it }
             val dt = ((nowMs - last) / 1000f).coerceAtMost(0.05f)
             last = nowMs
-            speed += dt * 0.8f
+            speed = (speed + dt * 1.4f).coerceAtMost(75f)
             if (petY > 0f || vy > 0f) {
-                vy -= 140f * dt
+                vy -= 230f * dt
                 petY = (petY + vy * dt).coerceAtLeast(0f)
                 if (petY == 0f) vy = 0f
             }
             spawn -= dt
             if (spawn <= 0f) {
                 rocks.add(Rock(W.toFloat(), if (Random.nextInt(4) == 0) 6 else 4))
-                spawn = Random.nextDouble(0.9, 1.8).toFloat() * (30f / speed)
+                // gap in art pixels, wide enough to land and jump again at any speed
+                val gap = Random.nextInt(30, 60) + speed * 0.35f
+                spawn = gap / speed
             }
             val iter = rocks.iterator()
             while (iter.hasNext()) {
@@ -187,7 +189,7 @@ fun JumpGame(g: Game, onDone: (Int) -> Unit) {
                     .pointerInput(Unit) {
                         detectTapGestures {
                             if (!over && petY == 0f) {
-                                vy = 62f
+                                vy = 72f
                                 Sound.play(Sfx.JUMP)
                             }
                         }

@@ -23,7 +23,7 @@ enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val des
     DINDING_BINTANG("Dinding Bintang", DecorSlot.DINDING, 70, "Dinding malam penuh bintang."),
     KARPET_BIRU("Karpet Biru", DecorSlot.KARPET, 30, "Karpet biru lembut."),
     KARPET_PELANGI("Karpet Pelangi", DecorSlot.KARPET, 60, "Karpet warna-warni."),
-    KASUR("Kasur Empuk", DecorSlot.PERABOT, 80, "Tidur memulihkan energi lebih cepat."),
+    KASUR("Kasur Empuk", DecorSlot.PERABOT, 80, "Tidur memulihkan energi jauh lebih cepat."),
     TANAMAN("Pot Tanaman", DecorSlot.PERABOT, 50, "Kamar lebih segar: kotor lebih lambat."),
     BOLA("Bola Mainan", DecorSlot.PERABOT, 40, "Rasa senang turun lebih lambat."),
     LAMPU("Lampu Dinding", DecorSlot.PERABOT, 45, "Lampu hangat yang menyala di malam hari."),
@@ -66,7 +66,8 @@ enum class Form(val label: String) {
 
 /**
  * Food. Buyable food is paid with coins at feeding time (Nasi is free).
- * Garden crops are not sold: they come from the garden or from trips, and wait in the pantry.
+ * Garden crops and cooked dishes are not sold in the shop: they wait in the pantry.
+ * [sell] is what the shop pays for one (0 = cannot be sold).
  */
 enum class Food(
     val label: String,
@@ -76,15 +77,34 @@ enum class Food(
     val health: Int,
     val snack: Boolean,
     val buyable: Boolean = true,
+    val sell: Int = 0,
+    val dish: Boolean = false,
 ) {
     NASI("Nasi", 0, 25, 2, 1, false),
     BUAH("Buah", 5, 15, 4, 6, false),
     IKAN("Ikan", 8, 35, 6, 2, false),
     KUE("Kue", 4, 10, 15, 0, true),
     ES_KRIM("Es Krim", 10, 5, 25, -2, true),
-    WORTEL("Wortel", 0, 15, 4, 8, false, buyable = false),
-    JAGUNG("Jagung", 0, 25, 6, 4, false, buyable = false),
-    STROBERI("Stroberi", 0, 10, 14, 6, false, buyable = false),
+    WORTEL("Wortel", 0, 15, 4, 8, false, buyable = false, sell = 3),
+    JAGUNG("Jagung", 0, 25, 6, 4, false, buyable = false, sell = 4),
+    STROBERI("Stroberi", 0, 10, 14, 6, false, buyable = false, sell = 6),
+    // cooked dishes (v5): each has its own fullness and happiness
+    SUP_WORTEL("Sup Wortel", 0, 40, 12, 10, false, buyable = false, sell = 10, dish = true),
+    JAGUNG_BAKAR("Jagung Bakar", 0, 32, 16, 3, false, buyable = false, sell = 8, dish = true),
+    PERKEDEL("Perkedel Jagung", 0, 50, 18, 6, false, buyable = false, sell = 16, dish = true),
+    PUDING("Puding Stroberi", 0, 18, 35, 4, true, buyable = false, sell = 15, dish = true),
+    SALAD("Salad Kebun", 0, 45, 25, 15, false, buyable = false, sell = 18, dish = true),
+    NASI_GORENG("Nasi Goreng Sayur", 0, 60, 22, 8, false, buyable = false, sell = 20, dish = true),
+}
+
+/** Cooking: pantry ingredients (and sometimes coins) become a dish in the pantry. */
+enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val coins: Int = 0) {
+    SUP_WORTEL(Food.SUP_WORTEL, mapOf(Food.WORTEL to 2)),
+    JAGUNG_BAKAR(Food.JAGUNG_BAKAR, mapOf(Food.JAGUNG to 1)),
+    PUDING(Food.PUDING, mapOf(Food.STROBERI to 2)),
+    PERKEDEL(Food.PERKEDEL, mapOf(Food.JAGUNG to 2, Food.WORTEL to 1)),
+    SALAD(Food.SALAD, mapOf(Food.WORTEL to 1, Food.JAGUNG to 1, Food.STROBERI to 1)),
+    NASI_GORENG(Food.NASI_GORENG, mapOf(Food.WORTEL to 1, Food.JAGUNG to 1), coins = 5),
 }
 
 /** Garden crops: seed price, real growing time in game minutes, harvest amount. */
@@ -130,16 +150,30 @@ enum class Achievement(val label: String, val desc: String, val reward: Int) {
     KAMAR_IMPIAN("Kamar Impian", "Miliki semua dekorasi.", 80),
     KOLEKTOR("Kolektor", "Temukan semua 6 jenis hewan.", 100),
     NAGA_EMAS("Legenda Emas", "Dapatkan Naga Emas.", 100),
+    KOKI("Koki Cilik", "Masak 10 kali.", 30),
+    PEDAGANG("Pedagang Pasar", "Jual 20 barang di toko.", 30),
+    SUSUN_10("Ahli Susun", "Hapus 10 baris dalam satu permainan Susun Balok.", 40),
+    KARTU("Ingatan Tajam", "Selesaikan Kartu Kembar dalam 12 langkah atau kurang.", 40),
+    KEPITING_25("Pemburu Kepiting", "Ketuk 25 kepiting dalam satu permainan.", 40),
 }
 
-/** Wearable items. Bought once, kept across generations. */
-enum class Accessory(val label: String, val price: Int) {
+/** Wearable items. Bought once, kept across generations. [hat] items sit on the head. */
+enum class Accessory(val label: String, val price: Int, val hat: Boolean = false) {
     PITA("Pita", 30),
-    TOPI_PESTA("Topi Pesta", 40),
+    BUNGA("Bunga Telinga", 30),
+    DASI_KUPU("Dasi Kupu-kupu", 35),
+    LONCENG("Kalung Lonceng", 40),
+    TOPI_PESTA("Topi Pesta", 40, hat = true),
     SYAL("Syal", 45),
     KACAMATA("Kacamata", 50),
-    MAHKOTA_BUNGA("Mahkota Bunga", 60),
-    TOPI_PENYIHIR("Topi Penyihir", 80),
+    KACAMATA_HITAM("Kacamata Hitam", 55),
+    BARET("Baret Pelukis", 60, hat = true),
+    MAHKOTA_BUNGA("Mahkota Bunga", 60, hat = true),
+    TOPI_SANTA("Topi Santa", 70, hat = true),
+    HEADPHONE("Headphone", 75, hat = true),
+    TOPI_PENYIHIR("Topi Penyihir", 80, hat = true),
+    TOPI_KOBOI("Topi Koboi", 90, hat = true),
+    MAHKOTA_EMAS("Mahkota Emas", 150, hat = true),
 }
 
 data class Memory(
@@ -211,7 +245,9 @@ class Game {
     val pantry: MutableMap<Food, Int> = mutableMapOf()
     val plots: List<Plot> = List(3) { Plot() }
     var exploring: Place? = null
-    var exploreLeft: Int = 0                 // game minutes until the pet is back
+    var exploreLeft: Int = 0                 // old saves only (game minutes); v5 uses the times below
+    var tripEndsAt: Long = 0                 // real time the pet comes home
+    var tripLength: Long = 0                 // real length of the trip in ms, for the progress bar
     val unlocked: MutableSet<Achievement> = mutableSetOf()
     var totalMeals: Int = 0
     var totalBaths: Int = 0
@@ -220,6 +256,12 @@ class Game {
     var trips: Int = 0
     var bestGuess: Int = 0
     var loyalRetired: Boolean = false
+    // cooking, selling, new games (v5)
+    var cooks: Int = 0
+    var sold: Int = 0
+    var bestLines: Int = 0
+    var bestCardMoves: Int = 0               // fewest moves to finish Kartu Kembar, 0 = never finished
+    var bestCrab: Int = 0
     var soundOn: Boolean = true
     var musicOn: Boolean = true
 

@@ -14,6 +14,7 @@ import com.telurku.app.game.Weather
 import com.telurku.app.game.Food
 import com.telurku.app.game.Game
 import com.telurku.app.game.Mood
+import com.telurku.app.game.Place
 import com.telurku.app.game.Stage
 import java.util.Calendar
 import kotlin.math.cos
@@ -31,6 +32,11 @@ fun PetScene(g: Game, now: Long, treat: Food?, modifier: Modifier = Modifier) {
         val px = size.width / SCENE_W
         val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
 
+        if (g.exploring != null && !g.runaway && !g.retired) {
+            drawTrip(g, now, px, hour)
+            return@Canvas
+        }
+
         drawRoom(g, px, hour, now)
 
         when {
@@ -39,18 +45,6 @@ fun PetScene(g: Game, now: Long, treat: Food?, modifier: Modifier = Modifier) {
                 // footprints leading out of the room
                 for (i in 0 until 4) {
                     drawSilhouette(Sprites.FOOT, Color(0x553B2A4A), (40 + i * 6) * px, (FLOOR_Y + 1 + (i % 2)) * px, px * 0.8f)
-                }
-            }
-            g.exploring != null -> {
-                // a little sign: "gone out"
-                val sx = 26f
-                val sy = (FLOOR_Y - 10).toFloat()
-                drawRect(Color(0xFF8B5E3C), Offset((sx + 5) * px, (sy + 4) * px), Size(2 * px, 7 * px))
-                drawRect(Pal.outline, Offset((sx - 1) * px, (sy - 1) * px), Size(14 * px, 7 * px))
-                drawRect(Color(0xFFFFE2B8), Offset(sx * px, sy * px), Size(12 * px, 5 * px))
-                drawRect(Pal.outline, Offset((sx + 2) * px, (sy + 2) * px), Size(8 * px, px))
-                for (i in 0 until 3) {
-                    drawSilhouette(Sprites.FOOT, Color(0x553B2A4A), (42 + i * 6) * px, (FLOOR_Y + 1 + (i % 2)) * px, px * 0.8f)
                 }
             }
             else -> drawPetInRoom(g, now, px, treat)
@@ -299,6 +293,150 @@ private fun DrawScope.drawPetInRoom(g: Game, now: Long, px: Float, treat: Food?)
     if (mood == Mood.SENANG && !walking && treat != null) {
         drawHeart((x + 6) * px, (top - 5) * px, px)
     }
+}
+
+/**
+ * The pet out on a trip: the place itself, the pet walking across it as the trip goes on,
+ * a countdown and a progress bar.
+ */
+private fun DrawScope.drawTrip(g: Game, now: Long, px: Float, hour: Int) {
+    val place = g.exploring ?: return
+    val night = Engine.isNight(hour)
+    val weather = Engine.weatherAt(now)
+    val groundY = 33f
+
+    // sky
+    val sky = when {
+        night -> Color(0xFF1E2A5A)
+        weather == Weather.HUJAN -> Color(0xFF8E9BB0)
+        hour in 17..18 -> Color(0xFFFF9E6B)
+        else -> Color(0xFF8FD3FF)
+    }
+    drawRect(sky, Offset.Zero, Size(SCENE_W * px, groundY * px))
+    // lighter band near the horizon
+    drawRect(Color.White.copy(alpha = 0.18f), Offset(0f, (groundY - 8) * px), Size(SCENE_W * px, 8 * px))
+    if (night) {
+        listOf(4 to 3, 13 to 7, 22 to 2, 35 to 6, 47 to 3, 58 to 8).forEach { (x, y) ->
+            if (((now / 400 + x) % 5).toInt() != 0) drawRect(Color.White, Offset(x * px, y * px), Size(px * 0.7f, px * 0.7f))
+        }
+        drawRect(Color(0xFFFFF3C4), Offset(52 * px, 3 * px), Size(4 * px, 4 * px))
+    } else if (weather != Weather.HUJAN) {
+        drawRect(Color(0xFFFFE27A), Offset(52 * px, 3 * px), Size(5 * px, 5 * px))
+        drawRect(Color(0x55FFE27A), Offset(51 * px, 2 * px), Size(7 * px, 7 * px))
+    }
+    // drifting clouds
+    val drift = (now / 180) % (SCENE_W + 20)
+    val cloud = if (night) Color(0xFF4A4F66) else Color.White
+    for (i in 0 until 2) {
+        val cx = ((drift + i * 37) % (SCENE_W + 20)) - 14f
+        val cy = 5f + i * 5
+        drawRect(cloud, Offset(cx * px, cy * px), Size(10 * px, 2 * px))
+        drawRect(cloud, Offset((cx + 2) * px, (cy - 1) * px), Size(5 * px, px))
+    }
+
+    when (place) {
+        Place.PANTAI -> {
+            // sea with moving waves, then sand
+            drawRect(Color(0xFF3FA7D6), Offset(0f, 22 * px), Size(SCENE_W * px, 7 * px))
+            val wave = ((now / 250) % 6).toInt()
+            for (x in 0 until SCENE_W step 6) {
+                drawRect(Color(0xFFCFF2FF), Offset(((x + wave) % SCENE_W) * px, 23 * px), Size(3 * px, px * 0.7f))
+                drawRect(Color(0xFF7FD4F5), Offset(((x + 3 - wave + SCENE_W) % SCENE_W) * px, 26 * px), Size(2 * px, px * 0.7f))
+            }
+            drawRect(Color(0xFFFFE9A8), Offset(0f, 29 * px), Size(SCENE_W * px, (SCENE_H - 29) * px))
+            drawRect(Color(0xFFFFF6D6), Offset(0f, 29 * px), Size(SCENE_W * px, px))
+            // palm tree
+            drawRect(Color(0xFF8B5E3C), Offset(5 * px, 14 * px), Size(2 * px, 16 * px))
+            drawRect(Color(0xFF3E9A52), Offset(1 * px, 12 * px), Size(10 * px, 2 * px))
+            drawRect(Color(0xFF6BCB77), Offset(0f, 14 * px), Size(3 * px, 2 * px))
+            drawRect(Color(0xFF6BCB77), Offset(9 * px, 14 * px), Size(3 * px, 2 * px))
+            // shells and a starfish
+            drawRect(Color(0xFFFF8FA3), Offset(20 * px, 36 * px), Size(2 * px, px))
+            drawRect(Color(0xFFF7A34B), Offset(44 * px, 37 * px), Size(3 * px, px))
+            drawRect(Color(0xFFF7A34B), Offset(45 * px, 36 * px), Size(px, 3 * px))
+        }
+        Place.HUTAN -> {
+            drawRect(Color(0xFF4F9E5A), Offset(0f, 20 * px), Size(SCENE_W * px, 10 * px))
+            drawRect(Color(0xFF6BCB77), Offset(0f, 29 * px), Size(SCENE_W * px, (SCENE_H - 29) * px))
+            drawRect(Color(0xFF8BDB8F), Offset(0f, 29 * px), Size(SCENE_W * px, px))
+            // trees
+            for ((tx, h) in listOf(3 to 14, 16 to 18, 37 to 15, 54 to 19)) {
+                val top = 29f - h
+                drawRect(Color(0xFF8B5E3C), Offset((tx + 3) * px, (top + 7) * px), Size(2 * px, (h - 7) * px))
+                drawRect(Pal.outline, Offset((tx - 1) * px, (top - 1) * px), Size(10 * px, 9 * px))
+                drawRect(Color(0xFF2F7D3F), Offset(tx * px, top * px), Size(8 * px, 7 * px))
+                drawRect(Color(0xFF3E9A52), Offset((tx + 1) * px, top * px), Size(5 * px, 3 * px))
+            }
+            // flowers
+            listOf(9 to 35, 27 to 37, 47 to 34, 60 to 36).forEach { (x, y) ->
+                drawRect(Color(0xFFFF8FA3), Offset(x * px, y * px), Size(px, px))
+                drawRect(Color(0xFFFFD23F), Offset((x + 1) * px, (y + 1) * px), Size(px * 0.6f, px * 0.6f))
+            }
+            // a butterfly fluttering
+            val bx = 30 + 10 * kotlin.math.sin(now / 900.0)
+            val by = 14 + 3 * kotlin.math.sin(now / 300.0)
+            val wing = if ((now / 150) % 2 == 0L) 2f else 1f
+            drawRect(Color(0xFFFFD23F), Offset((bx - wing).toFloat() * px, by.toFloat() * px), Size(wing * px, px))
+            drawRect(Color(0xFFFFD23F), Offset((bx + 1).toFloat() * px, by.toFloat() * px), Size(wing * px, px))
+        }
+        Place.GUNUNG -> {
+            // two mountains with snow caps
+            for ((mx, mh) in listOf(18 to 20, 46 to 24)) {
+                for (row in 0 until mh) {
+                    val half = row * 0.9f + 1
+                    val y = 30f - mh + row
+                    drawRect(Color(0xFF7D6E91), Offset((mx - half) * px, y * px), Size(half * 2 * px, px + 0.5f))
+                    drawRect(Color(0xFF6A5C7E), Offset(mx * px, y * px), Size(half * px, px + 0.5f))
+                    if (row < mh / 4) drawRect(Color.White, Offset((mx - half) * px, y * px), Size(half * 2 * px, px + 0.5f))
+                }
+            }
+            drawRect(Color(0xFFA9A0B6), Offset(0f, 29 * px), Size(SCENE_W * px, (SCENE_H - 29) * px))
+            drawRect(Color(0xFFC9C2D3), Offset(0f, 29 * px), Size(SCENE_W * px, px))
+            listOf(8 to 35, 30 to 37, 52 to 34).forEach { (x, y) ->
+                drawRect(Pal.outline, Offset(x * px, y * px), Size(4 * px, 2 * px))
+                drawRect(Color(0xFF9A8FA8), Offset((x + 1) * px, y * px), Size(2 * px, px))
+            }
+            // a flag at the top of the tall mountain
+            drawRect(Pal.outline, Offset(46 * px, 3 * px), Size(px * 0.6f, 4 * px))
+            drawRect(Color(0xFFE84A5F), Offset(46.6f * px, 3 * px), Size(3 * px, 2 * px))
+        }
+    }
+
+    if (weather == Weather.HUJAN) {
+        val fall = ((now / 90) % 8).toInt()
+        for (i in 0 until 18) {
+            val rx = (i * 7 + fall) % SCENE_W
+            val ry = (i * 5 + fall * 3) % 30
+            drawRect(Color(0xFFCFE8FF), Offset(rx * px, ry * px), Size(px * 0.5f, px * 1.5f))
+        }
+    }
+
+    // the pet walks from left to right as the trip goes on
+    val progress = Engine.tripProgress(g, now)
+    val x = 2f + progress * 44f
+    val step = ((now / 180) % 2).toInt()
+    val top = groundY - 16 + 1 - step
+    drawRect(Color(0x33000000), Offset((x + 3) * px, (groundY + 0.4f) * px), Size(10 * px, px))
+    drawPet(g, x * px, top * px, px, eyesClosed = false)
+    // little dust puffs behind the feet
+    val puff = ((now / 120) % 4).toInt()
+    drawRect(Color(0x99FFFFFF), Offset((x - 1 - puff) * px, (groundY - 1) * px), Size(2 * px, px))
+    drawRect(Color(0x66FFFFFF), Offset((x - 4 - puff) * px, (groundY - 2) * px), Size(px, px))
+
+    // countdown banner
+    val left = Engine.tripSecondsLeft(g, now)
+    val text = "${place.label} - pulang ${Engine.clock(left)}"
+    val cell = (px * 0.4f).roundToInt().coerceAtLeast(1).toFloat()
+    val w = PixelFont.lineWidth(text.length, cell)
+    val bx = (size.width - w) / 2f
+    drawRect(Pal.outline, Offset(bx - 3 * cell, cell), Size(w + 6 * cell, 12 * cell))
+    drawRect(Pal.panel, Offset(bx - 2 * cell, 2 * cell), Size(w + 4 * cell, 10 * cell))
+    drawPixelText(text, bx, 3 * cell, cell, Pal.ink)
+
+    // progress bar along the bottom
+    val barY = (SCENE_H - 2.5f) * px
+    drawRect(Pal.outline, Offset(2 * px, barY), Size((SCENE_W - 4) * px, 2 * px))
+    drawRect(Pal.yellow, Offset(2.3f * px, barY + 0.3f * px), Size((SCENE_W - 4.6f) * progress * px, 1.4f * px))
 }
 
 fun DrawScope.drawHeart(left: Float, top: Float, px: Float) {

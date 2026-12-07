@@ -35,35 +35,68 @@ import kotlin.random.Random
 
 private const val FIELD_W = 64
 private const val FIELD_H = 80
-private const val CATCH_SECONDS = 30f
+private const val CATCH_LIVES = 3
 
+/** kind: 0..2 fruit, 3 golden fruit (+3), 4 bomb (costs a life). */
 private class Fruit(var x: Float, var y: Float, val speed: Float, val kind: Int)
 
-private val FRUIT_COLORS = listOf(Color(0xFFE84A5F), Color(0xFFF7A34B), Color(0xFF9B7BFF))
+private val FRUIT_COLORS = listOf(Color(0xFFE84A5F), Color(0xFFF7A34B), Color(0xFF9B7BFF), Color(0xFFFFD23F))
 
-/** Mini-game: slide the pet left and right to catch falling fruit for 30 seconds. */
+private val BOMB = listOf(
+    "...y.",
+    "..o..",
+    ".ooo.",
+    "owooo",
+    "ooooo",
+    ".ooo.",
+)
+private val BOMB_PAL = mapOf('o' to Color(0xFF2A1E33), 'w' to Color(0xFF8A7FA0), 'y' to Color(0xFFF7A34B))
+private val HEART = listOf(".o.o.", "ooooo", "ooooo", ".ooo.", "..o..")
+
+/** Draws the lives left as hearts in the top-left corner of a game field. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLives(lives: Int, max: Int, px: Float) {
+    for (i in 0 until max) {
+        drawSilhouette(HEART, Pal.outline, (2 + i * 7) * px, 3 * px, px)
+        drawSilhouette(HEART, if (i < lives) Pal.pink else Color(0xFF5A4E70), (2 + i * 7) * px, 2 * px, px)
+    }
+}
+
+/**
+ * Mini-game: slide the pet to catch falling fruit. No timer: it gets faster and faster,
+ * and catching a bomb costs one of three lives.
+ */
 @Composable
 fun CatchGame(g: Game, onDone: (Int) -> Unit) {
     var petX by remember { mutableFloatStateOf(24f) }
     val fruits = remember { ArrayList<Fruit>() }
     var caught by remember { mutableIntStateOf(0) }
-    var timeLeft by remember { mutableFloatStateOf(CATCH_SECONDS) }
+    var lives by remember { mutableIntStateOf(CATCH_LIVES) }
+    var hurt by remember { mutableFloatStateOf(0f) }
     var frame by remember { mutableLongStateOf(0L) }
     var finished by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         var last = withFrameMillis { it }
         var spawn = 0f
-        while (timeLeft > 0f) {
+        var elapsed = 0f
+        while (lives > 0) {
             val nowMs = withFrameMillis { it }
             val dt = ((nowMs - last) / 1000f).coerceAtMost(0.1f)
             last = nowMs
-            timeLeft -= dt
-            val elapsed = CATCH_SECONDS - timeLeft
+            elapsed += dt
+            hurt = (hurt - dt).coerceAtLeast(0f)
             spawn -= dt
             if (spawn <= 0f) {
-                fruits.add(Fruit(Random.nextInt(1, FIELD_W - 6).toFloat(), -6f, 16f + elapsed * 0.9f, Random.nextInt(3)))
-                spawn = (0.9f - elapsed * 0.015f).coerceAtLeast(0.4f)
+                val roll = Random.nextInt(100)
+                val bombChance = (15 + elapsed * 0.3f).toInt().coerceAtMost(35)
+                val kind = when {
+                    roll < bombChance -> 4
+                    roll < bombChance + 5 -> 3
+                    else -> Random.nextInt(3)
+                }
+                val speed = (16f + elapsed * 0.6f).coerceAtMost(60f) * (if (kind == 3) 1.2f else 1f)
+                fruits.add(Fruit(Random.nextInt(1, FIELD_W - 6).toFloat(), -6f, speed, kind))
+                spawn = (0.9f - elapsed * 0.01f).coerceAtLeast(0.35f)
             }
             val petTop = (FIELD_H - 16 + 3).toFloat()
             val iter = fruits.iterator()
@@ -72,8 +105,21 @@ fun CatchGame(g: Game, onDone: (Int) -> Unit) {
                 f.y += f.speed * dt
                 val hit = f.y + 5 >= petTop && f.y < FIELD_H - 4 && f.x + 5 > petX + 2 && f.x < petX + 14
                 if (hit) {
-                    caught++
-                    Sound.play(Sfx.CATCH)
+                    when (f.kind) {
+                        4 -> {
+                            lives--
+                            hurt = 0.4f
+                            Sound.play(Sfx.WRONG)
+                        }
+                        3 -> {
+                            caught += 3
+                            Sound.play(Sfx.COIN)
+                        }
+                        else -> {
+                            caught++
+                            Sound.play(Sfx.CATCH)
+                        }
+                    }
                     iter.remove()
                 } else if (f.y > FIELD_H) {
                     iter.remove()
@@ -81,14 +127,13 @@ fun CatchGame(g: Game, onDone: (Int) -> Unit) {
             }
             frame = nowMs
         }
-        timeLeft = 0f
         finished = true
     }
 
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             PixelText("Tangkap Buah", size = 20, color = Pal.yellow)
-            PixelText("${timeLeft.toInt()} dtk", size = 20, color = Color.White)
+            PixelText("Nyawa $lives", size = 16, color = Color.White)
         }
         PixelText("Buah: $caught   Rekor: ${g.bestCatch}", size = 15, color = Pal.mint)
         Spacer(Modifier.height(8.dp))
@@ -117,22 +162,29 @@ fun CatchGame(g: Game, onDone: (Int) -> Unit) {
                 @Suppress("UNUSED_VARIABLE") val f = frame
                 val px = size.width / FIELD_W
                 drawRect(Color(0xFF8FD3FF), Offset.Zero, size)
-                drawRect(Color(0xFFFFFFFF), Offset(6 * px, 8 * px), Size(10 * px, 3 * px))
-                drawRect(Color(0xFFFFFFFF), Offset(40 * px, 18 * px), Size(12 * px, 3 * px))
+                drawRect(Color(0xFFFFFFFF), Offset(6 * px, 12 * px), Size(10 * px, 3 * px))
+                drawRect(Color(0xFFFFFFFF), Offset(40 * px, 22 * px), Size(12 * px, 3 * px))
                 drawRect(Color(0xFF6BCB77), Offset(0f, (FIELD_H - 4) * px), Size(size.width, 4 * px))
+                drawRect(Color(0xFF8BDB8F), Offset(0f, (FIELD_H - 4) * px), Size(size.width, px))
                 for (fr in fruits) {
-                    val pal = mapOf('r' to FRUIT_COLORS[fr.kind], 'g' to Color(0xFF3E9A52), 'w' to Color.White)
-                    drawSprite(Sprites.FRUIT, pal, fr.x * px, fr.y * px, px)
+                    if (fr.kind == 4) {
+                        drawSprite(BOMB, BOMB_PAL, fr.x * px, fr.y * px, px)
+                    } else {
+                        val pal = mapOf('r' to FRUIT_COLORS[fr.kind], 'g' to Color(0xFF3E9A52), 'w' to Color.White)
+                        drawSprite(Sprites.FRUIT, pal, fr.x * px, fr.y * px, px)
+                    }
                 }
-                drawPet(g, petX * px, (FIELD_H - 16 - 3) * px, px, eyesClosed = false)
+                drawPet(g, petX * px, (FIELD_H - 16 - 3) * px, px, eyesClosed = hurt > 0f || finished)
+                drawLives(lives, CATCH_LIVES, px)
+                if (hurt > 0f) drawRect(Color(0x55E84A5F), Offset.Zero, size)
             }
             if (finished) {
                 Column(
                     Modifier.align(Alignment.Center).pixelPanel().padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    PixelText("Waktu habis!", size = 20, color = Pal.ink)
-                    PixelText("${g.name} menangkap $caught buah", size = 15, color = Pal.ink)
+                    PixelText("Nyawa habis!", size = 20, color = Pal.ink)
+                    PixelText("${g.name} menangkap $caught buah", size = 15, color = Pal.ink, center = true)
                     Spacer(Modifier.height(10.dp))
                     PixelButton("Selesai", Pal.mint) { onDone(caught) }
                 }
@@ -140,7 +192,7 @@ fun CatchGame(g: Game, onDone: (Int) -> Unit) {
         }
         Spacer(Modifier.height(10.dp))
         if (!finished) {
-            PixelText("Geser atau ketuk layar untuk menggerakkan ${g.name}.", size = 13, color = Pal.grey)
+            PixelText("Geser atau ketuk untuk menggerakkan ${g.name}. Hindari bom! Buah emas = 3.", size = 13, color = Pal.grey)
             Spacer(Modifier.height(8.dp))
             PixelButton("Berhenti", Pal.pink) { onDone(caught) }
         }

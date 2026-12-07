@@ -3,6 +3,8 @@ package com.telurku.app.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,17 +12,89 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+
+/** Lays out and draws text with the game's own pixel font (see tools/font.py). */
+object PixelFont {
+    const val ADVANCE = 6        // cells per character (5 wide + 1 gap)
+    const val LINE = 10          // cells per line (8 tall + 2 gap)
+
+    fun charsFit(width: Float, cell: Float): Int = ((width + cell) / (ADVANCE * cell)).toInt().coerceAtLeast(1)
+
+    /** Word wrap to at most [maxChars] per line; very long words are cut. */
+    fun wrap(text: String, maxChars: Int): List<String> {
+        val out = ArrayList<String>()
+        for (para in text.split('\n')) {
+            var line = StringBuilder()
+            for (word0 in para.split(' ')) {
+                var word = word0
+                while (word.length > maxChars) {
+                    if (line.isNotEmpty()) { out.add(line.toString()); line = StringBuilder() }
+                    out.add(word.substring(0, maxChars))
+                    word = word.substring(maxChars)
+                }
+                val need = if (line.isEmpty()) word.length else line.length + 1 + word.length
+                if (need <= maxChars) {
+                    if (line.isNotEmpty()) line.append(' ')
+                    line.append(word)
+                } else {
+                    out.add(line.toString())
+                    line = StringBuilder(word)
+                }
+            }
+            out.add(line.toString())
+        }
+        return out
+    }
+
+    fun lineWidth(chars: Int, cell: Float): Float = if (chars <= 0) 0f else (chars * ADVANCE - 1) * cell
+    fun height(lines: Int, cell: Float): Float = (lines * LINE - 2) * cell
+
+    fun drawLine(scope: DrawScope, line: String, left: Float, top: Float, cell: Float, color: Color) {
+        var x = left
+        for (ch in line) {
+            val rows = FontData.GLYPHS[ch] ?: FontData.GLYPHS['?']!!
+            for (r in rows.indices) {
+                val bits = rows[r]
+                if (bits == 0) continue
+                var c = 0
+                while (c < 5) {
+                    if (bits and (1 shl (4 - c)) != 0) {
+                        var run = 1
+                        while (c + run < 5 && bits and (1 shl (4 - c - run)) != 0) run++
+                        scope.drawRect(color, Offset(x + c * cell, top + r * cell), Size(run * cell, cell))
+                        c += run
+                    } else {
+                        c++
+                    }
+                }
+            }
+            x += ADVANCE * cell
+        }
+    }
+}
+
+/** Draws pixel text inside a Canvas, e.g. a countdown on the scene. Returns its width. */
+fun DrawScope.drawPixelText(text: String, left: Float, top: Float, cell: Float, color: Color, shadow: Color? = null): Float {
+    if (shadow != null) PixelFont.drawLine(this, text, left + cell, top + cell, cell, shadow)
+    PixelFont.drawLine(this, text, left, top, cell, color)
+    return PixelFont.lineWidth(text.length, cell)
+}
 
 @Composable
 fun PixelText(
@@ -30,16 +104,28 @@ fun PixelText(
     modifier: Modifier = Modifier,
     center: Boolean = false,
 ) {
-    Text(
-        text = text,
-        modifier = modifier,
-        color = color,
-        fontSize = size.sp,
-        lineHeight = (size + 5).sp,
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Bold,
-        textAlign = if (center) TextAlign.Center else null,
-    )
+    // whole screen pixels per font cell, so every letter stays crisp
+    val cell = with(LocalDensity.current) { (size / 9f).dp.toPx() }.roundToInt().coerceAtLeast(1).toFloat()
+    val shadow = if (size >= 20) Color(0xFF15101F) else null
+    Layout(
+        content = {},
+        modifier = modifier.drawBehind {
+            val lines = PixelFont.wrap(text, PixelFont.charsFit(this.size.width, cell))
+            lines.forEachIndexed { i, line ->
+                val w = PixelFont.lineWidth(line.length, cell)
+                val left = if (center) (((this.size.width - w) / 2f) / cell).roundToInt() * cell else 0f
+                val top = i * PixelFont.LINE * cell
+                if (shadow != null) PixelFont.drawLine(this, line, left + cell, top + cell, cell, shadow)
+                PixelFont.drawLine(this, line, left, top, cell, color)
+            }
+        },
+    ) { _, c ->
+        val maxChars = if (c.hasBoundedWidth) PixelFont.charsFit(c.maxWidth.toFloat(), cell) else Int.MAX_VALUE
+        val lines = PixelFont.wrap(text, maxChars)
+        val w = ceil(PixelFont.lineWidth(lines.maxOf { it.length }, cell)).toInt()
+        val h = ceil(PixelFont.height(lines.size, cell) + (if (shadow != null) cell else 0f)).toInt()
+        layout(w.coerceIn(c.minWidth, c.maxWidth), h.coerceIn(c.minHeight, c.maxHeight)) {}
+    }
 }
 
 /** Chunky 2-step border that reads as pixel art. */
@@ -47,7 +133,33 @@ fun Modifier.pixelBorder(color: Color = Pal.outline): Modifier =
     this.border(4.dp, color).padding(4.dp)
 
 fun Modifier.pixelPanel(bg: Color = Pal.panel): Modifier =
-    this.border(4.dp, Pal.outline).background(bg).padding(2.dp)
+    this.border(4.dp, Pal.outline)
+        .background(bg)
+        .drawBehind {
+            val o = 4.dp.toPx()
+            val s = 3.dp.toPx()
+            drawRect(Color(0x22000000), Offset(o, size.height - o - s), Size(size.width - 2 * o, s))
+            drawRect(Color(0x33FFFFFF), Offset(o, o), Size(size.width - 2 * o, s))
+        }
+        .padding(2.dp)
+
+/** Dark backdrop with a faint pixel dot pattern. */
+fun Modifier.pixelBackdrop(): Modifier =
+    this.background(Pal.bg).drawBehind {
+        val step = 24.dp.toPx()
+        val dot = 2.dp.toPx()
+        var y = step / 2
+        var row = 0
+        while (y < size.height) {
+            var x = if (row % 2 == 0) step / 2 else step
+            while (x < size.width) {
+                drawRect(Color(0xFF34295A), Offset(x, y), Size(dot, dot))
+                x += step
+            }
+            y += step
+            row++
+        }
+    }
 
 @Composable
 fun PixelButton(
@@ -57,13 +169,27 @@ fun PixelButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.4f)
             .border(4.dp, Pal.outline)
             .background(color)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
+            .drawBehind {
+                val o = 4.dp.toPx()
+                val b = 3.dp.toPx()
+                val light = Color(0x66FFFFFF)
+                val dark = Color(0x44000000)
+                val (top, bottom) = if (pressed) dark to light else light to dark
+                drawRect(top, Offset(o, o), Size(size.width - 2 * o, b))
+                drawRect(top, Offset(o, o), Size(b, size.height - 2 * o))
+                drawRect(bottom, Offset(o, size.height - o - b), Size(size.width - 2 * o, b))
+                drawRect(bottom, Offset(size.width - o - b, o), Size(b, size.height - 2 * o))
+                if (pressed) drawRect(Color(0x22000000), Offset(o, o), Size(size.width - 2 * o, size.height - 2 * o))
+            }
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
+            .padding(start = 10.dp, end = 10.dp, top = if (pressed) 14.dp else 12.dp, bottom = if (pressed) 10.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         PixelText(label, size = 15, color = Pal.ink, center = true)
@@ -89,7 +215,11 @@ fun StatBar(label: String, value: Double, color: Color) {
                     value < 25 -> Pal.pink
                     else -> color
                 }
-                Box(Modifier.weight(1f).height(10.dp).background(c))
+                Box(
+                    Modifier.weight(1f).height(10.dp).background(c).drawBehind {
+                        if (i < filled) drawRect(Color(0x55FFFFFF), Offset.Zero, Size(size.width, 3.dp.toPx()))
+                    }
+                )
             }
         }
     }

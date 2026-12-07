@@ -51,7 +51,7 @@ import com.telurku.app.game.Store
 fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
     var preview by remember { mutableStateOf(g.equipped) }
-    var decorTab by remember { mutableStateOf(false) }
+    var tab by remember { mutableStateOf(0) }   // 0 accessories, 1 decor, 2 sell
 
     Column(
         Modifier
@@ -66,14 +66,17 @@ fun ShopScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         PixelText("Koin: ${g.coins}", size = 16, color = Pal.yellow)
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PixelButton("Aksesori", if (decorTab) Pal.grey else Pal.yellow, Modifier.weight(1f)) { decorTab = false }
-            PixelButton("Dekorasi", if (decorTab) Pal.yellow else Pal.grey, Modifier.weight(1f)) { decorTab = true }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            PixelButton("Aksesori", if (tab == 0) Pal.yellow else Pal.grey, Modifier.weight(1f)) { tab = 0 }
+            PixelButton("Dekorasi", if (tab == 1) Pal.yellow else Pal.grey, Modifier.weight(1f)) { tab = 1 }
+            PixelButton("Jual", if (tab == 2) Pal.yellow else Pal.grey, Modifier.weight(0.7f)) { tab = 2 }
         }
         Spacer(Modifier.height(8.dp))
 
-        if (decorTab) {
+        if (tab == 1) {
             DecorShop(g, onChange)
+        } else if (tab == 2) {
+            SellShop(g, onChange)
         } else {
 
         // preview of the pet wearing the selected item
@@ -193,14 +196,12 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
     Spacer(Modifier.height(16.dp))
 }
 
-/** Save code (move to another phone) and fast test mode. */
+/** Pet name, sound and fast test mode. */
 @Composable
-fun MoreScreen(g: Game, onChange: () -> Unit, onReplace: (Game) -> Unit, onBack: () -> Unit) {
+fun MoreScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
-    val clipboard = LocalClipboardManager.current
-    var code by remember { mutableStateOf("") }
+    var newName by remember { mutableStateOf(g.name) }
     var info by remember { mutableStateOf("") }
-    var confirmLoad by remember { mutableStateOf(false) }
 
     Column(
         Modifier
@@ -214,57 +215,32 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onReplace: (Game) -> Unit, onBack:
         }
         Spacer(Modifier.height(12.dp))
 
-        PixelText("KODE SIMPANAN", size = 17, color = Pal.yellow)
-        PixelText(
-            "Untuk memindahkan pet ke HP lain: salin kode di HP lama, kirim ke diri sendiri " +
-                "(misalnya lewat WhatsApp), lalu tempel di HP baru.",
-            size = 12, color = Pal.grey,
-        )
+        PixelText("NAMA PET", size = 17, color = Pal.yellow)
+        PixelText("Ketik nama baru (maksimal ${Engine.NAME_MAX} huruf), lalu tekan Simpan.", size = 12, color = Pal.grey)
         Spacer(Modifier.height(6.dp))
-        PixelButton("Salin kode simpanan", Pal.mint, Modifier.fillMaxWidth()) {
-            Engine.advance(g)
-            clipboard.setText(AnnotatedString(Store.exportCode(g)))
-            info = "Kode sudah disalin. Tempel di HP baru."
-        }
-        Spacer(Modifier.height(8.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = 70.dp)
-                .border(4.dp, Pal.outline)
-                .background(Pal.panel)
-                .padding(8.dp)
-        ) {
-            if (code.isEmpty()) PixelText("Tempel kode di sini...", size = 13, color = Color(0xFF9A8FA8))
-            BasicTextField(
-                value = code,
-                onValueChange = { code = it; confirmLoad = false },
-                modifier = Modifier.fillMaxWidth(),
-                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Pal.ink),
-                maxLines = 4,
-            )
-        }
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PixelButton("Tempel", Pal.grey, Modifier.weight(1f)) {
-                code = clipboard.getText()?.text ?: ""
-                confirmLoad = false
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .border(4.dp, Pal.outline)
+                    .background(Pal.panel)
+                    .padding(horizontal = 8.dp, vertical = 12.dp)
+            ) {
+                BasicTextField(
+                    value = newName,
+                    onValueChange = { newName = it.take(Engine.NAME_MAX) },
+                    modifier = Modifier.fillMaxWidth(),
+                    textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 16.sp, color = Pal.ink),
+                    singleLine = true,
+                )
             }
-            PixelButton(if (confirmLoad) "Yakin? Muat" else "Muat kode", Pal.yellow, Modifier.weight(1f), enabled = code.isNotBlank()) {
-                if (!confirmLoad) {
-                    confirmLoad = true
-                    info = "Pet di HP ini akan diganti dengan pet dari kode. Tekan sekali lagi untuk yakin."
-                } else {
-                    val loaded = Store.importCode(code)
-                    if (loaded == null) {
-                        info = "Kodenya rusak atau tidak lengkap. Coba salin ulang."
-                    } else {
-                        onReplace(loaded)
-                        code = ""
-                        info = "Berhasil! ${loaded.name} sudah pindah ke HP ini."
-                    }
-                    confirmLoad = false
-                }
+            Spacer(Modifier.width(8.dp))
+            PixelButton("Simpan", Pal.yellow, enabled = newName.isNotBlank()) {
+                val ok = Engine.rename(g, newName)
+                Sound.play(if (ok) Sfx.COIN else Sfx.WRONG)
+                info = g.message
+                if (ok) newName = g.name
+                onChange()
             }
         }
         if (info.isNotEmpty()) {

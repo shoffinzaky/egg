@@ -31,7 +31,7 @@ sesuai cara kamu merawatnya.
 - **Toko aksesori**: Pita, Topi Pesta, Syal, Kacamata, Mahkota Bunga, Topi Penyihir.
   Bisa dilihat dulu di pet sebelum dibeli. Tetap dimiliki walau pet berganti generasi.
 - Mini-game baru: **Tebak Arah** dan **Lompat Batu**.
-- Menu **Lainnya**: kode simpanan untuk pindah HP, dan **mode cepat** (1 menit = 1 jam) untuk uji coba.
+- Menu **Lainnya**: **mode cepat** (1 menit = 1 jam) untuk uji coba. (Kode simpanan dihapus di v0.5.)
 
 ## Tambahan versi 0.3
 
@@ -48,6 +48,22 @@ sesuai cara kamu merawatnya.
 - **Kebun**: tanam Wortel, Jagung, Stroberi; siram; panen ke Dapur untuk makanan gratis.
 - **Jalan-jalan** ke Pantai, Hutan, atau Gunung. Pet pulang membawa koin, makanan, kadang harta langka.
 - APK lebih kecil (R8) dan target Android terbaru.
+
+## Tambahan versi 0.5 (masukan pengguna)
+
+- **Masak** di Dapur: 6 resep dari hasil kebun (Sup Wortel, Jagung Bakar, Puding Stroberi,
+  Perkedel Jagung, Salad Kebun, Nasi Goreng Sayur). Tiap masakan punya kenyang, senang, sehat sendiri.
+- **Toko tab Jual**: jual hasil panen dan masakan untuk koin.
+- **Tangkap Buah** tanpa batas waktu: ada bom jebakan, 3 nyawa, buah emas bernilai 3.
+- **Lompat Batu** lebih cepat dan makin lama makin ngebut.
+- Game baru: **Susun Balok** (balok jatuh), **Kartu Kembar** (cari pasangan), **Ketuk Kepiting** (3 nyawa).
+- **Jalan-jalan**: hitung mundur menit:detik (sama di atas dan bawah), layar menampilkan tempat tujuan
+  dengan pet berjalan dan garis kemajuan.
+- **Energi**: tidur memulihkan jauh lebih cepat (40/jam, Kasur 55/jam); saat HP ditinggal pet beristirahat
+  dan energinya pelan-pelan naik.
+- **Ganti nama** pet di menu Lainnya. Kode simpanan dihapus.
+- 9 aksesori baru (total 15), huruf pixel buatan sendiri, tombol bergaya pixel.
+- Perbaikan: angka koin di Toko kadang tidak berubah setelah membeli.
 
 ## Catatan teknis
 

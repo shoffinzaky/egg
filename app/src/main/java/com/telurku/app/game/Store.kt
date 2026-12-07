@@ -1,7 +1,6 @@
 package com.telurku.app.game
 
 import android.content.Context
-import android.util.Base64
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -23,18 +22,6 @@ object Store {
     fun save(context: Context, g: Game) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString(KEY, toJson(g).toString()).apply()
-    }
-
-    /** A save code the player can copy to another phone. */
-    fun exportCode(g: Game): String =
-        Base64.encodeToString(toJson(g).toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-
-    /** Reads a save code; null when the code is broken. */
-    fun importCode(code: String): Game? = try {
-        val json = String(Base64.decode(code.trim(), Base64.DEFAULT), Charsets.UTF_8)
-        fromJson(JSONObject(json)).also { it.message = "Simpanan berhasil dipindahkan. Halo lagi, ${it.name}!" }
-    } catch (e: Exception) {
-        null
     }
 
     private fun toJson(g: Game): JSONObject = JSONObject().apply {
@@ -85,6 +72,13 @@ object Store {
         })
         put("exploring", g.exploring?.name ?: "")
         put("exploreLeft", g.exploreLeft)
+        put("tripEndsAt", g.tripEndsAt)
+        put("tripLength", g.tripLength)
+        put("cooks", g.cooks)
+        put("sold", g.sold)
+        put("bestLines", g.bestLines)
+        put("bestCardMoves", g.bestCardMoves)
+        put("bestCrab", g.bestCrab)
         put("unlocked", JSONArray(g.unlocked.map { it.name }))
         put("totalMeals", g.totalMeals)
         put("totalBaths", g.totalBaths)
@@ -170,6 +164,18 @@ object Store {
         }
         exploring = Place.entries.firstOrNull { it.name == o.optString("exploring", "") }
         exploreLeft = o.optInt("exploreLeft", 0)
+        tripEndsAt = o.optLong("tripEndsAt", 0L)
+        tripLength = o.optLong("tripLength", 0L)
+        exploring?.let { place ->
+            // saves from before v5 counted the trip in game minutes
+            if (tripEndsAt == 0L) tripEndsAt = lastUpdate + exploreLeft * 60_000L
+            if (tripLength <= 0L) tripLength = place.minutes * 60_000L
+        }
+        cooks = o.optInt("cooks", 0)
+        sold = o.optInt("sold", 0)
+        bestLines = o.optInt("bestLines", 0)
+        bestCardMoves = o.optInt("bestCardMoves", 0)
+        bestCrab = o.optInt("bestCrab", 0)
         o.optJSONArray("unlocked")?.let { arr ->
             for (i in 0 until arr.length()) Achievement.entries.firstOrNull { it.name == arr.getString(i) }?.let { unlocked.add(it) }
         }

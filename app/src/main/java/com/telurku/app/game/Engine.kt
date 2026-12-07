@@ -23,6 +23,14 @@ object Engine {
     const val DAILY_GIFT = 20
     const val RETIRE_COINS = 50
 
+    // energy per hour: sleeping (v5: much faster) and resting while the phone is put away
+    const val SLEEP_ENERGY = 40.0
+    const val SLEEP_ENERGY_BED = 55.0
+    const val REST_ENERGY = 6.0
+    /** A catch-up longer than this many real minutes means the phone was left alone. */
+    const val IDLE_MIN = 10
+    const val NAME_MAX = 12
+
     private val NAMES = listOf(
         "Mochi", "Bakpao", "Cimol", "Klepon", "Onde", "Tahu", "Kerupuk", "Serabi",
         "Cilok", "Dodol", "Lemper", "Getuk", "Kue Lumpur", "Bolu", "Wajik", "Combro",
@@ -67,19 +75,45 @@ object Engine {
             return
         }
         val elapsed = (now - g.lastUpdate) / 60_000L
-        if (elapsed <= 0) return
+        if (elapsed <= 0) { checkTrip(g, now); return }
         // fast mode: 60 game minutes per real minute; the day/night clock stays real
         val factor = if (g.fastMode) FAST_FACTOR else 1
         val wanted = elapsed * factor
         val steps = min(wanted, MAX_CATCHUP_MIN)
+        // the phone was put away: the pet rests and gains a little energy instead of losing it
+        val resting = elapsed >= IDLE_MIN
         val cal = Calendar.getInstance().apply { timeInMillis = g.lastUpdate }
         for (i in 0 until steps) {
             cal.add(Calendar.SECOND, 60 / factor)
             stepGarden(g, cal.timeInMillis)
-            step(g, cal.get(Calendar.HOUR_OF_DAY), cal.timeInMillis)
+            step(g, cal.get(Calendar.HOUR_OF_DAY), cal.timeInMillis, resting)
             if (g.retired) break
         }
         g.lastUpdate = if (wanted > steps || g.retired) now else g.lastUpdate + elapsed * 60_000L
+        checkTrip(g, now)
+    }
+
+    /** Brings the pet home the moment its trip time is over (not only on whole minutes). */
+    fun checkTrip(g: Game, now: Long = System.currentTimeMillis()) {
+        if (g.exploring != null && !g.retired && !g.runaway && now >= g.tripEndsAt) finishTrip(g)
+    }
+
+    /** Real seconds until the pet is back from its trip. */
+    fun tripSecondsLeft(g: Game, now: Long = System.currentTimeMillis()): Long =
+        if (g.exploring == null) 0 else ((g.tripEndsAt - now + 999) / 1000).coerceAtLeast(0)
+
+    /** 0..1, how far along the current trip is. */
+    fun tripProgress(g: Game, now: Long = System.currentTimeMillis()): Float {
+        if (g.exploring == null || g.tripLength <= 0) return 0f
+        return (1f - (g.tripEndsAt - now).toFloat() / g.tripLength).coerceIn(0f, 1f)
+    }
+
+    /** "12:05" or "1:02:05". */
+    fun clock(seconds: Long): String {
+        val h = seconds / 3600
+        val m = (seconds / 60) % 60
+        val sec = seconds % 60
+        return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
     }
 
     private fun stepGarden(g: Game, time: Long) {
@@ -90,15 +124,14 @@ object Engine {
         }
     }
 
-    private fun step(g: Game, hour: Int, time: Long) {
+    private fun step(g: Game, hour: Int, time: Long, resting: Boolean) {
         if (g.runaway) return
         g.ageMinutes++
 
         // on a trip: only gets a little hungry, no mess, no neglect
         if (g.exploring != null) {
             g.hunger = (g.hunger - 3.5 / 60.0).coerceIn(0.0, 100.0)
-            g.exploreLeft--
-            if (g.exploreLeft <= 0) finishTrip(g)
+            if (time >= g.tripEndsAt) finishTrip(g)
             if (g.ageMinutes >= g.stageEndsAtMinutes) grow(g)
             return
         }
@@ -111,7 +144,7 @@ object Engine {
         val night = isNight(hour)
         val r = 1.0 / 60.0
         if (g.asleep) {
-            g.energy += (if (Decor.KASUR in g.placedDecor) 20 else 15) * r
+            g.energy += (if (Decor.KASUR in g.placedDecor) SLEEP_ENERGY_BED else SLEEP_ENERGY) * r
             if (!night && g.energy >= 100) {
                 g.asleep = false
                 g.message = "${g.name} bangun. Selamat pagi!"
@@ -127,7 +160,8 @@ object Engine {
             val plant = if (Decor.TANAMAN in g.placedDecor) 0.8 else 1.0
             g.hunger -= 7 * t.hungerRate * r
             g.happy -= 5 * t.happyRate * r * (if (g.sick) 2 else 1) * weatherMood * toy
-            g.energy -= 4 * t.energyRate * r * (if (night) 2 else 1)
+            if (resting) g.energy += REST_ENERGY * r
+            else g.energy -= 4 * t.energyRate * r * (if (night) 2 else 1)
             g.clean -= (3 * t.cleanRate * plant + 4 * g.poops) * r
 
             g.poopTimer++
@@ -313,7 +347,7 @@ object Engine {
 
     private fun busy(g: Game): Boolean {
         if (g.exploring != null) {
-            g.message = "${g.name} sedang jalan-jalan ke ${g.exploring?.label}. Kembali ${g.exploreLeft} menit lagi."
+            g.message = "${g.name} sedang jalan-jalan ke ${g.exploring?.label}. Pulang dalam ${clock(tripSecondsLeft(g))}."
             return true
         }
         return g.stage == Stage.TELUR || g.runaway || g.retired
@@ -347,6 +381,7 @@ object Engine {
             Food.WORTEL -> "Kriuk! Wortel dari kebun sendiri."
             Food.JAGUNG -> "Jagung manis hasil panen. ${g.name} kenyang!"
             Food.STROBERI -> "Stroberi segar! ${g.name} senang sekali."
+            else -> "${food.label} buatanmu! ${g.name} makan dengan lahap."
         }
         return true
     }
@@ -480,6 +515,72 @@ object Engine {
         g.message = "${g.name} melompati $jumped batu! +$jumped koin"
     }
 
+    fun finishBlocks(g: Game, lines: Int) {
+        val coins = lines * 2
+        afterGame(g, 5.0 + lines * 3.0, coins)
+        if (lines > g.bestLines) g.bestLines = lines
+        g.message = "Susun Balok: $lines baris dihapus. +$coins koin"
+    }
+
+    fun finishCards(g: Game, pairs: Int, moves: Int, allFound: Boolean) {
+        val coins = if (allFound) (24 - moves).coerceIn(6, 16) else pairs
+        afterGame(g, pairs * 3.0, coins)
+        if (allFound && (g.bestCardMoves == 0 || moves < g.bestCardMoves)) g.bestCardMoves = moves
+        g.message = if (allFound) "Semua kartu kembar ketemu dalam $moves langkah! +$coins koin"
+        else "Kartu Kembar: $pairs pasang ketemu. +$coins koin"
+    }
+
+    fun finishCrab(g: Game, hits: Int) {
+        val coins = (hits + 1) / 2
+        afterGame(g, hits * 1.5, coins)
+        if (hits > g.bestCrab) g.bestCrab = hits
+        g.message = "${g.name} mengusir $hits kepiting! +$coins koin"
+    }
+
+    // ---------- name, cooking, selling ----------
+
+    fun rename(g: Game, newName: String): Boolean {
+        val n = newName.trim().split(' ').filter { it.isNotEmpty() }.joinToString(" ")
+        if (n.isEmpty()) { g.message = "Namanya tidak boleh kosong."; return false }
+        if (n.length > NAME_MAX) { g.message = "Nama maksimal $NAME_MAX huruf."; return false }
+        val old = g.name
+        g.name = n
+        g.message = if (old == n) "Namanya tetap $n." else "Mulai sekarang $old dipanggil $n!"
+        return true
+    }
+
+    fun canCook(g: Game, r: Recipe): Boolean =
+        g.coins >= r.coins && r.needs.all { (f, n) -> (g.pantry[f] ?: 0) >= n }
+
+    fun cook(g: Game, r: Recipe): Boolean {
+        if (!canCook(g, r)) {
+            g.message = "Bahannya belum cukup untuk ${r.dish.label}."
+            return false
+        }
+        for ((f, n) in r.needs) take(g, f, n)
+        g.coins -= r.coins
+        g.pantry[r.dish] = (g.pantry[r.dish] ?: 0) + 1
+        g.cooks++
+        g.message = "${r.dish.label} matang! Tersimpan di dapur, berikan lewat tombol Makan."
+        return true
+    }
+
+    fun sell(g: Game, f: Food, count: Int = 1): Boolean {
+        val have = g.pantry[f] ?: 0
+        val n = min(count, have)
+        if (f.sell <= 0 || n <= 0) return false
+        take(g, f, n)
+        g.coins += f.sell * n
+        g.sold += n
+        g.message = "Terjual $n ${f.label}. +${f.sell * n} koin"
+        return true
+    }
+
+    private fun take(g: Game, f: Food, n: Int) {
+        val left = (g.pantry[f] ?: 0) - n
+        if (left <= 0) g.pantry.remove(f) else g.pantry[f] = left
+    }
+
     // ---------- garden ----------
 
     fun plant(g: Game, index: Int, crop: Crop): Boolean {
@@ -531,8 +632,11 @@ object Engine {
         if (g.hunger < 30) { g.message = "${g.name} lapar. Beri makan dulu sebelum jalan-jalan."; return false }
         g.energy -= place.energy
         g.exploring = place
-        g.exploreLeft = place.minutes
-        g.message = "${g.name} berangkat ke ${place.label}! Kembali ${place.minutes} menit lagi."
+        val factor = if (g.fastMode) FAST_FACTOR else 1
+        g.tripLength = place.minutes * 60_000L / factor
+        g.tripEndsAt = System.currentTimeMillis() + g.tripLength
+        g.exploreLeft = 0
+        g.message = "${g.name} berangkat ke ${place.label}! Dadah!"
         return true
     }
 
@@ -540,6 +644,8 @@ object Engine {
         val place = g.exploring ?: return
         g.exploring = null
         g.exploreLeft = 0
+        g.tripEndsAt = 0
+        g.tripLength = 0
         g.trips++
         g.happy = (g.happy + 10).coerceAtMost(100.0)
         val found = mutableListOf<String>()
@@ -605,6 +711,11 @@ object Engine {
                 Achievement.KAMAR_IMPIAN -> g.ownedDecor.size == Decor.entries.size
                 Achievement.KOLEKTOR -> Species.entries.all { it.name in g.discovered }
                 Achievement.NAGA_EMAS -> Species.NAGA_EMAS.name in g.discovered
+                Achievement.KOKI -> g.cooks >= 10
+                Achievement.PEDAGANG -> g.sold >= 20
+                Achievement.SUSUN_10 -> g.bestLines >= 10
+                Achievement.KARTU -> g.bestCardMoves in 1..12
+                Achievement.KEPITING_25 -> g.bestCrab >= 25
             }
             if (done) {
                 g.unlocked.add(a)
