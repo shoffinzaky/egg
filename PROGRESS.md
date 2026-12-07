@@ -103,7 +103,14 @@
 | 37 | v6: Dapur (Masak, Racik, Buku Menu), Kota (Supermarket, Pasar, Jalan2), Kamar Mandi interaktif, Kebun 2 halaman | done (belum diuji) | `ui/Kitchen.kt`, `ui/Town.kt`, `ui/Bath.kt`, `ui/Garden.kt` |
 | 38 | v6: pet tidur di kasur, ketuk pup, dekorasi baru, coba dekorasi sebelum beli, animasi halus | done (belum diuji) | `ui/Scene.kt`, `ui/Shop.kt`. Jam layar 60 ms. |
 | 39 | v6: nama aplikasi "egg" (label + notifikasi) | done | Paket `com.telurku.app` dan prefs `telurku` sengaja tetap supaya update tidak menghapus data. |
-| 8 | Uji di HP (dilakukan pengguna) | todo | v6 perlu dicek: update menimpa v5 tanpa kehilangan data, Racik menemukan resep, Pasar laku saat aplikasi ditutup, mandi (sabun/bilas/handuk), siram kebun, tidur di kasur, coba dekorasi. |
+| 40 | v7 (masukan pengguna 2026-12-07): level pemain 1-20 (XP dari semua kegiatan, hadiah koin tiap naik level, membuka bahan/benih/petak/tema/game bertahap) | done (belum diuji) | `game/Meta.kt` (`xpFor`, `unlocksAt`, `maxPlots`). Simpanan lama: XP ditaksir dari statistik, hadiah level lama tidak dibayar ulang. |
+| 41 | v7: 5 tema Toko (Klasik, Tropis, Kerajaan, Masa Depan, Angkasa), tiap tema 4 dekorasi + topi + baju, dibeli satuan, lengkap = +100 koin | done (belum diuji) | `Theme`, `Decor.theme`, `Accessory.outfit` (slot baju terpisah dari topi, `drawOutfit`). |
+| 42 | v7: hadiah beruntun harian (hari ke-7 = barang tema acak), pedagang keliling (3 jam/hari, diskon 25%), kotak misterius, ulang tahun pet (pesta di kamar), album foto | done (belum diuji) | `Meta.applyStreak`, `merchantHere`, `stepGift/openGift`, `stepBirthday`, `snap`. Tab Pedagang di Kota. |
+| 43 | v7: game Mancing (Level 2) dan Masak Kilat (Level 3) | done (belum diuji) | `ui/Games4.kt`, `Engine.finishFish/finishRush`. |
+| 44 | v7: tampilan: header tetap (EGG, nama pet, hari/hitung mundur jalan-jalan satu-satunya, koin, level), tombol ruangan + menu di bawah, Kembali di bawah, Koleksi lebih besar + Album, teks ? dipersingkat, kolom nama dengan petunjuk di dalam | done (belum diuji) | `ui/MainActivity.kt`, `BackBar` di `ui/Shop.kt`. |
+| 45 | v7: pemandangan jalan-jalan pakai piksel setengah ukuran; gunung biru bersalju + kabut + pinus, pantai dan hutan lebih detail | done (belum diuji) | `Scene.drawTrip` (`s = px / 2`). |
+| 46 | v7: notifikasi kabar baik (pet pulang, barang laku, panen siap, kotak misterius, pedagang datang), tiap kabar sekali | done (belum diuji) | `CareWorker.sendEvents`, kunci tersimpan di `events_seen`. |
+| 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build
 

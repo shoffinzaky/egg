@@ -85,6 +85,20 @@ sesuai cara kamu merawatnya.
 - Update ini menimpa versi lama tanpa menghapus simpanan (paket dan kunci tanda tangan sama,
   simpanan cadangan otomatis).
 
+## Tambahan versi 0.7 (masukan pengguna)
+
+- **Level pemain**: semua kegiatan memberi XP. Tiap naik level dapat koin dan membuka hal baru
+  (bahan, benih, petak kebun, tema, game).
+- **Tema di Toko**: Klasik, Tropis, Kerajaan, Masa Depan, Angkasa. Tiap tema punya dekorasi, topi,
+  dan **baju** (dibeli satuan). Lengkapi satu tema = bonus koin. Topi dan baju bisa dipakai bersamaan.
+- **Hadiah beruntun**: masuk tiap hari, hari ke-7 dapat barang tema.
+- **Kejutan**: pedagang keliling di Kota (beberapa jam sehari, lebih murah), kotak misterius di depan pintu
+  (kadang surat dari pet lama), pesta ulang tahun pet, **Album** foto di Koleksi.
+- **Game baru**: Mancing dan Masak Kilat (total 8 game).
+- **Notifikasi** kabar baik: pet pulang, barang laku, panen siap, kotak misterius, pedagang datang.
+- Tampilan: header hanya nama + info (hitung mundur jalan-jalan cukup di sini), tombol di bawah,
+  Koleksi lebih besar, penjelasan lebih singkat, pemandangan gunung biru lebih halus.
+
 ## Catatan teknis
 
 - Kotlin + Jetpack Compose. Semua gambar pixel ditulis di kode (`game/SpriteData.kt`).

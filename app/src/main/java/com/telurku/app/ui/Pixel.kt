@@ -252,7 +252,7 @@ fun DrawScope.drawPet(
     eyesClosed: Boolean,
     flip: Boolean = false,
 ) {
-    drawPetOf(g.species, g.stage, g.form, g.eggRarity, left, top, px, eyesClosed, flip, g.equipped)
+    drawPetOf(g.species, g.stage, g.form, g.eggRarity, left, top, px, eyesClosed, flip, g.equipped, g.outfit)
 }
 
 fun DrawScope.drawPetOf(
@@ -266,6 +266,7 @@ fun DrawScope.drawPetOf(
     eyesClosed: Boolean = false,
     flip: Boolean = false,
     accessory: Accessory? = null,
+    outfit: Accessory? = null,
 ) {
     if (stage == Stage.TELUR) {
         drawSprite(SpriteData.EGG, Pal.egg(eggRarity), left, top, px)
@@ -293,7 +294,59 @@ fun DrawScope.drawPetOf(
     if (stage == Stage.DEWASA && form == Form.BINTANG && !hatOn) {
         drawSprite(SpriteData.CROWN, mapOf('c' to Pal.crown), left, top - px, px)
     }
+    if (outfit != null) drawOutfit(rows, outfit, left, top, px, flip)
     if (accessory != null) drawAccessory(rows, accessory, left, top, px)
+}
+
+/** Clothes: the body below the face is recoloured with the outfit's pattern. */
+fun DrawScope.drawOutfit(rows: List<String>, a: Accessory, left: Float, top: Float, px: Float, flip: Boolean = false) {
+    val eyeRow = rows.indexOfFirst { 'e' in it }.coerceAtLeast(0)
+    val last = rows.indexOfLast { r -> r.any { it != '.' } }
+    val start = eyeRow + 4
+    val w = rows.maxOf { it.length }
+    for (y in start until last) {
+        val row = rows[y]
+        for (x in row.indices) {
+            val c = row[x]
+            if (c == '.' || c == 'o' || c == 'e') continue
+            val color = outfitColor(a, x, y - start) ?: continue
+            val dx = if (flip) w - 1 - x else x
+            drawRect(color, Offset(left + dx * px, top + y * px), Size(px + 0.5f, px + 0.5f))
+        }
+    }
+}
+
+private fun outfitColor(a: Accessory, x: Int, ry: Int): Color? {
+    val mid = x == 7 || x == 8
+    return when (a) {
+        Accessory.JAS_KLASIK -> when {
+            mid -> if (ry % 2 == 1) Color(0xFFFFD23F) else Color(0xFFFFF6E0)
+            x == 6 || x == 9 -> Color(0xFF4E2F1A)
+            else -> Color(0xFF7A4E2D)
+        }
+        Accessory.BAJU_PANTAI -> when {
+            (x * 7 + ry * 3) % 5 == 0 -> Color(0xFFFF8FA3)
+            (x + ry * 2) % 7 == 0 -> Color(0xFFFFF6E0)
+            else -> Color(0xFF3FBFB0)
+        }
+        Accessory.ZIRAH -> when {
+            mid -> Color(0xFFE84A5F)
+            ry % 2 == 1 -> Color(0xFF8E98A8)
+            else -> Color(0xFFC9D1DC)
+        }
+        Accessory.BAJU_ROBOT -> when {
+            mid && ry == 1 -> Color(0xFF4FE3F0)
+            ry % 3 == 2 -> Color(0xFF9AA6B8)
+            else -> Color(0xFFE8EEF5)
+        }
+        Accessory.BAJU_ASTRONOT -> when {
+            ry == 1 && x == 7 -> Color(0xFFE84A5F)
+            ry == 1 && x in 6..9 -> Color(0xFF7FC8F8)
+            ry % 3 == 0 && !mid -> Color(0xFFD6DAE0)
+            else -> Color(0xFFF7F7F7)
+        }
+        else -> null
+    }
 }
 
 /** Places an accessory using landmarks found in the sprite (top of head, eyes). */
@@ -317,6 +370,35 @@ fun DrawScope.drawAccessory(rows: List<String>, a: Accessory, left: Float, top: 
         Accessory.TOPI_KOBOI -> put(Acc.COWBOY, Acc.COWBOY_PAL, 3, headTop - Acc.COWBOY.size + 1)
         Accessory.MAHKOTA_EMAS -> put(Acc.GOLD_CROWN, Acc.GOLD_CROWN_PAL, 4, headTop - Acc.GOLD_CROWN.size + 1)
         Accessory.HEADPHONE -> put(Acc.HEADPHONE, Acc.HEADPHONE_PAL, 2, headTop - 1)
+        Accessory.TOPI_BOWLER -> put(Acc.BOWLER, Acc.BOWLER_PAL, 4, headTop - Acc.BOWLER.size + 1)
+        Accessory.TOPI_JERAMI -> put(Acc.STRAW, Acc.STRAW_PAL, 3, headTop - Acc.STRAW.size + 1)
+        Accessory.HELM_KSATRIA -> put(Acc.KNIGHT, Acc.KNIGHT_PAL, 4, headTop - Acc.KNIGHT.size + 2)
+        Accessory.HELM_ASTRONOT -> {
+            // a glass bubble around the whole head
+            val y0 = headTop - 2
+            val y1 = eyeRow + 4
+            val rowsIn = (y0..y1)
+            val x0 = 1f
+            val x1 = 15f
+            drawRect(Color(0x33BFE6FF), Offset(left + x0 * px, top + y0 * px), Size((x1 - x0) * px, rowsIn.count() * px))
+            drawRect(Color(0xFFDDE3EA), Offset(left + x0 * px, top + (y0 - 0.6f) * px), Size((x1 - x0) * px, px * 0.6f))
+            drawRect(Color(0xFFDDE3EA), Offset(left + (x0 - 0.6f) * px, top + y0 * px), Size(px * 0.6f, rowsIn.count() * px))
+            drawRect(Color(0xFFDDE3EA), Offset(left + x1 * px, top + y0 * px), Size(px * 0.6f, rowsIn.count() * px))
+            drawRect(Color(0xFF9AA6B8), Offset(left + x0 * px, top + (y1 + 1) * px), Size((x1 - x0) * px, px))
+            drawRect(Color(0xCCFFFFFF), Offset(left + (x0 + 1) * px, top + y0 * px), Size(px, 2 * px))
+            drawRect(Color(0xFFE84A5F), Offset(left + 7.5f * px, top + (y0 - 2) * px), Size(px, 1.5f * px))
+        }
+        Accessory.VISOR -> {
+            if (eyeCols.size >= 2) {
+                val l = eyeCols.first() - 2
+                val r = eyeCols.last() + 2
+                drawRect(Color(0xFF2A1E33), Offset(left + l * px, top + (eyeRow - 1) * px), Size((r - l + 1) * px, 4 * px))
+                drawRect(Color(0xFF4FE3F0), Offset(left + (l + 0.5f) * px, top + (eyeRow - 0.4f) * px), Size((r - l) * px, 2.6f * px))
+                drawRect(Color(0xCCFFFFFF), Offset(left + (l + 1) * px, top + (eyeRow - 0.2f) * px), Size(2 * px, px * 0.6f))
+            }
+        }
+        Accessory.JAS_KLASIK, Accessory.BAJU_PANTAI, Accessory.ZIRAH,
+        Accessory.BAJU_ROBOT, Accessory.BAJU_ASTRONOT -> Unit
         Accessory.DASI_KUPU -> putAt(Acc.BOW, Acc.TIE_PAL, 5.5f, neck)
         Accessory.LONCENG -> {
             val row = rows.getOrNull(neck) ?: return
@@ -466,6 +548,35 @@ object Acc {
         "yoy",
     )
     val BELL_PAL = mapOf('y' to Color(0xFFFFD23F), 'o' to Pal.outline)
+
+    val BOWLER = listOf(
+        "..oooo..",
+        ".obbbbo.",
+        ".obwbbo.",
+        ".orrrro.",
+        "oooooooo",
+    )
+    val BOWLER_PAL = mapOf('b' to Color(0xFF3A2E2A), 'w' to Color(0xFF6A5C58), 'r' to Color(0xFFC0392B), 'o' to Pal.outline)
+
+    val STRAW = listOf(
+        "...oooo...",
+        "..oyyyyo..",
+        "..orrrro..",
+        "oyyyyyyyyo",
+        ".oooooooo.",
+    )
+    val STRAW_PAL = mapOf('y' to Color(0xFFF2D27A), 'r' to Color(0xFFE84A5F), 'o' to Pal.outline)
+
+    val KNIGHT = listOf(
+        "....rr..",
+        "...rr...",
+        ".oooooo.",
+        "osssswso",
+        "osssssso",
+        "okkkkkko",
+        "oooooooo",
+    )
+    val KNIGHT_PAL = mapOf('s' to Color(0xFFC9D1DC), 'w' to Color.White, 'k' to Color(0xFF8E98A8), 'r' to Color(0xFFE84A5F), 'o' to Pal.outline)
 }
 
 /** Cooked dishes (v5). */

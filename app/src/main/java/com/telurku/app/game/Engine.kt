@@ -194,6 +194,8 @@ object Engine {
             }
 
             stepWish(g)
+            Meta.stepGift(g)
+            Meta.stepBirthday(g)
 
             if (g.hunger <= 0 || g.happy <= 0) {
                 g.neglectMinutes++
@@ -250,6 +252,7 @@ object Engine {
         g.hunger = 70.0; g.happy = 80.0; g.energy = 90.0; g.clean = 100.0; g.health = 100.0
         g.message = "Telurnya menetas! Ternyata seekor ${g.species.label}: ${g.name}!"
         g.discovered.add(g.species.name)
+        Meta.snap(g, "Menetas!")
     }
 
     private fun grow(g: Game) {
@@ -258,15 +261,18 @@ object Engine {
             Stage.BAYI -> {
                 g.stage = Stage.ANAK
                 g.message = "${g.name} tumbuh jadi anak-anak!"
+                Meta.snap(g, "Jadi anak-anak")
             }
             Stage.ANAK -> {
                 g.stage = Stage.REMAJA
                 g.message = "${g.name} sekarang remaja!"
+                Meta.snap(g, "Jadi remaja")
             }
             Stage.REMAJA -> {
                 g.stage = Stage.DEWASA
                 g.form = decideForm(g)
                 g.discovered.add("${g.species.name}:${g.form.name}")
+                Meta.snap(g, "Dewasa: ${g.form.label}")
                 g.message = when (g.form) {
                     Form.BINTANG -> "Luar biasa! ${g.name} dewasa jadi ${g.species.label} Bintang!"
                     Form.GEMBUL -> "${g.name} dewasa jadi ${g.species.label} Gembul. Kebanyakan kue, nih!"
@@ -308,6 +314,7 @@ object Engine {
         g.asleep = false
         val days = (g.ageMinutes / (24 * 60)).toInt()
         g.memories.add(0, Memory(g.name, g.species, g.form, g.trait, days, g.trait.destination))
+        Meta.snap(g, "Berangkat bertualang")
         g.coins += RETIRE_COINS
         g.message = "${g.name} sudah besar dan berangkat bertualang ke ${g.trait.destination}! " +
             "Dia meninggalkan hadiah $RETIRE_COINS koin."
@@ -363,6 +370,7 @@ object Engine {
         g.poops = 0; g.poopTimer = 0
         g.sick = false; g.asleep = false
         g.careMistakes = 0; g.meals = 0; g.snacks = 0; g.runawayCount = 0; g.neglectMinutes = 0
+        g.birthdayDone = false
         g.runaway = false; g.retired = false
         g.lastUpdate = System.currentTimeMillis()
         g.message = when (g.eggRarity) {
@@ -377,7 +385,7 @@ object Engine {
 
     private fun busy(g: Game): Boolean {
         if (g.exploring != null) {
-            g.message = "${g.name} sedang jalan-jalan ke ${g.exploring?.label}. Pulang dalam ${clock(tripSecondsLeft(g))}."
+            g.message = "${g.name} sedang jalan-jalan ke ${g.exploring?.label}."
             return true
         }
         return g.stage == Stage.TELUR || g.runaway || g.retired
@@ -402,6 +410,7 @@ object Engine {
             return false
         }
         g.totalMeals++
+        Meta.addXp(g, 2)
         g.hunger += food.hunger
         g.happy += food.happy + if (g.trait == Trait.RAKUS) 6 else 0
         g.health += food.health
@@ -432,6 +441,9 @@ object Engine {
         val c = Calendar.getInstance().apply { timeInMillis = now }
         val day = c.get(Calendar.YEAR) * 10000 + (c.get(Calendar.MONTH) + 1) * 100 + c.get(Calendar.DAY_OF_MONTH)
         if (day == g.lastGiftDay) return false
+        val y = Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_MONTH, -1) }
+        val yesterday = y.get(Calendar.YEAR) * 10000 + (y.get(Calendar.MONTH) + 1) * 100 + y.get(Calendar.DAY_OF_MONTH)
+        val streakText = Meta.applyStreak(g, day, yesterday)
         g.lastGiftDay = day
         val event = eventAt(now)
         val amount = when (event) {
@@ -446,28 +458,34 @@ object Engine {
             GameEvent.KEMERDEKAAN -> "Merdeka! Hadiah Hari Kemerdekaan $amount koin!"
             GameEvent.AKHIR_PEKAN -> "Akhir pekan! Hadiah harian dobel: $amount koin."
             GameEvent.LIBURAN -> "Bulan liburan! Hadiah harian $amount koin."
-            null -> "Hadiah harian: $amount koin! Sampai jumpa besok."
-        }
+            null -> "Hadiah harian: $amount koin!"
+        } + " " + streakText
         return true
     }
 
     fun buy(g: Game, a: Accessory): Boolean {
         if (a in g.owned) return false
+        if (!Meta.themeOpen(g, a.theme)) { g.message = "Tema ${a.theme?.label} terbuka di Level ${a.theme?.level}."; return false }
         if (g.coins < a.price) { g.message = "Koinnya kurang. ${a.label} harganya ${a.price} koin."; return false }
         g.coins -= a.price
         g.owned.add(a)
-        g.equipped = a
+        if (a.outfit) g.outfit = a else g.equipped = a
+        Meta.addXp(g, 2)
         g.message = "${a.label} dibeli dan langsung dipakai!"
+        Meta.checkThemeSets(g)
         return true
     }
 
     fun buyDecor(g: Game, d: Decor): Boolean {
         if (d in g.ownedDecor) return false
+        if (!Meta.themeOpen(g, d.theme)) { g.message = "Tema ${d.theme?.label} terbuka di Level ${d.theme?.level}."; return false }
         if (g.coins < d.price) { g.message = "Koinnya kurang. ${d.label} harganya ${d.price} koin."; return false }
         g.coins -= d.price
         g.ownedDecor.add(d)
         place(g, d)
+        Meta.addXp(g, 2)
         g.message = "${d.label} dibeli dan langsung dipasang!"
+        Meta.checkThemeSets(g)
         return true
     }
 
@@ -486,8 +504,14 @@ object Engine {
 
     fun wear(g: Game, a: Accessory?) {
         if (a != null && a !in g.owned) return
-        g.equipped = a
+        if (a?.outfit == true) g.outfit = a else g.equipped = a
         g.message = if (a == null) "Aksesori dilepas." else "${g.name} memakai ${a.label}."
+    }
+
+    fun takeOff(g: Game, a: Accessory) {
+        if (g.outfit == a) g.outfit = null
+        if (g.equipped == a) g.equipped = null
+        g.message = "${a.label} dilepas."
     }
 
     fun bathe(g: Game): Boolean {
@@ -495,6 +519,7 @@ object Engine {
         if (g.asleep) { g.message = "Ssst... ${g.name} sedang tidur."; return false }
         g.clean = 100.0
         g.totalBaths++
+        Meta.addXp(g, 3)
         g.happy += if (g.trait == Trait.JOROK) -3 else 6
         clamp(g)
         g.message = "${g.name} sudah bersih, kering, dan wangi!"
@@ -512,6 +537,7 @@ object Engine {
     fun cleanPoop(g: Game): Boolean {
         if (g.poops <= 0) return false
         g.poops--
+        Meta.addXp(g, 1)
         g.clean += 8
         clamp(g)
         g.message = if (g.poops == 0) "Lantai kamar bersih lagi!" else "Satu dibersihkan. Masih ada ${g.poops}."
@@ -549,6 +575,7 @@ object Engine {
         g.hunger -= 5
         g.coins += coins
         g.gamesPlayed++
+        Meta.addXp(g, 4)
         clamp(g)
     }
 
@@ -594,6 +621,22 @@ object Engine {
         g.message = "${g.name} mengusir $hits kepiting! +$coins koin"
     }
 
+    fun finishFish(g: Game, fish: Int, rare: Int) {
+        val coins = fish + rare * 4
+        afterGame(g, fish * 2.0 + rare * 4, coins)
+        if (fish > g.bestFish) g.bestFish = fish
+        if (fish > 0) give(g, Food.IKAN, minOf(3, (fish + 2) / 3))
+        g.message = "Mancing: $fish ikan" + (if (rare > 0) ", $rare ikan langka" else "") + ". +$coins koin" +
+            if (fish > 0) ", ikan masuk dapur." else "."
+    }
+
+    fun finishRush(g: Game, served: Int, tips: Int) {
+        val coins = served * 3 + tips
+        afterGame(g, served * 3.0, coins)
+        if (served > g.bestRush) g.bestRush = served
+        g.message = "Masak Kilat: $served pelanggan puas. +$coins koin"
+    }
+
     // ---------- name, cooking, selling ----------
 
     fun rename(g: Game, newName: String): Boolean {
@@ -620,6 +663,7 @@ object Engine {
         for ((f, n) in r.needs) take(g, f, n)
         give(g, r.dish, 1)
         g.cooks++
+        Meta.addXp(g, 4)
         g.message = "${r.dish.label} matang! Tersimpan di dapur."
         return true
     }
@@ -648,6 +692,7 @@ object Engine {
         }
         give(g, r.dish, 1)
         val isNew = g.recipes.add(r)
+        Meta.addXp(g, if (isNew) 15 else 4)
         g.message = if (isNew) "Resep baru ditemukan: ${r.dish.label}! Tercatat di Buku Menu."
         else "${r.dish.label} matang!"
         return r.dish to isNew
@@ -656,10 +701,12 @@ object Engine {
     fun buyGrocery(g: Game, f: Food, n: Int): Boolean {
         val cost = f.price * n
         if (n <= 0 || f.price <= 0) return false
+        if (Meta.level(g) < f.level) { g.message = "${f.label} terbuka di Level ${f.level}."; return false }
         if (g.coins < cost) { g.message = "Koinnya kurang. $n ${f.label} harganya $cost koin."; return false }
         g.coins -= cost
         give(g, f, n)
         g.groceries += n
+        Meta.addXp(g, 1)
         g.message = "Beli $n ${f.label}. Tersimpan di dapur."
         return true
     }
@@ -691,6 +738,7 @@ object Engine {
             g.coins += s.coins
             g.sold += s.count
             g.stallSales++
+            Meta.addXp(g, 4)
             g.message = "Laku! ${s.count} ${f.label} terjual. +${s.coins} koin"
         } else {
             give(g, f, s.count)
@@ -718,8 +766,10 @@ object Engine {
         if (p.crop != null) return false
         if (g.coins < crop.seedPrice) { g.message = "Koinnya kurang. Benih ${crop.label} harganya ${crop.seedPrice} koin."; return false }
         if (index >= g.plotsOwned) return false
+        if (Meta.level(g) < crop.level) { g.message = "Benih ${crop.label} terbuka di Level ${crop.level}."; return false }
         g.coins -= crop.seedPrice
         g.planted++
+        Meta.addXp(g, 1)
         p.crop = crop
         p.grown = 0.0
         p.watered = false
@@ -741,6 +791,7 @@ object Engine {
         if (!p.ready) return false
         g.pantry[crop.food] = (g.pantry[crop.food] ?: 0) + crop.harvest
         g.harvests++
+        Meta.addXp(g, 3)
         p.crop = null
         p.grown = 0.0
         p.watered = false
@@ -768,6 +819,7 @@ object Engine {
 
     fun buyPlot(g: Game): Boolean {
         if (g.plotsOwned >= MAX_PLOTS) return false
+        if (g.plotsOwned >= Meta.maxPlots(g)) { g.message = "Petak berikutnya terbuka di Level ${g.plotsOwned - 2}."; return false }
         val price = PLOT_PRICES[g.plotsOwned]
         if (g.coins < price) { g.message = "Koinnya kurang. Petak baru harganya $price koin."; return false }
         g.coins -= price
@@ -801,6 +853,7 @@ object Engine {
         g.tripEndsAt = 0
         g.tripLength = 0
         g.trips++
+        Meta.addXp(g, 6)
         g.happy = (g.happy + 10).coerceAtMost(100.0)
         val found = mutableListOf<String>()
         fun bring(f: Food, n: Int) {
@@ -882,6 +935,11 @@ object Engine {
                 Achievement.MISI_10 -> g.missionsDone >= 10
                 Achievement.BELANJA_20 -> g.groceries >= 20
                 Achievement.KEINGINAN_5 -> g.wishesDone >= 5
+                Achievement.LEVEL_5 -> Meta.level(g) >= 5
+                Achievement.TEMA_LENGKAP -> g.themeSets.isNotEmpty()
+                Achievement.BERUNTUN_7 -> g.streak >= 7
+                Achievement.NELAYAN -> g.bestFish >= 10
+                Achievement.KOKI_KILAT -> g.bestRush >= 8
             }
             if (done) {
                 g.unlocked.add(a)
@@ -900,6 +958,7 @@ object Engine {
         if (a !in g.unlocked || a in g.claimed) return false
         g.claimed.add(a)
         g.coins += a.reward
+        Meta.addXp(g, 10)
         g.message = "Hadiah ${a.label}: +${a.reward} koin!"
         return true
     }
@@ -952,6 +1011,7 @@ object Engine {
         val m = g.missions[i]
         g.missionClaimed[i] = true
         g.missionsDone++
+        Meta.addXp(g, 8)
         g.coins += m.reward
         g.message = "Misi selesai: ${m.desc}. +${m.reward} koin"
         return true

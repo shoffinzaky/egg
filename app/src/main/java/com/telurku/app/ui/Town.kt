@@ -31,6 +31,7 @@ import com.telurku.app.game.Engine
 import com.telurku.app.game.Food
 import com.telurku.app.game.FoodKind
 import com.telurku.app.game.Game
+import com.telurku.app.game.Meta
 import com.telurku.app.game.Place
 import com.telurku.app.game.PriceLevel
 import com.telurku.app.game.Recipe
@@ -38,12 +39,10 @@ import com.telurku.app.game.Stage
 import kotlin.math.sin
 
 val TOWN_INFO = listOf(
-    "Supermarket: beli bahan masakan seperti telur, susu, tepung, keju, dan cokelat.",
-    "Pasar: pajang hasil kebun atau masakan di lapakmu, lalu tunggu pembeli datang.",
-    "Harga Murah cepat laku. Harga Mahal dapat koin dua kali lipat, tapi pembelinya lebih lama datang.",
-    "Barang yang sudah laku: ketuk Ambil untuk mengambil koinnya. Belum laku? Bisa ditarik kembali ke dapur.",
-    "Pembeli tetap datang walau aplikasi ditutup.",
-    "Jalan-jalan: pet pergi ke Pantai, Hutan, atau Gunung dan pulang membawa koin, bahan, dan kadang harta langka.",
+    "Supermarket: beli bahan masak.",
+    "Pasar: pajang barang, tunggu pembeli. Mahal = 2x koin tapi lama.",
+    "Pedagang: datang sebentar tiap hari, jual barang tema lebih murah.",
+    "Jalan2: pet pergi, pulang bawa hadiah.",
 )
 
 /** The town: supermarket, market stall, and trips. */
@@ -51,9 +50,10 @@ val TOWN_INFO = listOf(
 fun TownPanel(g: Game, now: Long, onChange: () -> Unit) {
     var tab by remember { mutableIntStateOf(1) }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf("Pasar", "Super\nmarket", "Jalan2").forEachIndexed { k, label ->
-            val i = listOf(1, 0, 2)[k]
-            PixelButton(label, if (tab == i) Pal.yellow else Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); tab = i }
+        listOf("Pasar", "Super\nmarket", "Pedagang", "Jalan2").forEachIndexed { k, label ->
+            val i = listOf(1, 0, 3, 2)[k]
+            val badge = i == 3 && tab != 3 && Meta.merchantHere(now)
+            PixelButton(label, if (tab == i) Pal.yellow else Pal.grey, Modifier.weight(1f), textSize = 12, badge = badge) { Sound.play(Sfx.TAP); tab = i }
         }
         InfoButton("Tentang Kota", TOWN_INFO)
     }
@@ -61,6 +61,7 @@ fun TownPanel(g: Game, now: Long, onChange: () -> Unit) {
     when (tab) {
         0 -> Supermarket(g, onChange)
         1 -> Market(g, now, onChange)
+        3 -> Merchant(g, now, onChange)
         else -> Trips(g, now, onChange)
     }
 }
@@ -90,6 +91,7 @@ private fun Supermarket(g: Game, onChange: () -> Unit) {
     PixelText(g.message, size = 13, color = Pal.grey)
     Spacer(Modifier.height(6.dp))
     for (f in Food.entries.filter { it.kind == FoodKind.GROCERY }) {
+        val open = Meta.level(g) >= f.level
         val uses = Recipe.entries.filter { f in it.needs }
         val usesText = uses.joinToString(", ") { if (it in g.recipes) it.dish.label else "???" }
         Row(
@@ -99,10 +101,14 @@ private fun Supermarket(g: Game, onChange: () -> Unit) {
             FoodIcon(f, 30.dp, Modifier.padding(end = 6.dp))
             Column(Modifier.weight(1f)) {
                 PixelText("${f.label} - ${f.price} koin", size = 15)
-                PixelText("Punya: ${g.pantry[f] ?: 0}" + if (f.edible) "  (bisa langsung dimakan)" else "", size = 11, color = Color(0xFF7A6A8A))
-                PixelText("Untuk: $usesText", size = 11, color = Color(0xFF5A6A4A))
+                if (!open) {
+                    PixelText("Buka di Level ${f.level}", size = 11, color = Color(0xFF7A6A8A))
+                } else {
+                    PixelText("Punya: ${g.pantry[f] ?: 0}" + if (f.edible) " · bisa dimakan" else "", size = 11, color = Color(0xFF7A6A8A))
+                    PixelText("Untuk: $usesText", size = 11, color = Color(0xFF5A6A4A))
+                }
             }
-            Column(horizontalAlignment = Alignment.End) {
+            if (open) Column(horizontalAlignment = Alignment.End) {
                 PixelButton("Beli 1", Pal.mint, enabled = g.coins >= f.price) {
                     Sound.play(if (Engine.buyGrocery(g, f, 1)) Sfx.BUY else Sfx.WRONG)
                     onChange()
@@ -353,14 +359,13 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
         Box(Modifier.fillMaxWidth().pixelPanel().padding(8.dp)) {
             Column {
                 PixelText("${g.name} sedang di ${out.label}", size = 15)
-                PixelText("Pulang dalam ${Engine.clock(Engine.tripSecondsLeft(g, now))}", size = 13, color = Color(0xFF7A6A8A))
                 ProgressBar(Engine.tripProgress(g, now), Pal.yellow)
             }
         }
         Spacer(Modifier.height(16.dp))
         return
     }
-    PixelText("Ajak ${g.name} jalan-jalan. Waktu berjalan sungguhan, jadi tinggal tunggu dia pulang.", size = 13, color = Color.White)
+    PixelText("Pilih tujuan. Pet pulang bawa hadiah.", size = 13, color = Color.White)
     Spacer(Modifier.height(6.dp))
     for (place in Place.entries) {
         Row(
@@ -382,5 +387,64 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
     }
     Spacer(Modifier.height(4.dp))
     PixelText(g.message, size = 13, color = Pal.grey)
+    Spacer(Modifier.height(16.dp))
+}
+
+/** The travelling merchant: here a few hours a day, sells theme items cheaper, even ones not unlocked yet. */
+@Composable
+private fun Merchant(g: Game, now: Long, onChange: () -> Unit) {
+    val here = Meta.merchantHere(now)
+    Box(Modifier.fillMaxWidth().pixelBorder()) {
+        Canvas(Modifier.fillMaxWidth().aspectRatio(64f / 18f)) {
+            val px = size.width / 64f
+            drawRect(Color(0xFFBFE6FF), Offset.Zero, size)
+            drawRect(Color(0xFFC9A86A), Offset(0f, 15 * px), Size(size.width, 3 * px))
+            if (here) {
+                // a cart with a striped roof
+                for (x in 0 until 22 step 4) {
+                    drawRect(if (x % 8 == 0) Color(0xFF9B7BFF) else Color.White, Offset((22 + x) * px, 3 * px), Size(4 * px, 2 * px))
+                }
+                drawRect(Pal.outline, Offset(23 * px, 5 * px), Size(px, 8 * px))
+                drawRect(Pal.outline, Offset(42 * px, 5 * px), Size(px, 8 * px))
+                drawRect(Pal.outline, Offset(21.5f * px, 9.5f * px), Size(23 * px, 4 * px))
+                drawRect(Color(0xFFB97A4B), Offset(22 * px, 10 * px), Size(22 * px, 3 * px))
+                for (k in 0 until 4) {
+                    val bob = if (((now / 300 + k) % 2).toInt() == 0) 0f else 0.4f
+                    drawRect(listOf(Pal.yellow, Pal.pink, Pal.mint, Pal.blue)[k], Offset((26 + k * 4) * px, (7.5f + bob) * px), Size(2 * px, 2 * px))
+                }
+                drawRect(Pal.outline, Offset(25 * px, 13 * px), Size(3 * px, 3 * px))
+                drawRect(Pal.outline, Offset(38 * px, 13 * px), Size(3 * px, 3 * px))
+                drawBuyer(48f, 15f, px, 4, now, true)
+            } else {
+                drawPixelText("TUTUP", 22 * px, 7 * px, px * 0.9f, Pal.ink)
+            }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    if (!here) {
+        PixelText("Pedagang datang lagi dalam ${Engine.clock(Meta.merchantSeconds(now))}.", size = 13, color = Color.White)
+        Spacer(Modifier.height(16.dp))
+        return
+    }
+    PixelText("Pergi dalam ${Engine.clock(Meta.merchantSeconds(now))} · diskon 25%", size = 13, color = Pal.yellow)
+    PixelText(g.message, size = 13, color = Pal.grey)
+    Spacer(Modifier.height(6.dp))
+    val offers = Meta.offers(g, now)
+    if (offers.isEmpty()) PixelText("Semua barang sudah kamu punya!", size = 13, color = Color.White)
+    for (o in offers) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                PixelText(o.label + if (o.acc?.outfit == true) " (baju)" else "", size = 15)
+                PixelText("Tema ${o.theme?.label ?: "-"} · ${o.basePrice} > ${o.price} koin", size = 11, color = Color(0xFF7A6A8A))
+            }
+            PixelButton("Beli", Pal.yellow, enabled = g.coins >= o.price) {
+                Sound.play(if (Meta.buyOffer(g, o)) Sfx.BUY else Sfx.WRONG)
+                onChange()
+            }
+        }
+    }
     Spacer(Modifier.height(16.dp))
 }

@@ -45,89 +45,149 @@ import com.telurku.app.game.Game
 import com.telurku.app.game.Rarity
 import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
+import com.telurku.app.game.Meta
+import com.telurku.app.game.Theme
 
-/** Accessory shop: preview each item on the current pet, buy, wear or take off. */
+/** Shop: accessories and outfits on the pet, decorations in the room. Grouped by theme. */
 @Composable
 fun ShopScreen(g: Game, onChange: () -> Unit, initialTab: Int = 0, onBack: () -> Unit) {
     BackHandler { onBack() }
-    var preview by remember { mutableStateOf(g.equipped) }
     var tab by remember { mutableStateOf(initialTab) }   // 0 accessories, 1 decor
-
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(12.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PixelText("TOKO", size = 22, color = Pal.yellow, modifier = Modifier.weight(1f))
-            PixelButton("Kembali", Pal.mint) { onBack() }
-        }
-        Spacer(Modifier.height(4.dp))
-        PixelText("Koin: ${g.coins}", size = 16, color = Pal.yellow)
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PixelButton("Aksesori", if (tab == 0) Pal.yellow else Pal.grey, Modifier.weight(1f)) { tab = 0 }
-            PixelButton("Dekorasi", if (tab == 1) Pal.yellow else Pal.grey, Modifier.weight(1f)) { tab = 1 }
-        }
-        Spacer(Modifier.height(8.dp))
-
-        if (tab == 1) {
-            DecorShop(g, onChange)
-        } else {
-
-        // preview of the pet wearing the selected item
-        Box(
-            Modifier.fillMaxWidth().pixelPanel(Color(0xFFFFE9C7)).padding(8.dp),
-            contentAlignment = Alignment.Center,
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp)
         ) {
-            Canvas(Modifier.size(140.dp)) {
-                val px = size.width / 20f
-                val stage = if (g.stage == Stage.TELUR) Stage.BAYI else g.stage
-                drawPetOf(g.species, stage, g.form, Rarity.BIASA, 2 * px, 3 * px, px, accessory = preview)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PixelText("TOKO", size = 22, color = Pal.yellow, modifier = Modifier.weight(1f))
+                PixelText("${g.coins} koin", size = 16, color = Pal.yellow)
             }
+            PixelText("Level ${Meta.level(g)}", size = 13, color = Pal.mint)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PixelButton("Aksesori", if (tab == 0) Pal.yellow else Pal.grey, Modifier.weight(1f)) { tab = 0 }
+                PixelButton("Dekorasi", if (tab == 1) Pal.yellow else Pal.grey, Modifier.weight(1f)) { tab = 1 }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (tab == 1) DecorShop(g, onChange) else AccessoryShop(g, onChange)
         }
-        Spacer(Modifier.height(4.dp))
-        PixelText(g.message, size = 13, color = Pal.grey)
-        Spacer(Modifier.height(8.dp))
+        BackBar(onBack)
+    }
+}
 
-        for (a in Accessory.entries) {
+/** The bottom "Kembali" bar used by full screens. */
+@Composable
+fun BackBar(onBack: () -> Unit) {
+    Box(Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        PixelButton("Kembali", Pal.mint, Modifier.fillMaxWidth()) { Sound.play(Sfx.TAP); onBack() }
+    }
+}
+
+/** Header of one theme group: name, level needed, and how much of it is owned. */
+@Composable
+private fun ThemeHeader(g: Game, t: Theme?) {
+    Spacer(Modifier.height(6.dp))
+    if (t == null) {
+        PixelText("Biasa", size = 16, color = Color.White)
+    } else {
+        val open = Meta.themeOpen(g, t)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PixelText("Tema ${t.label}", size = 16, color = if (open) Pal.yellow else Pal.grey, modifier = Modifier.weight(1f))
+            PixelText(
+                when {
+                    t in g.themeSets -> "LENGKAP"
+                    open -> "${Meta.themeOwned(g, t)}/${Meta.themeSize(t)}"
+                    else -> "Level ${t.level}"
+                },
+                size = 12, color = if (t in g.themeSets) Pal.yellow else Pal.grey,
+            )
+        }
+        PixelText(
+            t.desc + if (t !in g.themeSets) ". Lengkapi: +${Meta.THEME_BONUS} koin" else "",
+            size = 11, color = Pal.grey,
+        )
+    }
+    Spacer(Modifier.height(4.dp))
+}
+
+@Composable
+private fun AccessoryShop(g: Game, onChange: () -> Unit) {
+    var head by remember { mutableStateOf(g.equipped) }
+    var body by remember { mutableStateOf(g.outfit) }
+    Box(
+        Modifier.fillMaxWidth().pixelPanel(Color(0xFFFFE9C7)).padding(8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(140.dp)) {
+            val px = size.width / 20f
+            val stage = if (g.stage == Stage.TELUR) Stage.BAYI else g.stage
+            drawPetOf(g.species, stage, g.form, Rarity.BIASA, 2 * px, 3 * px, px, accessory = head, outfit = body)
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    PixelText(g.message, size = 13, color = Pal.grey)
+
+    val groups: List<Theme?> = listOf<Theme?>(null) + Theme.entries
+    for (t in groups) {
+        ThemeHeader(g, t)
+        for (a in Accessory.entries.filter { it.theme == t }) {
             val owned = a in g.owned
-            val wearing = g.equipped == a
+            val wearing = g.equipped == a || g.outfit == a
+            val trying = head == a || body == a
+            val open = Meta.themeOpen(g, a.theme)
             Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(vertical = 3.dp)
-                    .pixelPanel(if (preview == a) Color(0xFFFFF0B3) else Pal.panel)
+                    .pixelPanel(if (trying) Color(0xFFFFF0B3) else if (open || owned) Pal.panel else Color(0xFFE4DCEB))
                     .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    PixelText(a.label, size = 15)
-                    PixelText(if (owned) "Sudah punya" else "${a.price} koin", size = 12, color = Color(0xFF7A6A8A))
+                    PixelText(a.label + if (a.outfit) " (baju)" else "", size = 15)
+                    PixelText(
+                        when {
+                            wearing -> "Dipakai"
+                            owned -> "Sudah punya"
+                            !open -> "${a.price} koin - Level ${a.theme?.level}"
+                            else -> "${a.price} koin"
+                        },
+                        size = 12, color = Color(0xFF7A6A8A),
+                    )
                 }
-                PixelButton("Coba", Pal.blue) { Sound.play(Sfx.TAP); preview = a }
+                PixelButton("Coba", Pal.blue, textSize = 13) {
+                    Sound.play(Sfx.TAP)
+                    if (a.outfit) body = a else head = a
+                }
                 Spacer(Modifier.width(6.dp))
                 when {
-                    wearing -> PixelButton("Lepas", Pal.pink) {
-                        Engine.wear(g, null); preview = null; onChange()
+                    wearing -> PixelButton("Lepas", Pal.pink, textSize = 13) {
+                        Engine.takeOff(g, a)
+                        if (body == a) body = null
+                        if (head == a) head = null
+                        onChange()
                     }
-                    owned -> PixelButton("Pakai", Pal.mint) {
-                        Engine.wear(g, a); preview = a; onChange()
+                    owned -> PixelButton("Pakai", Pal.mint, textSize = 13) {
+                        Engine.wear(g, a)
+                        if (a.outfit) body = a else head = a
+                        onChange()
                     }
-                    else -> PixelButton("Beli", Pal.yellow, enabled = g.coins >= a.price) {
-                        if (Engine.buy(g, a)) preview = a
+                    else -> PixelButton("Beli", Pal.yellow, enabled = open && g.coins >= a.price, textSize = 13) {
+                        if (Engine.buy(g, a)) {
+                            Sound.play(Sfx.BUY)
+                            if (a.outfit) body = a else head = a
+                        } else Sound.play(Sfx.WRONG)
                         onChange()
                     }
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        PixelText("Aksesori tetap kamu miliki walau pet berganti generasi.", size = 12, color = Pal.grey)
-        PixelText("Dapatkan koin dari mini-game, hadiah harian, dan pet yang pensiun.", size = 12, color = Pal.grey)
-        Spacer(Modifier.height(16.dp))
-        }
     }
+    Spacer(Modifier.height(10.dp))
+    PixelText("Topi/kacamata dan baju bisa dipakai bersamaan.", size = 12, color = Pal.grey)
+    Spacer(Modifier.height(16.dp))
 }
 
 /** Decorations: try any of them on the room first ("Coba"), then buy the ones you like. */
@@ -138,7 +198,7 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
     var trying by remember { mutableStateOf<Decor?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(100)
+            delay(80)
             now = System.currentTimeMillis()
         }
     }
@@ -168,20 +228,19 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
     Spacer(Modifier.height(4.dp))
     Box(Modifier.fillMaxWidth().pixelPanel(Color(0xFFFFF0B3)).padding(6.dp)) {
         val t = trying
-        PixelText(
-            if (t != null) "Mencoba: ${t.label}. Belum dibeli. Suka? Tekan Beli." else g.message,
-            size = 13,
-        )
+        PixelText(if (t != null) "Mencoba: ${t.label}" else g.message, size = 13)
     }
-    Spacer(Modifier.height(8.dp))
 
     val slots = if (room == 0) listOf(DecorSlot.DINDING, DecorSlot.KARPET, DecorSlot.PERABOT) else listOf(DecorSlot.DAPUR)
-    for (slot in slots) {
-        PixelText(slot.label, size = 15, color = Color.White)
-        Spacer(Modifier.height(4.dp))
-        for (d in Decor.entries.filter { it.slot == slot }) {
+    val groups: List<Theme?> = listOf<Theme?>(null) + Theme.entries
+    for (t in groups) {
+        val items = Decor.entries.filter { it.theme == t && it.slot in slots }
+        if (items.isEmpty()) continue
+        ThemeHeader(g, t)
+        for (d in items) {
             val owned = d in g.ownedDecor
             val placed = d in g.placedDecor
+            val open = Meta.themeOpen(g, d.theme)
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -190,7 +249,8 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
                         when {
                             trying == d -> Color(0xFFDDF3FF)
                             placed -> Color(0xFFFFF0B3)
-                            else -> Pal.panel
+                            open || owned -> Pal.panel
+                            else -> Color(0xFFE4DCEB)
                         }
                     )
                     .padding(6.dp),
@@ -198,27 +258,27 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
             ) {
                 Column(Modifier.weight(1f)) {
                     PixelText(d.label, size = 15)
-                    PixelText(d.desc, size = 11, color = Color(0xFF7A6A8A))
                     PixelText(
                         when {
                             placed -> "Terpasang"
                             owned -> "Sudah punya"
-                            else -> "${d.price} koin"
+                            !open -> "${d.price} koin - Level ${d.theme?.level}"
+                            else -> "${d.price} koin - ${d.desc}"
                         },
-                        size = 12, color = Color(0xFF7A6A8A),
+                        size = 11, color = Color(0xFF7A6A8A),
                     )
                 }
                 if (!owned) {
-                    PixelButton(if (trying == d) "Batal" else "Coba", Pal.blue) {
+                    PixelButton(if (trying == d) "Batal" else "Coba", Pal.blue, textSize = 13) {
                         Sound.play(Sfx.TAP)
                         trying = if (trying == d) null else d
                     }
                     Spacer(Modifier.width(6.dp))
                 }
                 when {
-                    placed -> PixelButton("Lepas", Pal.pink) { Engine.unplace(g, d); onChange() }
-                    owned -> PixelButton("Pasang", Pal.mint) { Engine.place(g, d); onChange() }
-                    else -> PixelButton("Beli", Pal.yellow, enabled = g.coins >= d.price) {
+                    placed -> PixelButton("Lepas", Pal.pink, textSize = 13) { Engine.unplace(g, d); onChange() }
+                    owned -> PixelButton("Pasang", Pal.mint, textSize = 13) { Engine.place(g, d); onChange() }
+                    else -> PixelButton("Beli", Pal.yellow, enabled = open && g.coins >= d.price, textSize = 13) {
                         if (Engine.buyDecor(g, d)) {
                             Sound.play(Sfx.BUY)
                             if (trying == d) trying = null
@@ -228,10 +288,9 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
-    PixelText("Tekan Coba untuk melihat hasilnya dulu tanpa membeli. Semua dekorasi boleh dipasang bersamaan.", size = 12, color = Pal.grey)
-    PixelText("Dekorasi tetap ada walau pet berganti generasi.", size = 12, color = Pal.grey)
+    Spacer(Modifier.height(8.dp))
+    PixelText("Coba dulu, beli kalau suka.", size = 12, color = Pal.grey)
     Spacer(Modifier.height(16.dp))
 }
 
@@ -242,20 +301,17 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     var newName by remember { mutableStateOf(g.name) }
     var info by remember { mutableStateOf("") }
 
+    Column(Modifier.fillMaxSize()) {
     Column(
         Modifier
-            .fillMaxSize()
+            .weight(1f)
             .verticalScroll(rememberScrollState())
             .padding(12.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PixelText("LAINNYA", size = 22, color = Pal.yellow, modifier = Modifier.weight(1f))
-            PixelButton("Kembali", Pal.mint) { onBack() }
-        }
+        PixelText("LAINNYA", size = 22, color = Pal.yellow)
         Spacer(Modifier.height(12.dp))
 
         PixelText("NAMA PET", size = 17, color = Pal.yellow)
-        PixelText("Ketik nama baru (maksimal ${Engine.NAME_MAX} huruf), lalu tekan Simpan.", size = 12, color = Pal.grey)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
@@ -271,6 +327,15 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                     textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 16.sp, color = Pal.ink),
                     singleLine = true,
+                    decorationBox = { field ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                if (newName.isEmpty()) PixelText("Nama baru", size = 15, color = Color(0xFFA99FB6))
+                                field()
+                            }
+                            PixelText("${newName.length}/${Engine.NAME_MAX}", size = 12, color = Color(0xFFA99FB6))
+                        }
+                    },
                 )
             }
             Spacer(Modifier.width(8.dp))
@@ -315,11 +380,7 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
 
         Spacer(Modifier.height(18.dp))
         PixelText("MODE CEPAT (UJI COBA)", size = 17, color = Pal.yellow)
-        PixelText(
-            "1 menit asli = 1 jam di game. Berguna untuk mencoba pertumbuhan sampai dewasa " +
-                "dalam beberapa jam. Status juga turun 60x lebih cepat, jadi rawat lebih sering!",
-            size = 12, color = Pal.grey,
-        )
+        PixelText("1 menit = 1 jam di game. Status juga turun lebih cepat.", size = 12, color = Pal.grey)
         Spacer(Modifier.height(6.dp))
         PixelButton(
             if (g.fastMode) "Mode cepat: NYALA (matikan)" else "Mode cepat: MATI (nyalakan)",
@@ -332,5 +393,7 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
             onChange()
         }
         Spacer(Modifier.height(16.dp))
+    }
+    BackBar(onBack)
     }
 }

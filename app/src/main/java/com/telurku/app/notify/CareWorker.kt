@@ -18,9 +18,12 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.telurku.app.R
 import com.telurku.app.game.Engine
+import com.telurku.app.game.Game
+import com.telurku.app.game.Meta
 import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
 import com.telurku.app.ui.MainActivity
+import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /**
@@ -32,20 +35,21 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
     override fun doWork(): Result {
         val ctx = applicationContext
         val g = Store.load(ctx)
+        val wasOut = g.exploring != null
+        val tripEnd = g.tripEndsAt
         Engine.advance(g)
+        sendEvents(ctx, g, wasOut, tripEnd)
 
         val (key, text) = when {
-            g.retired -> "retired" to "${g.name} sudah dewasa dan siap bertualang. Ayo ucapkan selamat jalan!"
+            g.retired -> "retired" to "${g.name} siap bertualang. Ucapkan selamat jalan!"
             g.runaway -> "runaway" to "${g.name} kabur! Ada surat di kamar..."
             g.stage == Stage.TELUR -> return Result.success()
             g.exploring != null -> return Result.success()
-            g.message.contains(" pulang dari ") -> "back" to g.message
             g.sick && !g.asleep -> "sick" to "${g.name} sakit. Beri obat, ya."
             g.hunger < 25 && !g.asleep -> "hungry" to "${g.name} lapar!"
             g.poops >= 3 && !g.asleep -> "dirty" to "Kamar ${g.name} kotor sekali..."
             g.happy < 25 && !g.asleep -> "lonely" to "${g.name} kesepian. Ajak main, yuk!"
             g.energy < 15 && !g.asleep -> "sleepy" to "${g.name} ngantuk berat."
-            g.plots.any { it.ready } -> "harvest" to "Ada tanaman yang siap dipanen di kebun!"
             else -> {
                 prefs(ctx).edit().remove(KEY_LAST).apply()
                 return Result.success()
@@ -57,14 +61,46 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
         val recently = System.currentTimeMillis() - p.getLong(KEY_TIME, 0) < 3 * 60 * 60 * 1000L
         if (sameAsBefore && recently) return Result.success()
 
-        if (sendNotification(ctx, text)) {
+        if (sendNotification(ctx, text, 1)) {
             p.edit().putString(KEY_LAST, key).putLong(KEY_TIME, System.currentTimeMillis()).apply()
         }
         return Result.success()
     }
 
+    /**
+     * Good news (harvest, sale, trip back, gift box, merchant). Each event is sent once:
+     * the keys of current events are remembered, and a key can fire again only after it went away.
+     */
+    private fun sendEvents(ctx: Context, g: Game, wasOut: Boolean, tripEnd: Long) {
+        val now = System.currentTimeMillis()
+        val events = linkedMapOf<String, String>()
+        if (wasOut && g.exploring == null) events["back:$tripEnd"] = "${g.name} sudah pulang bawa oleh-oleh!"
+        g.stall.forEachIndexed { i, s ->
+            if (s.sold(now)) events["sold:$i:${s.sellAt}"] = "${s.food?.label} laku! Ambil koinnya di Pasar."
+        }
+        (0 until g.plotsOwned).forEach { i ->
+            val c = g.plots[i].crop
+            if (c != null && g.plots[i].ready) events["harvest:$i:${c.name}"] = "${c.label} siap dipanen!"
+        }
+        if (g.giftBox) events["gift"] = "Ada kotak misterius di depan pintu!"
+        if (Meta.merchantHere(now)) {
+            val c = Calendar.getInstance()
+            events["merchant:${c.get(Calendar.YEAR)}:${c.get(Calendar.DAY_OF_YEAR)}"] = "Pedagang keliling datang ke Kota!"
+        }
+
+        val p = prefs(ctx)
+        val seen = p.getStringSet(KEY_EVENTS, emptySet()) ?: emptySet()
+        val fresh = events.filterKeys { it !in seen }.values.toList()
+        if (fresh.isNotEmpty()) {
+            val text = if (fresh.size == 1) fresh[0] else fresh.take(2).joinToString(" ") + if (fresh.size > 2) " (+${fresh.size - 2})" else ""
+            if (!sendNotification(ctx, text, 2)) return
+        }
+        p.edit().putStringSet(KEY_EVENTS, HashSet(events.keys)).apply()
+    }
+
     companion object {
         private const val CHANNEL = "pet"
+        private const val KEY_EVENTS = "events_seen"
         private const val KEY_LAST = "last_alert"
         private const val KEY_TIME = "last_alert_time"
 
@@ -73,7 +109,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
         fun setup(ctx: Context) {
             if (Build.VERSION.SDK_INT >= 26) {
                 val ch = NotificationChannel(CHANNEL, "Kabar pet", NotificationManager.IMPORTANCE_DEFAULT)
-                ch.description = "Pengingat saat pet lapar, kotor, sakit, atau kabur"
+                ch.description = "Pet butuh sesuatu, panen siap, barang laku, pet pulang"
                 ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
             }
             val req = PeriodicWorkRequestBuilder<CareWorker>(30, TimeUnit.MINUTES).build()
@@ -81,7 +117,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
                 .enqueueUniquePeriodicWork("care", ExistingPeriodicWorkPolicy.KEEP, req)
         }
 
-        private fun sendNotification(ctx: Context, text: String): Boolean {
+        private fun sendNotification(ctx: Context, text: String, id: Int): Boolean {
             if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED
@@ -98,7 +134,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
-            NotificationManagerCompat.from(ctx).notify(1, n)
+            NotificationManagerCompat.from(ctx).notify(id, n)
             return true
         }
     }

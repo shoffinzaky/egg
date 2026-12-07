@@ -45,14 +45,11 @@ const val KIT_W = 64f
 const val KIT_H = 34f
 
 val KITCHEN_INFO = listOf(
-    "Masak: pilih resep yang sudah ada di Buku Menu. Bahannya harus cukup di dapur.",
-    "Racik: masukkan 1 sampai 4 bahan ke panci lalu tekan Masak. Kalau campurannya pas, kamu menemukan resep baru!",
-    "Campuran yang salah jadi Masakan Gosong. Masih bisa dimakan, tapi pet kurang suka.",
-    "Buku Menu: semua resep yang sudah ditemukan, plus petunjuk untuk resep yang belum.",
-    "Bahan dari Kebun: wortel, jagung, stroberi, tomat, kentang.",
-    "Bahan dari Supermarket (menu Kota): telur, susu, tepung, gula, keju, bawang, cokelat, mie.",
-    "Masakan tersimpan di dapur. Tekan Suapi untuk memberi makan, atau jual di Pasar.",
-    "Tiap masakan punya nilai kenyang, senang, dan sehat sendiri.",
+    "Masak: pilih resep yang sudah ditemukan.",
+    "Racik: campur 1-4 bahan. Pas = resep baru!",
+    "Salah campur = gosong, tetap bisa dimakan.",
+    "Bahan: dari Kebun dan Supermarket.",
+    "Masakan bisa disuapkan atau dijual.",
 )
 
 /** A food's pixel art centred in a square. */
@@ -399,6 +396,42 @@ fun DrawScope.drawKitchen(placed: Set<Decor>, now: Long, px: Float) {
         for (k in 1..3) drawRect(Color(0xFFE84A5F), Offset((cx + cos(ah).toFloat() * k * 0.45f - 0.25f) * px, (cy + sin(ah).toFloat() * k * 0.45f - 0.25f) * px), Size(px * 0.5f, px * 0.5f))
     }
 
+    if (Decor.OBOR in placed) {
+        for (tx in listOf(36f, 41f)) {
+            drawRect(Color(0xFF6B4226), Offset(tx * px, 9 * px), Size(px, 4 * px))
+            drawRect(Pal.outline, Offset((tx - 0.5f) * px, 8.5f * px), Size(2 * px, px))
+            val f = ((now / 110 + tx.toLong()) % 3).toFloat()
+            drawRect(Color(0xFFF7A34B), Offset((tx - 0.3f) * px, (6 + f * 0.3f) * px), Size(1.6f * px, (2.5f - f * 0.3f) * px))
+            drawRect(Color(0xFFFFD23F), Offset((tx + 0.1f) * px, (7 + f * 0.3f) * px), Size(0.8f * px, 1.4f * px))
+            drawRect(Color(0x22FFB347), Offset((tx - 3) * px, 4 * px), Size(7 * px, 9 * px))
+        }
+    }
+    if (Decor.LAYAR_HOLO in placed) {
+        val a = 0.55f + 0.2f * sin(now / 400.0).toFloat()
+        drawRect(Color(0xFF4FE3F0).copy(alpha = a * 0.5f), Offset(12 * px, 11 * px), Size(11 * px, 7 * px))
+        drawRect(Color(0xFF4FE3F0).copy(alpha = a), Offset(12 * px, 11 * px), Size(11 * px, px * 0.5f))
+        drawRect(Color(0xFF4FE3F0).copy(alpha = a), Offset(12 * px, 17.5f * px), Size(11 * px, px * 0.5f))
+        for (k in 0 until 3) drawRect(Color.White.copy(alpha = a), Offset(13.5f * px, (12.5f + k * 1.6f) * px), Size((4 + (k * 3) % 5) * px, px * 0.6f))
+        drawRect(Color(0xFFFF7BCB).copy(alpha = a), Offset(19.5f * px, 12.5f * px), Size(2 * px, 2 * px))
+    }
+    if (Decor.LAMPU_PLANET in placed) {
+        val swing = (sin(now / 1000.0) * 0.4).toFloat()
+        drawRect(Pal.outline, Offset((10 + swing * 0.3f) * px, 0f), Size(px * 0.3f, 3 * px))
+        drawRect(Color(0x33FFD27A), Offset((6 + swing) * px, 2 * px), Size(9 * px, 8 * px))
+        drawRect(Pal.outline, Offset((8.5f + swing) * px, 2.6f * px), Size(4 * px, 4 * px))
+        drawRect(Color(0xFFF7A34B), Offset((9 + swing) * px, 3 * px), Size(3 * px, 3 * px))
+        drawRect(Color(0xFFFFD27A), Offset((7 + swing) * px, 4.3f * px), Size(7 * px, px * 0.6f))
+    }
+    if (Decor.KERANJANG_BUAH in placed) {
+        val bx = 47f
+        drawRect(Color(0xFFE84A5F), Offset((bx + 1) * px, 9.5f * px), Size(1.6f * px, 1.6f * px))
+        drawRect(Color(0xFFFFD23F), Offset((bx + 2.6f) * px, 9 * px), Size(1.6f * px, 2 * px))
+        drawRect(Color(0xFF6BCB77), Offset((bx + 4.2f) * px, 9.6f * px), Size(1.4f * px, 1.4f * px))
+        drawRect(Pal.outline, Offset(bx * px, 11 * px), Size(6.5f * px, 2.6f * px))
+        drawRect(Color(0xFFC9A86A), Offset((bx + 0.4f) * px, 11.4f * px), Size(5.7f * px, 1.8f * px))
+        drawRect(Color(0xFF9B7B45), Offset((bx + 0.4f) * px, 12.2f * px), Size(5.7f * px, px * 0.4f))
+    }
+
     // fridge on the left
     if (Decor.KULKAS in placed) {
         drawRect(Pal.outline, Offset(0.5f * px, 8 * px), Size(10 * px, 22 * px))
@@ -420,6 +453,16 @@ fun DrawScope.drawKitchen(placed: Set<Decor>, now: Long, px: Float) {
         drawRect(Color(0xFFD9935A), Offset((x + 3) * px, 25 * px), Size(px, px * 0.8f))
     }
     drawRect(Pal.outline, Offset(21 * px, 19 * px), Size(20 * px, 1.4f * px))
+    if (Decor.TEKO_ANTIK in placed) {
+        val tx = left + 3
+        drawRect(Pal.outline, Offset(tx * px, 15 * px), Size(5 * px, 5 * px))
+        drawRect(Color(0xFFC8794A), Offset((tx + 0.5f) * px, 15.5f * px), Size(4 * px, 4 * px))
+        drawRect(Color(0xFFE8A070), Offset((tx + 1) * px, 16 * px), Size(px, 2 * px))
+        drawRect(Pal.outline, Offset((tx + 5) * px, 16 * px), Size(1.5f * px, px * 0.6f))
+        drawRect(Pal.outline, Offset((tx + 2) * px, 14 * px), Size(px, px))
+        val rise = ((now / 150) % 4).toFloat()
+        drawRect(Color(0x99FFFFFF), Offset((tx + 6) * px, (14.5f - rise) * px), Size(px * 0.6f, px))
+    }
 
     // hanging lamp over the stove
     if (Decor.LAMPU_GANTUNG in placed) {

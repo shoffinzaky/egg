@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.telurku.app.game.Decor
 import com.telurku.app.game.Engine
 import com.telurku.app.game.GameEvent
+import com.telurku.app.game.Meta
 import com.telurku.app.game.Weather
 import com.telurku.app.game.Food
 import com.telurku.app.game.Game
@@ -39,12 +40,17 @@ fun PetScene(
     modifier: Modifier = Modifier,
     placed: Set<Decor> = g.placedDecor,
     onPoop: (() -> Unit)? = null,
+    onGift: (() -> Unit)? = null,
 ) {
-    val tap = if (onPoop == null) Modifier else Modifier.pointerInput(onPoop) {
+    val tap = if (onPoop == null) Modifier else Modifier.pointerInput(onPoop, onGift) {
         detectTapGestures { pos ->
             val px = size.width / SCENE_W.toFloat()
             val x = pos.x / px
             val y = pos.y / px
+            if (g.giftBox && onGift != null && x in 50f..61f && y >= FLOOR_Y - 6f) {
+                onGift()
+                return@detectTapGestures
+            }
             val hit = (0 until g.poops).any { i ->
                 val left = 6 + i * 8f
                 x in left - 2f..left + 8f && y >= FLOOR_Y - 4f
@@ -62,6 +68,8 @@ fun PetScene(
         }
 
         drawRoom(placed, px, hour, now)
+        if (Meta.isBirthday(g) && !g.runaway) drawParty(now, px)
+        if (g.giftBox && !g.runaway) drawGiftBox(now, px)
 
         when {
             g.runaway -> {
@@ -116,6 +124,8 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
             if (twinkle) drawRect(Pal.yellow, Offset(x * px, y * px), Size(px, px))
         }
     }
+
+    drawThemeWall(placed, px, now)
 
     // floor
     val floor = Color(0xFFC98B5B)
@@ -172,6 +182,37 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
 
     // rug
     when {
+        Decor.KARPET_PERSIA in placed -> {
+            drawRect(Color(0xFFE0B13A), Offset(17 * px, (FLOOR_Y + 1.5f) * px), Size(30 * px, 4 * px))
+            drawRect(Color(0xFF8E2B3A), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, 3 * px))
+            for (k in 0 until 7) drawRect(Color(0xFF2F4A8A), Offset((19.5f + k * 4) * px, (FLOOR_Y + 3) * px), Size(2 * px, px))
+            drawRect(Color(0xFFE0B13A), Offset(31 * px, (FLOOR_Y + 2.6f) * px), Size(2 * px, 1.8f * px))
+        }
+        Decor.TIKAR_PANDAN in placed -> {
+            for (i in 0 until 14) for (j in 0 until 3) {
+                val c = if ((i + j) % 2 == 0) Color(0xFFD9C27A) else Color(0xFF9DBB6A)
+                drawRect(c, Offset((18 + i * 2) * px, (FLOOR_Y + 2 + j) * px), Size(2 * px, px))
+            }
+        }
+        Decor.KARPET_MERAH in placed -> {
+            drawRect(Color(0xFFE0B13A), Offset(12 * px, (FLOOR_Y + 1.5f) * px), Size(40 * px, 4 * px))
+            drawRect(Color(0xFFC0392B), Offset(12 * px, (FLOOR_Y + 2) * px), Size(40 * px, 3 * px))
+            drawRect(Color(0xFFE84A5F), Offset(12 * px, (FLOOR_Y + 2.2f) * px), Size(40 * px, px * 0.6f))
+        }
+        Decor.LANTAI_HOLO in placed -> {
+            for (i in 0 until 14) {
+                val ph = ((now / 150 + i) % 6).toInt()
+                val c = listOf(Color(0xFF4FE3F0), Color(0xFF7F8CFF), Color(0xFFD27BFF), Color(0xFFFF7BCB), Color(0xFF7BFFC8), Color(0xFF4FE3F0))[ph]
+                drawRect(c.copy(alpha = 0.8f), Offset((18 + i * 2) * px, (FLOOR_Y + 2) * px), Size(2 * px, 3 * px))
+            }
+            drawRect(Color(0x66FFFFFF), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, px * 0.5f))
+        }
+        Decor.KARPET_BULAN in placed -> {
+            drawRect(Color(0xFFB9B4C6), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, 3 * px))
+            listOf(21f to 0.5f, 29f to 1.5f, 37f to 0.6f, 42f to 1.6f).forEach { (x, y) ->
+                drawRect(Color(0xFF8E88A0), Offset(x * px, (FLOOR_Y + 2 + y) * px), Size(2.4f * px, 1.2f * px))
+            }
+        }
         Decor.KARPET_PELANGI in placed -> {
             val bands = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF7FC8F8))
             for (i in 0 until 7) {
@@ -232,6 +273,67 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
         val bub = ((now / 120) % 5).toFloat()
         drawRect(Color(0xCCFFFFFF), Offset((x + 7.5f) * px, (top + 4.5f - bub) * px), Size(px * 0.5f, px * 0.5f))
     }
+    if (Decor.PERISAI in placed) {
+        // two crossed swords behind a shield
+        for (k in 0 until 9) {
+            drawRect(Color(0xFFC9D1DC), Offset((34 + k) * px, (2 + k) * px), Size(px, px))
+            drawRect(Color(0xFFC9D1DC), Offset((42 - k) * px, (2 + k) * px), Size(px, px))
+        }
+        drawRect(Pal.outline, Offset(35 * px, 3.5f * px), Size(7 * px, 7 * px))
+        drawRect(Color(0xFF2F4A8A), Offset(35.5f * px, 4 * px), Size(6 * px, 5 * px))
+        drawRect(Color(0xFF2F4A8A), Offset(36.5f * px, 9 * px), Size(4 * px, px))
+        drawRect(Color(0xFFE0B13A), Offset(38 * px, 4 * px), Size(px, 6 * px))
+        drawRect(Color(0xFFE0B13A), Offset(35.5f * px, 6 * px), Size(6 * px, px))
+    }
+    if (Decor.ROKET_MAINAN in placed) {
+        val swing = (sin(now / 900.0) * 0.6).toFloat()
+        drawRect(Pal.outline, Offset(15 * px, 0f), Size(px * 0.3f, 2 * px))
+        val rx = 13f + swing
+        drawRect(Pal.outline, Offset(rx * px, 2 * px), Size(4 * px, 7 * px))
+        drawRect(Color.White, Offset((rx + 0.5f) * px, 3 * px), Size(3 * px, 5.5f * px))
+        drawRect(Color(0xFFE84A5F), Offset((rx + 0.5f) * px, 2.3f * px), Size(3 * px, 1.2f * px))
+        drawRect(Color(0xFF7FC8F8), Offset((rx + 1.3f) * px, 4.5f * px), Size(1.4f * px, 1.4f * px))
+        drawRect(Color(0xFFE84A5F), Offset((rx - 0.8f) * px, 7 * px), Size(1.2f * px, 2 * px))
+        drawRect(Color(0xFFE84A5F), Offset((rx + 3.6f) * px, 7 * px), Size(1.2f * px, 2 * px))
+        val flame = if ((now / 120) % 2 == 0L) 1.5f else 1f
+        drawRect(Color(0xFFFFD23F), Offset((rx + 1.3f) * px, 9 * px), Size(1.4f * px, flame * px))
+    }
+    if (Decor.PAPAN_SELANCAR in placed) {
+        val x = 16f
+        val top = FLOOR_Y - 17f
+        drawRect(Pal.outline, Offset(x * px, top * px), Size(4 * px, 17 * px))
+        drawRect(Color(0xFF3FBFB0), Offset((x + 0.5f) * px, (top + 0.5f) * px), Size(3 * px, 16 * px))
+        drawRect(Color(0xFFFFD23F), Offset((x + 1.5f) * px, (top + 0.5f) * px), Size(px, 16 * px))
+        drawRect(Color(0xFFFF8FA3), Offset((x + 0.5f) * px, (top + 6) * px), Size(3 * px, 1.5f * px))
+    }
+    if (Decor.GRAMOFON in placed) {
+        val x = 44f
+        val top = FLOOR_Y - 10f
+        drawRect(Color(0xFF8B5E3C), Offset(x * px, (top + 6) * px), Size(7 * px, 4 * px))
+        drawRect(Color(0xFF5A3A22), Offset(x * px, (top + 9) * px), Size(7 * px, px))
+        drawRect(Color(0xFF2A1E33), Offset((x + 0.5f) * px, (top + 5.4f) * px), Size(6 * px, px * 0.8f))
+        drawRect(Color(0xFFE0B13A), Offset((x + 5) * px, (top + 2) * px), Size(px * 0.6f, 4 * px))
+        drawRect(Color(0xFFE0B13A), Offset((x + 3) * px, top * px), Size(5 * px, 3 * px))
+        drawRect(Color(0xFFFFE27A), Offset((x + 3.5f) * px, (top + 0.5f) * px), Size(4 * px, 2 * px))
+        // floating notes
+        val t = ((now / 40) % 100) / 100f
+        drawRect(Pal.outline, Offset((x + 7 + t * 3) * px, (top - 1 - t * 6) * px), Size(px * 0.8f, px * 0.8f))
+        drawRect(Pal.outline, Offset((x + 7.6f + t * 3) * px, (top - 3 - t * 6) * px), Size(px * 0.3f, 2 * px))
+    }
+    if (Decor.ROBOT_MINI in placed) {
+        val rx = 30f + 12f * sin(now / 2600.0).toFloat()
+        val y = FLOOR_Y - 5f
+        drawRect(Pal.outline, Offset(rx * px, y * px), Size(5 * px, 5 * px))
+        drawRect(Color(0xFFC9D1DC), Offset((rx + 0.5f) * px, (y + 0.5f) * px), Size(4 * px, 3.5f * px))
+        val blink = (now / 400) % 6 != 0L
+        if (blink) {
+            drawRect(Color(0xFF4FE3F0), Offset((rx + 1) * px, (y + 1.3f) * px), Size(px, px))
+            drawRect(Color(0xFF4FE3F0), Offset((rx + 3) * px, (y + 1.3f) * px), Size(px, px))
+        }
+        drawRect(Pal.outline, Offset((rx + 2.2f) * px, (y - 1.5f) * px), Size(px * 0.5f, 1.5f * px))
+        drawRect(Color(0xFFE84A5F), Offset((rx + 2) * px, (y - 2) * px), Size(px, px))
+        drawRect(Pal.outline, Offset((rx + 0.5f) * px, (y + 4.5f) * px), Size(4 * px, px))
+    }
     if (Decor.KASUR in placed) {
         drawSprite(Furniture.BED, Furniture.BED_PAL, 1 * px, (FLOOR_Y - 5) * px, px)
     }
@@ -276,6 +378,99 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
         }
         else -> Unit
     }
+}
+
+/** Theme wallpapers, painted over the plain wall. */
+private fun DrawScope.drawThemeWall(placed: Set<Decor>, px: Float, now: Long) {
+    val h = FLOOR_Y.toFloat()
+    when {
+        Decor.DINDING_KLASIK in placed -> {
+            drawRect(Color(0xFF7A2E3A), Offset.Zero, Size(SCENE_W * px, h * px))
+            for (y in 0 until 22 step 5) for (x in 0 until SCENE_W step 6) {
+                val ox = if ((y / 5) % 2 == 0) 0 else 3
+                drawRect(Color(0xFFB0605F), Offset((x + ox + 1) * px, (y + 1) * px), Size(px, 2 * px))
+                drawRect(Color(0xFFB0605F), Offset((x + ox) * px, (y + 1.5f) * px), Size(3 * px, px))
+            }
+            drawRect(Color(0xFF6B4226), Offset(0f, 23 * px), Size(SCENE_W * px, (h - 23) * px))
+            drawRect(Color(0xFFE0B13A), Offset(0f, 23 * px), Size(SCENE_W * px, px * 0.6f))
+            for (x in 2 until SCENE_W step 10) drawRect(Color(0xFF4E2F1A), Offset(x * px, 25 * px), Size(8 * px, 7 * px))
+        }
+        Decor.DINDING_BAMBU in placed -> {
+            for (x in 0 until SCENE_W step 3) {
+                drawRect(if ((x / 3) % 2 == 0) Color(0xFFD9C27A) else Color(0xFFC9AF62), Offset(x * px, 0f), Size(3 * px, h * px))
+                drawRect(Color(0xFFA88E46), Offset(x * px, 0f), Size(px * 0.4f, h * px))
+                for (y in listOf(5, 14, 24)) drawRect(Color(0xFFA88E46), Offset(x * px, (y + (x % 4)) * px), Size(3 * px, px * 0.6f))
+            }
+        }
+        Decor.DINDING_BATU in placed -> {
+            drawRect(Color(0xFF8E8A9A), Offset.Zero, Size(SCENE_W * px, h * px))
+            for (row in 0 until 9) {
+                val y = row * 4f
+                val off = if (row % 2 == 0) 0 else 4
+                for (x in -4 until SCENE_W step 8) {
+                    val shade = if ((x / 8 + row) % 3 == 0) Color(0xFFA19DAE) else Color(0xFF9692A4)
+                    drawRect(shade, Offset((x + off + 0.4f) * px, (y + 0.4f) * px), Size(7.2f * px, 3.2f * px))
+                }
+            }
+        }
+        Decor.DINDING_NEON in placed -> {
+            drawRect(Color(0xFF181430), Offset.Zero, Size(SCENE_W * px, h * px))
+            val glow = 0.45f + 0.25f * sin(now / 500.0).toFloat()
+            for (x in 0 until SCENE_W step 8) drawRect(Color(0xFF4FE3F0).copy(alpha = glow * 0.6f), Offset(x * px, 0f), Size(px * 0.4f, h * px))
+            for (y in 0 until FLOOR_Y step 8) drawRect(Color(0xFFFF4FD8).copy(alpha = glow * 0.6f), Offset(0f, y * px), Size(SCENE_W * px, px * 0.4f))
+            drawRect(Color(0xFFFF4FD8).copy(alpha = glow), Offset(0f, (h - 2) * px), Size(SCENE_W * px, px * 0.6f))
+        }
+        Decor.DINDING_GALAKSI in placed -> {
+            drawRect(Color(0xFF1C1238), Offset.Zero, Size(SCENE_W * px, h * px))
+            drawRect(Color(0x553A1E6E), Offset(4 * px, 4 * px), Size(20 * px, 10 * px))
+            drawRect(Color(0x556A2E8E), Offset(10 * px, 7 * px), Size(16 * px, 6 * px))
+            drawRect(Color(0x442E5A9E), Offset(30 * px, 18 * px), Size(18 * px, 8 * px))
+            for (k in 0 until 24) {
+                val x = (k * 37 % SCENE_W).toFloat()
+                val y = (k * 23 % FLOOR_Y).toFloat()
+                val on = ((now / 350 + k) % 5).toInt() != 0
+                if (on) drawRect(if (k % 4 == 0) Pal.yellow else Color.White, Offset(x * px, y * px), Size(px * 0.6f, px * 0.6f))
+            }
+            // a ringed planet
+            drawRect(Color(0xFFF7A34B), Offset(24 * px, 3 * px), Size(5 * px, 4 * px))
+            drawRect(Color(0xFFFFD27A), Offset(22 * px, 4.6f * px), Size(9 * px, px * 0.7f))
+        }
+    }
+}
+
+/** Balloons, a banner and a cake for the one-week birthday. */
+private fun DrawScope.drawParty(now: Long, px: Float) {
+    val colors = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF7FC8F8), Color(0xFF6BCB77))
+    listOf(3f, 9f, 55f, 60f).forEachIndexed { k, x ->
+        val bob = (sin(now / 600.0 + k) * 0.8).toFloat()
+        drawRect(Pal.outline, Offset((x + 1) * px, (8 + bob) * px), Size(px * 0.3f, 7 * px))
+        drawRect(colors[k], Offset(x * px, (4 + bob) * px), Size(2.6f * px, 3.4f * px))
+        drawRect(Color(0x88FFFFFF), Offset((x + 0.4f) * px, (4.4f + bob) * px), Size(px * 0.6f, px))
+    }
+    for (k in 0 until 12) {
+        drawRect(colors[k % 4], Offset((14 + k * 3) * px, (1 + (k % 2) * 0.5f) * px), Size(2 * px, 1.5f * px))
+    }
+    // cake on the floor
+    val cx = 40f
+    drawRect(Pal.outline, Offset(cx * px, (FLOOR_Y - 3) * px), Size(7 * px, 4 * px))
+    drawRect(Color(0xFFFFB6C9), Offset((cx + 0.5f) * px, (FLOOR_Y - 2.5f) * px), Size(6 * px, 3 * px))
+    drawRect(Color.White, Offset((cx + 0.5f) * px, (FLOOR_Y - 2.5f) * px), Size(6 * px, px * 0.7f))
+    drawRect(Color(0xFF7FC8F8), Offset((cx + 3) * px, (FLOOR_Y - 5) * px), Size(px * 0.7f, 2.5f * px))
+    if ((now / 150) % 2 == 0L) drawRect(Color(0xFFFFD23F), Offset((cx + 3) * px, (FLOOR_Y - 6) * px), Size(px * 0.7f, px))
+}
+
+/** A wrapped box by the door; tap it to open. */
+private fun DrawScope.drawGiftBox(now: Long, px: Float) {
+    val hop = if ((now / 1500) % 3 == 0L) (kotlin.math.abs(sin(now / 90.0)) * 1.2).toFloat() else 0f
+    val x = 52f
+    val y = FLOOR_Y - 1f - hop
+    drawRect(Pal.outline, Offset(x * px, y * px), Size(7 * px, 6 * px))
+    drawRect(Color(0xFF9B7BFF), Offset((x + 0.5f) * px, (y + 0.5f) * px), Size(6 * px, 5 * px))
+    drawRect(Color(0xFFFFD23F), Offset((x + 3) * px, (y + 0.5f) * px), Size(px, 5 * px))
+    drawRect(Color(0xFFFFD23F), Offset((x + 0.5f) * px, (y + 2) * px), Size(6 * px, px))
+    drawRect(Color(0xFFFFD23F), Offset((x + 1.5f) * px, (y - 1) * px), Size(1.5f * px, 1.2f * px))
+    drawRect(Color(0xFFFFD23F), Offset((x + 4) * px, (y - 1) * px), Size(1.5f * px, 1.2f * px))
+    if ((now / 300) % 4 == 0L) drawRect(Color.White, Offset((x + 6) * px, (y - 2) * px), Size(px * 0.7f, px * 0.7f))
 }
 
 /** Furniture pixel art. */
@@ -397,110 +592,263 @@ private fun DrawScope.drawTrip(g: Game, now: Long, px: Float, hour: Int) {
     val night = Engine.isNight(hour)
     val weather = Engine.weatherAt(now)
     val groundY = 33f
-
-    // sky
-    val sky = when {
-        night -> Color(0xFF1E2A5A)
-        weather == Weather.HUJAN -> Color(0xFF8E9BB0)
-        hour in 17..18 -> Color(0xFFFF9E6B)
-        else -> Color(0xFF8FD3FF)
-    }
-    drawRect(sky, Offset.Zero, Size(SCENE_W * px, groundY * px))
-    // lighter band near the horizon
-    drawRect(Color.White.copy(alpha = 0.18f), Offset(0f, (groundY - 8) * px), Size(SCENE_W * px, 8 * px))
-    if (night) {
-        listOf(4 to 3, 13 to 7, 22 to 2, 35 to 6, 47 to 3, 58 to 8).forEach { (x, y) ->
-            if (((now / 400 + x) % 5).toInt() != 0) drawRect(Color.White, Offset(x * px, y * px), Size(px * 0.7f, px * 0.7f))
+    // the scenery uses half-size pixels, so it has twice the detail of the pet
+    val s = px / 2f
+    val w = SCENE_W * 2
+    val h = SCENE_H * 2
+    val gy = (groundY * 2).toInt()
+    fun r(x: Number, y: Number, rw: Number, rh: Number, c: Color) =
+        drawRect(c, Offset(x.toFloat() * s, y.toFloat() * s), Size(rw.toFloat() * s + 0.4f, rh.toFloat() * s + 0.4f))
+    fun disc(cx: Float, cy: Float, rad: Int, c: Color) {
+        for (dy in -rad..rad) {
+            val half = kotlin.math.sqrt((rad * rad - dy * dy).toFloat())
+            r(cx - half, cy + dy, half * 2, 1, c)
         }
-        drawRect(Color(0xFFFFF3C4), Offset(52 * px, 3 * px), Size(4 * px, 4 * px))
+    }
+
+    // sky: a smooth gradient in bands
+    val skyTop = when {
+        night -> Color(0xFF0F1838)
+        weather == Weather.HUJAN -> Color(0xFF6F7C93)
+        hour in 17..18 -> Color(0xFF6A5ACD)
+        else -> Color(0xFF3F8FE0)
+    }
+    val skyLow = when {
+        night -> Color(0xFF2E3D78)
+        weather == Weather.HUJAN -> Color(0xFFB4BFCF)
+        hour in 17..18 -> Color(0xFFFFB07A)
+        else -> Color(0xFFCDEBFF)
+    }
+    val bands = 14
+    for (i in 0 until bands) {
+        r(0, gy * i / bands.toFloat(), w, gy / bands.toFloat() + 1, androidx.compose.ui.graphics.lerp(skyTop, skyLow, i / (bands - 1f)))
+    }
+    if (night) {
+        for (i in 0 until 16) {
+            val sx = (i * 41 + 7) % w
+            val sy = (i * 17 + 3) % 40
+            if (((now / 350 + i) % 6).toInt() != 0) r(sx, sy, 1, 1, Color.White)
+        }
+        disc(108f, 10f, 5, Color(0xFFFFF3C4))
+        disc(110f, 9f, 4, skyTop)
     } else if (weather != Weather.HUJAN) {
-        drawRect(Color(0xFFFFE27A), Offset(52 * px, 3 * px), Size(5 * px, 5 * px))
-        drawRect(Color(0x55FFE27A), Offset(51 * px, 2 * px), Size(7 * px, 7 * px))
+        disc(106f, 12f, 9, Color(0x33FFE27A))
+        disc(106f, 12f, 6, Color(0xFFFFE27A))
+        disc(105f, 11f, 3, Color(0xFFFFF3B0))
     }
     // drifting clouds
-    val drift = (now / 180) % (SCENE_W + 20)
-    val cloud = if (night) Color(0xFF4A4F66) else Color.White
-    for (i in 0 until 2) {
-        val cx = ((drift + i * 37) % (SCENE_W + 20)) - 14f
-        val cy = 5f + i * 5
-        drawRect(cloud, Offset(cx * px, cy * px), Size(10 * px, 2 * px))
-        drawRect(cloud, Offset((cx + 2) * px, (cy - 1) * px), Size(5 * px, px))
+    val cloud = when {
+        night -> Color(0xFF3B4670)
+        weather == Weather.HUJAN -> Color(0xFF9AA5B8)
+        else -> Color.White
+    }
+    val cloudShade = if (night) Color(0xFF2E3860) else Color(0xFFDCEBFA)
+    val drift = (now / 120) % (w + 40)
+    for (i in 0 until 3) {
+        val cx = ((drift + i * 53) % (w + 40)) - 30f
+        val cy = 6f + i * 8
+        r(cx + 8, cy - 3, 8, 3, cloud)
+        r(cx + 4, cy, 16, 3, cloud)
+        r(cx, cy + 3, 24, 3, cloud)
+        r(cx + 1, cy + 6, 22, 1, cloudShade)
     }
 
     when (place) {
-        Place.PANTAI -> {
-            // sea with moving waves, then sand
-            drawRect(Color(0xFF3FA7D6), Offset(0f, 22 * px), Size(SCENE_W * px, 7 * px))
-            val wave = ((now / 250) % 6).toInt()
-            for (x in 0 until SCENE_W step 6) {
-                drawRect(Color(0xFFCFF2FF), Offset(((x + wave) % SCENE_W) * px, 23 * px), Size(3 * px, px * 0.7f))
-                drawRect(Color(0xFF7FD4F5), Offset(((x + 3 - wave + SCENE_W) % SCENE_W) * px, 26 * px), Size(2 * px, px * 0.7f))
-            }
-            drawRect(Color(0xFFFFE9A8), Offset(0f, 29 * px), Size(SCENE_W * px, (SCENE_H - 29) * px))
-            drawRect(Color(0xFFFFF6D6), Offset(0f, 29 * px), Size(SCENE_W * px, px))
-            // palm tree
-            drawRect(Color(0xFF8B5E3C), Offset(5 * px, 14 * px), Size(2 * px, 16 * px))
-            drawRect(Color(0xFF3E9A52), Offset(1 * px, 12 * px), Size(10 * px, 2 * px))
-            drawRect(Color(0xFF6BCB77), Offset(0f, 14 * px), Size(3 * px, 2 * px))
-            drawRect(Color(0xFF6BCB77), Offset(9 * px, 14 * px), Size(3 * px, 2 * px))
-            // shells and a starfish
-            drawRect(Color(0xFFFF8FA3), Offset(20 * px, 36 * px), Size(2 * px, px))
-            drawRect(Color(0xFFF7A34B), Offset(44 * px, 37 * px), Size(3 * px, px))
-            drawRect(Color(0xFFF7A34B), Offset(45 * px, 36 * px), Size(px, 3 * px))
-        }
-        Place.HUTAN -> {
-            drawRect(Color(0xFF4F9E5A), Offset(0f, 20 * px), Size(SCENE_W * px, 10 * px))
-            drawRect(Color(0xFF6BCB77), Offset(0f, 29 * px), Size(SCENE_W * px, (SCENE_H - 29) * px))
-            drawRect(Color(0xFF8BDB8F), Offset(0f, 29 * px), Size(SCENE_W * px, px))
-            // trees
-            for ((tx, h) in listOf(3 to 14, 16 to 18, 37 to 15, 54 to 19)) {
-                val top = 29f - h
-                drawRect(Color(0xFF8B5E3C), Offset((tx + 3) * px, (top + 7) * px), Size(2 * px, (h - 7) * px))
-                drawRect(Pal.outline, Offset((tx - 1) * px, (top - 1) * px), Size(10 * px, 9 * px))
-                drawRect(Color(0xFF2F7D3F), Offset(tx * px, top * px), Size(8 * px, 7 * px))
-                drawRect(Color(0xFF3E9A52), Offset((tx + 1) * px, top * px), Size(5 * px, 3 * px))
-            }
-            // flowers
-            listOf(9 to 35, 27 to 37, 47 to 34, 60 to 36).forEach { (x, y) ->
-                drawRect(Color(0xFFFF8FA3), Offset(x * px, y * px), Size(px, px))
-                drawRect(Color(0xFFFFD23F), Offset((x + 1) * px, (y + 1) * px), Size(px * 0.6f, px * 0.6f))
-            }
-            // a butterfly fluttering
-            val bx = 30 + 10 * kotlin.math.sin(now / 900.0)
-            val by = 14 + 3 * kotlin.math.sin(now / 300.0)
-            val wing = if ((now / 150) % 2 == 0L) 2f else 1f
-            drawRect(Color(0xFFFFD23F), Offset((bx - wing).toFloat() * px, by.toFloat() * px), Size(wing * px, px))
-            drawRect(Color(0xFFFFD23F), Offset((bx + 1).toFloat() * px, by.toFloat() * px), Size(wing * px, px))
-        }
         Place.GUNUNG -> {
-            // two mountains with snow caps
-            for ((mx, mh) in listOf(18 to 20, 46 to 24)) {
-                for (row in 0 until mh) {
-                    val half = row * 0.9f + 1
-                    val y = 30f - mh + row
-                    drawRect(Color(0xFF7D6E91), Offset((mx - half) * px, y * px), Size(half * 2 * px, px + 0.5f))
-                    drawRect(Color(0xFF6A5C7E), Offset(mx * px, y * px), Size(half * px, px + 0.5f))
-                    if (row < mh / 4) drawRect(Color.White, Offset((mx - half) * px, y * px), Size(half * 2 * px, px + 0.5f))
+            // mountain ranges: each column is shaded by which side of the peak it is on
+            fun ridge(peaks: List<Pair<Int, Int>>, slope: Float, base: Int, lit: Color, shade: Color, snow: Color, snowShade: Color, snowDepth: Int) {
+                for (c in 0 until w) {
+                    var best = 0f
+                    var peakX = 0
+                    var peakH = 0
+                    for ((x0, h0) in peaks) {
+                        val hh = h0 - kotlin.math.abs(c - x0) * slope
+                        if (hh > best) { best = hh; peakX = x0; peakH = h0 }
+                    }
+                    if (best <= 0f) continue
+                    val top = base - best
+                    val leftSide = c <= peakX
+                    r(c, top, 1, best + (gy - base) + 1, if (leftSide) lit else shade)
+                    val cap = snowDepth - (peakH - best) * 0.7f + ((c * 7) % 3) - 1
+                    if (cap > 0f) {
+                        r(c, top, 1, cap, if (leftSide) snow else snowShade)
+                    } else if (leftSide && (c * 13 + peakX) % 9 == 0) {
+                        r(c, top + 2, 1, kotlin.math.min(7f, best - 2f), shade)
+                    }
                 }
             }
-            drawRect(Color(0xFFA9A0B6), Offset(0f, 29 * px), Size(SCENE_W * px, (SCENE_H - 29) * px))
-            drawRect(Color(0xFFC9C2D3), Offset(0f, 29 * px), Size(SCENE_W * px, px))
-            listOf(8 to 35, 30 to 37, 52 to 34).forEach { (x, y) ->
-                drawRect(Pal.outline, Offset(x * px, y * px), Size(4 * px, 2 * px))
-                drawRect(Color(0xFF9A8FA8), Offset((x + 1) * px, y * px), Size(2 * px, px))
+            val snow = if (night) Color(0xFFB8C4E6) else Color.White
+            val snowShade = if (night) Color(0xFF8C9CC8) else Color(0xFFCFE0F7)
+            // far range: pale and hazy
+            ridge(
+                listOf(8 to 30, 44 to 38, 80 to 33, 116 to 40), 0.9f, gy - 8,
+                if (night) Color(0xFF34477E) else Color(0xFFA9C6EC),
+                if (night) Color(0xFF2C3D70) else Color(0xFF94B6E2),
+                if (night) Color(0xFF8C9CC8) else Color(0xFFEEF5FF), snowShade, 7,
+            )
+            r(0, gy - 18, w, 7, Color.White.copy(alpha = if (night) 0.08f else 0.35f))
+            // near range: deep blue with big snow caps
+            ridge(
+                listOf(28 to 46, 92 to 54), 1.15f, gy - 4,
+                if (night) Color(0xFF2B3D70) else Color(0xFF5B8ED6),
+                if (night) Color(0xFF1F2E58) else Color(0xFF3F6FB5),
+                snow, snowShade, 14,
+            )
+            r(0, gy - 8, w, 4, Color.White.copy(alpha = if (night) 0.06f else 0.3f))
+            // a flag waving on the tallest peak
+            val wave = ((now / 200) % 2).toInt()
+            r(92, gy - 4 - 54 - 7, 1, 8, Pal.outline)
+            r(93, gy - 4 - 54 - 7 + wave, 5, 3, Color(0xFFE84A5F))
+            // pines
+            val pine = if (night) Color(0xFF173A4A) else Color(0xFF2F6B7A)
+            val pineDark = if (night) Color(0xFF102C38) else Color(0xFF22506A)
+            for ((tx, th) in listOf(5 to 20, 14 to 14, 104 to 17, 114 to 24, 124 to 15)) {
+                r(tx, gy - 4, 2, 5, Color(0xFF5A3E2B))
+                for (k in 0 until th) {
+                    val half = 0.5f + (k % 5) * 0.8f + k * 0.18f
+                    val y = gy - 4 - th + k
+                    r(tx + 1 - half, y, half, 1, pine)
+                    r(tx + 1, y, half, 1, pineDark)
+                    if (k % 5 == 1) r(tx + 1 - half, y, kotlin.math.max(1f, half * 0.6f), 1, snow)
+                }
             }
-            // a flag at the top of the tall mountain
-            drawRect(Pal.outline, Offset(46 * px, 3 * px), Size(px * 0.6f, 4 * px))
-            drawRect(Color(0xFFE84A5F), Offset(46.6f * px, 3 * px), Size(3 * px, 2 * px))
+            // snowy ground
+            r(0, gy, w, h - gy, if (night) Color(0xFF6D7BA8) else Color(0xFFDDE9F8))
+            r(0, gy, w, 1, if (night) Color(0xFF8E9BC4) else Color.White)
+            for ((x, y, len) in listOf(Triple(8, 72, 14), Triple(46, 76, 22), Triple(92, 71, 16), Triple(70, 74, 9))) {
+                r(x, y, len, 1, snowShade)
+            }
+            for ((x, y) in listOf(18 to 70, 60 to 73, 106 to 75)) {
+                r(x, y, 6, 3, Color(0xFF4A5878))
+                r(x + 1, y, 4, 1, Color(0xFF7A88A8))
+                r(x, y - 1, 6, 1, snow)
+            }
+            // light snowfall
+            if (weather != Weather.HUJAN) {
+                val fall = now / 60
+                for (i in 0 until 14) {
+                    val fx = ((i * 37 + fall / 3 + (i % 3) * kotlin.math.sin((fall + i * 9) / 20.0) * 2).toFloat()) % w
+                    val fy = ((i * 23 + fall) % gy).toFloat()
+                    r(fx, fy, 1, 1, Color.White.copy(alpha = 0.85f))
+                }
+            }
+        }
+        Place.PANTAI -> {
+            val seaTop = 42
+            val sea1 = if (night) Color(0xFF1C3D6E) else Color(0xFF2B7FC8)
+            val sea2 = if (night) Color(0xFF24508A) else Color(0xFF3B9EDB)
+            val sea3 = if (night) Color(0xFF2F6AA0) else Color(0xFF5DC3EA)
+            r(0, seaTop, w, 6, sea1)
+            r(0, seaTop + 6, w, 6, sea2)
+            r(0, seaTop + 12, w, 8, sea3)
+            // a far island
+            r(16, seaTop - 3, 16, 3, if (night) Color(0xFF1F4A44) else Color(0xFF3E8A6B))
+            r(21, seaTop - 5, 7, 2, if (night) Color(0xFF1F4A44) else Color(0xFF3E8A6B))
+            // sun glitter on the water
+            for (i in 0 until 7) {
+                val gx = 96 + ((i * 5 + now / 300) % 18)
+                val gyy = seaTop + 2 + i * 2
+                if (((now / 200 + i) % 3).toInt() != 0) r(gx, gyy, 2 + i % 2, 1, Color.White.copy(alpha = 0.7f))
+            }
+            // rolling foam lines
+            val wave = (now / 160) % 12
+            for (x in 0 until w step 12) {
+                r((x + wave) % w, seaTop + 5, 5, 1, Color(0xFFCFF2FF).copy(alpha = 0.8f))
+                r((x + 6 - wave + w) % w, seaTop + 11, 4, 1, Color(0xFFCFF2FF).copy(alpha = 0.7f))
+                r((x + 3 + wave) % w, seaTop + 16, 3, 1, Color(0xFFE6FAFF).copy(alpha = 0.7f))
+            }
+            // sand, wet edge and a wash of foam sliding in and out
+            val sand = if (night) Color(0xFFB8A77A) else Color(0xFFFFE6A6)
+            val wash = 1.5f + 1.5f * kotlin.math.sin(now / 700.0).toFloat()
+            r(0, 62, w, h - 62, sand)
+            r(0, 62, w, 1 + wash, if (night) Color(0xFF9C8C64) else Color(0xFFE8C987))
+            r(0, 61 + wash, w, 1, Color(0xFFF4FCFF))
+            for (i in 0 until 30) {
+                r((i * 37) % w, 66 + (i * 13) % (h - 67), 1, 1, if (night) Color(0xFF9C8C64) else Color(0xFFE0C077))
+            }
+            // a palm tree with a curved trunk
+            val trunk = Color(0xFF8B5E3C)
+            for (k in 0 until 20) {
+                val y = 72f - k * 2
+                val x = 8f + (k * k) / 60f
+                r(x, y, 3, 2.2f, trunk)
+                r(x, y, 3, 0.5f, Color(0xFF6B4226))
+            }
+            val leaf = if (night) Color(0xFF2B6B3E) else Color(0xFF3E9A52)
+            val leafLight = if (night) Color(0xFF3E8A52) else Color(0xFF6BCB77)
+            val sway = (kotlin.math.sin(now / 600.0) * 1.2).toFloat()
+            for (dir in listOf(-1, 1)) {
+                for (j in 0 until 13) r(15 + dir * j, 30 + (j * j) / 14f + sway * j / 12f, 2, 1.5f, leaf)
+                for (j in 0 until 9) r(15 + dir * j, 27 + (j * j) / 26f + sway * j / 12f, 2, 1.2f, leafLight)
+            }
+            r(13, 31, 2, 2, Color(0xFF6B4226))
+            r(16, 32, 2, 2, Color(0xFF6B4226))
+            // shells and a starfish
+            r(40, 72, 3, 2, Color(0xFFFF8FA3))
+            r(41, 71, 1, 1, Color(0xFFFFC2CF))
+            r(88, 74, 5, 1, Color(0xFFF7A34B))
+            r(90, 72, 1, 5, Color(0xFFF7A34B))
+            r(110, 70, 2, 2, Color(0xFFFFF6D6))
+        }
+        Place.HUTAN -> {
+            // far hills, then a row of dark tree tops
+            val hill = if (night) Color(0xFF24503A) else Color(0xFF8CCB96)
+            for (c in 0 until w) {
+                val hh = 12 + 4 * kotlin.math.sin(c / 9.0) + 3 * kotlin.math.sin(c / 4.3)
+                r(c, 50 - hh, 1, hh + 10, hill)
+            }
+            val back = if (night) Color(0xFF1A3D2A) else Color(0xFF4F9E5A)
+            for (i in 0 until 12) disc(i * 11f + (i * 7) % 5, 46f + (i * 3) % 4, 7, back)
+            r(0, 46, w, 14, back)
+            // light rays through the trees
+            if (!night && weather != Weather.HUJAN) {
+                for (i in 0 until 3) r(30 + i * 30, 0, 5, 58, Color.White.copy(alpha = 0.10f))
+            }
+            // grass
+            val grass = if (night) Color(0xFF3E7A4A) else Color(0xFF6BCB77)
+            val grassDark = if (night) Color(0xFF2E5E38) else Color(0xFF4FAE5C)
+            r(0, 58, w, h - 58, grass)
+            r(0, 58, w, 1, if (night) Color(0xFF5A9A66) else Color(0xFF9BE3A0))
+            for (x in 0 until w step 3) r(x, 56 + (x * 7) % 3, 1, 2, grassDark)
+            for (i in 0 until 20) r((i * 29) % w, 62 + (i * 11) % (h - 63), 2, 1, grassDark)
+            // big trees on both sides
+            val leafDark = if (night) Color(0xFF173A26) else Color(0xFF2F7D3F)
+            val leaf = if (night) Color(0xFF24533A) else Color(0xFF3E9A52)
+            val leafLight = if (night) Color(0xFF2F6A48) else Color(0xFF6BCB77)
+            for ((tx, th) in listOf(6 to 40, 116 to 44, 62 to 30)) {
+                val topY = 58f - th
+                r(tx - 2, topY + 10, 5, th - 10, Color(0xFF8B5E3C))
+                r(tx + 2, topY + 10, 1, th - 10, Color(0xFF6B4226))
+                disc(tx.toFloat(), topY + 6, 10, leafDark)
+                disc(tx - 3f, topY + 3, 7, leaf)
+                disc(tx - 5f, topY + 1, 3, leafLight)
+            }
+            // flowers and a mushroom
+            listOf(20 to 68, 46 to 74, 84 to 66, 100 to 72).forEachIndexed { i, (x, y) ->
+                r(x, y + 1, 1, 3, grassDark)
+                r(x - 1, y, 3, 1, if (i % 2 == 0) Color(0xFFFF8FA3) else Color(0xFFB79CFF))
+                r(x, y - 1, 1, 3, if (i % 2 == 0) Color(0xFFFF8FA3) else Color(0xFFB79CFF))
+                r(x, y, 1, 1, Color(0xFFFFD23F))
+            }
+            r(74, 74, 2, 3, Color(0xFFF5E6D3))
+            r(72, 72, 6, 2, Color(0xFFE84A5F))
+            r(73, 72, 1, 1, Color.White)
+            // a butterfly fluttering
+            val bx = 60 + 20 * kotlin.math.sin(now / 900.0)
+            val by = 28 + 6 * kotlin.math.sin(now / 300.0)
+            val wing = if ((now / 150) % 2 == 0L) 3f else 1.5f
+            r(bx - wing, by, wing, 2, Color(0xFFFFD23F))
+            r(bx + 1, by, wing, 2, Color(0xFFFFD23F))
+            r(bx, by, 1, 2, Pal.outline)
         }
     }
 
     if (weather == Weather.HUJAN) {
-        val fall = ((now / 90) % 8).toInt()
-        for (i in 0 until 18) {
-            val rx = (i * 7 + fall) % SCENE_W
-            val ry = (i * 5 + fall * 3) % 30
-            drawRect(Color(0xFFCFE8FF), Offset(rx * px, ry * px), Size(px * 0.5f, px * 1.5f))
+        val fall = ((now / 90) % 16).toInt()
+        for (i in 0 until 30) {
+            val rx = (i * 13 + fall) % w
+            val ry = (i * 9 + fall * 3) % gy
+            r(rx, ry, 0.6f, 3, Color(0xFFCFE8FF))
         }
     }
 
@@ -516,17 +864,7 @@ private fun DrawScope.drawTrip(g: Game, now: Long, px: Float, hour: Int) {
     drawRect(Color(0x99FFFFFF), Offset((x - 1 - puff) * px, (groundY - 1) * px), Size(2 * px, px))
     drawRect(Color(0x66FFFFFF), Offset((x - 4 - puff) * px, (groundY - 2) * px), Size(px, px))
 
-    // countdown banner
-    val left = Engine.tripSecondsLeft(g, now)
-    val text = "${place.label} - pulang ${Engine.clock(left)}"
-    val cell = (px * 0.4f).roundToInt().coerceAtLeast(1).toFloat()
-    val w = PixelFont.lineWidth(text.length, cell)
-    val bx = (size.width - w) / 2f
-    drawRect(Pal.outline, Offset(bx - 3 * cell, cell), Size(w + 6 * cell, 12 * cell))
-    drawRect(Pal.panel, Offset(bx - 2 * cell, 2 * cell), Size(w + 4 * cell, 10 * cell))
-    drawPixelText(text, bx, 3 * cell, cell, Pal.ink)
-
-    // progress bar along the bottom
+    // progress bar along the bottom (the countdown itself is in the header)
     val barY = (SCENE_H - 2.5f) * px
     drawRect(Pal.outline, Offset(2 * px, barY), Size((SCENE_W - 4) * px, 2 * px))
     drawRect(Pal.yellow, Offset(2.3f * px, barY + 0.3f * px), Size((SCENE_W - 4.6f) * progress * px, 1.4f * px))

@@ -49,10 +49,8 @@ private enum class BathStep(val hint: String) {
 }
 
 val BATH_INFO = listOf(
-    "Mandi bikin pet bersih lagi (Bersih jadi penuh) dan sedikit lebih senang.",
-    "Caranya: sabuni dulu dengan mengusap badannya, lalu bilas pakai pancuran, terakhir keringkan dengan handuk.",
-    "Pet yang kotor terlalu lama bisa sakit.",
-    "Pup di lantai kamar dibersihkan dengan mengetuknya langsung di kamar.",
+    "Usap sabun, bilas, lalu keringkan.",
+    "Kotor terlalu lama = bisa sakit.",
 )
 
 /** The bathroom: soap the pet with your finger, rinse with the shower, rub dry with a towel. */

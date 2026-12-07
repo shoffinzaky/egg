@@ -34,6 +34,7 @@ import com.telurku.app.game.Achievement
 import com.telurku.app.game.Crop
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Game
+import com.telurku.app.game.Meta
 import com.telurku.app.game.Recipe
 import com.telurku.app.game.Weather
 import kotlin.math.sin
@@ -148,14 +149,10 @@ private const val PER_PAGE = 4
 private fun plotX(slot: Int) = 2f + slot * 15.5f
 
 val GARDEN_INFO = listOf(
-    "Ketuk petak kosong lalu pilih benih. Harga benih dibayar pakai koin.",
-    "Tiap benih punya waktu tumbuh sendiri. Hitung mundurnya terlihat di bawah gambar kebun.",
-    "Siram tanaman supaya tumbuh 1,5x lebih cepat. Tanah yang basah jadi gelap dan berkilau.",
-    "Saat hujan semua tanaman tersiram sendiri.",
-    "Kalau sudah matang, tanaman berkilau. Ketuk untuk panen. Hasilnya masuk Dapur.",
-    "Hasil panen bisa dimasak jadi menu, dijual di Pasar, atau (wortel, jagung, stroberi, tomat) langsung dimakan.",
-    "Kebun punya 2 halaman. Buka petak baru dengan koin, sampai 8 petak.",
-    "Waktu tetap berjalan walau aplikasi ditutup.",
+    "Tanam benih, siram biar 1,5x lebih cepat.",
+    "Hujan = tersiram sendiri.",
+    "Berkilau = siap panen. Hasil masuk Dapur.",
+    "Petak dan benih baru terbuka saat naik level.",
 )
 
 /**
@@ -240,7 +237,11 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit) {
                     locked -> {
                         PixelText("Petak ${i + 1} terkunci", size = 15)
                         PixelText(
-                            if (i == g.plotsOwned) "Buka dengan ${Engine.PLOT_PRICES[i]} koin" else "Buka petak sebelumnya dulu",
+                            when {
+                                i != g.plotsOwned -> "Buka petak sebelumnya dulu"
+                                i >= Meta.maxPlots(g) -> "Buka di Level ${i - 2}"
+                                else -> "Buka dengan ${Engine.PLOT_PRICES[i]} koin"
+                            },
                             size = 12, color = Color(0xFF7A6A8A),
                         )
                     }
@@ -269,7 +270,7 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit) {
             }
             Spacer(Modifier.width(6.dp))
             when {
-                locked -> if (i == g.plotsOwned) {
+                locked -> if (i == g.plotsOwned && i < Meta.maxPlots(g)) {
                     PixelButton("Buka", Pal.yellow, enabled = g.coins >= Engine.PLOT_PRICES[i]) {
                         Sound.play(if (Engine.buyPlot(g)) Sfx.BUY else Sfx.WRONG)
                         onChange()
@@ -315,15 +316,20 @@ private fun SeedPicker(g: Game, now: Long, onPick: (Crop) -> Unit) {
                 Canvas(Modifier.padding(end = 6.dp).width(30.dp).height(30.dp)) {
                     drawSprite(CropArt.grown(c), CropArt.PAL, 0f, 0f, size.width / 8f)
                 }
+                val open = Meta.level(g) >= c.level
                 Column(Modifier.weight(1f)) {
                     PixelText("${c.label} - ${c.seedPrice} koin", size = 14)
-                    PixelText(
-                        "Tumbuh ${Engine.clock(realSec)} (disiram ${Engine.clock(realSec * 2 / 3)}). Panen ${c.harvest}, jual ${c.food.sell} koin/buah.",
-                        size = 11, color = Color(0xFF5A6A4A),
-                    )
-                    PixelText("Bahan untuk: $uses", size = 11, color = Color(0xFF5A6A4A))
+                    if (!open) {
+                        PixelText("Buka di Level ${c.level}", size = 11, color = Color(0xFF7A6A8A))
+                    } else {
+                        PixelText(
+                            "Tumbuh ${Engine.clock(realSec)} · panen ${c.harvest} · jual ${c.food.sell}",
+                            size = 11, color = Color(0xFF5A6A4A),
+                        )
+                        PixelText("Untuk: $uses", size = 11, color = Color(0xFF5A6A4A))
+                    }
                 }
-                PixelButton("Tanam", Pal.green, enabled = g.coins >= c.seedPrice) { onPick(c) }
+                if (open) PixelButton("Tanam", Pal.green, enabled = g.coins >= c.seedPrice) { onPick(c) }
             }
         }
         if (Engine.weatherAt(now) == Weather.HUJAN) PixelText("Sedang hujan: benih langsung tersiram!", size = 11, color = Color(0xFF3A7AB0))
@@ -545,19 +551,16 @@ private fun DrawScope.drawGarden(
 @Composable
 fun AchievementScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
+    Column(Modifier.fillMaxSize()) {
     Column(
         Modifier
-            .fillMaxSize()
+            .weight(1f)
             .verticalScroll(rememberScrollState())
             .padding(12.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            PixelText("PRESTASI", size = 22, color = Pal.yellow, modifier = Modifier.weight(1f))
-            PixelButton("Kembali", Pal.mint) { onBack() }
-        }
+        PixelText("PRESTASI", size = 22, color = Pal.yellow)
         Spacer(Modifier.height(4.dp))
         PixelText("${g.unlocked.size} dari ${Achievement.entries.size} terbuka  |  ${g.coins} koin", size = 15, color = Pal.mint)
-        PixelText("Prestasi yang selesai bisa diambil hadiah koinnya.", size = 12, color = Pal.grey)
         Spacer(Modifier.height(8.dp))
         val sorted = Achievement.entries.sortedBy {
             when {
@@ -600,6 +603,8 @@ fun AchievementScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
         }
         Spacer(Modifier.height(16.dp))
     }
+    BackBar(onBack)
+    }
 }
 
 /** Three small goals every day, each with a coin reward, plus a bonus for all three. */
@@ -607,9 +612,10 @@ fun AchievementScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
 fun MissionScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
     Engine.refreshMissions(g)
+    Column(Modifier.fillMaxSize()) {
     Column(
         Modifier
-            .fillMaxSize()
+            .weight(1f)
             .verticalScroll(rememberScrollState())
             .padding(12.dp)
     ) {
@@ -618,14 +624,11 @@ fun MissionScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
             InfoButton(
                 "Misi harian",
                 listOf(
-                    "Tiap hari ada 3 misi baru. Misi berganti tengah malam.",
-                    "Kerjakan seperti biasa: beri makan, panen, masak, jualan di Pasar, dan lainnya.",
-                    "Kalau selesai, ketuk Ambil untuk dapat koin.",
-                    "Selesaikan ketiganya untuk bonus +${Engine.MISSION_BONUS} koin.",
+                    "3 misi baru tiap hari.",
+                    "Selesai = ketuk Ambil.",
+                    "Semua beres = bonus +${Engine.MISSION_BONUS} koin.",
                 ),
             )
-            Spacer(Modifier.width(6.dp))
-            PixelButton("Kembali", Pal.mint) { onBack() }
         }
         Spacer(Modifier.height(4.dp))
         PixelText("${g.coins} koin  |  ${g.missionsDone} misi selesai", size = 15, color = Pal.mint)
@@ -676,5 +679,7 @@ fun MissionScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
             }
         }
         Spacer(Modifier.height(16.dp))
+    }
+    BackBar(onBack)
     }
 }

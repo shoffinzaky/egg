@@ -56,7 +56,7 @@ object Store {
     }
 
     private fun toJson(g: Game): JSONObject = JSONObject().apply {
-        put("version", 6)
+        put("version", 7)
         put("name", g.name)
         put("species", g.species.name)
         put("trait", g.trait.name)
@@ -148,6 +148,28 @@ object Store {
         put("wishLeft", g.wishLeft)
         put("wishCooldown", g.wishCooldown)
         put("wishesDone", g.wishesDone)
+        put("xp", g.xp)
+        put("levelPaid", g.levelPaid)
+        put("outfit", g.outfit?.name ?: "")
+        put("streak", g.streak)
+        put("themeSets", JSONArray(g.themeSets.map { it.name }))
+        put("giftBox", g.giftBox)
+        put("giftTimer", g.giftTimer)
+        put("birthdayDone", g.birthdayDone)
+        put("bestFish", g.bestFish)
+        put("bestRush", g.bestRush)
+        put("album", JSONArray().apply {
+            g.album.forEach { ph ->
+                put(JSONObject().apply {
+                    put("title", ph.title)
+                    put("species", ph.species.name)
+                    put("stage", ph.stage.name)
+                    put("form", ph.form.name)
+                    put("day", ph.day)
+                    put("time", ph.time)
+                })
+            }
+        })
         put("discovered", JSONArray(g.discovered.toList()))
         put("memories", JSONArray().apply {
             g.memories.forEach { m ->
@@ -271,6 +293,38 @@ object Store {
         wishLeft = o.optInt("wishLeft", 0)
         wishCooldown = o.optInt("wishCooldown", 90)
         wishesDone = o.optInt("wishesDone", 0)
+        if (o.has("xp")) {
+            xp = o.optInt("xp", 0)
+            levelPaid = o.optInt("levelPaid", 1)
+        } else {
+            // saves from before v7: give XP for what was already done, without paying old level rewards
+            xp = totalMeals * 2 + totalBaths * 3 + gamesPlayed * 4 + harvests * 3 + cooks * 4 +
+                stallSales * 4 + trips * 6 + missionsDone * 8 + claimed.size * 10 + (generation - 1) * 40
+            levelPaid = Meta.levelOf(xp)
+        }
+        outfit = enumOrNull<Accessory>(o.optString("outfit", ""))
+        streak = o.optInt("streak", 0)
+        readSet(o, "themeSets", themeSets)
+        giftBox = o.optBoolean("giftBox", false)
+        giftTimer = o.optInt("giftTimer", 240)
+        birthdayDone = o.optBoolean("birthdayDone", ageMinutes >= Meta.BIRTHDAY_MIN)
+        bestFish = o.optInt("bestFish", 0)
+        bestRush = o.optInt("bestRush", 0)
+        o.optJSONArray("album")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val ph = arr.optJSONObject(i) ?: continue
+                album.add(
+                    Photo(
+                        title = ph.optString("title", ""),
+                        species = enumOf(ph.optString("species"), Species.KUCING),
+                        stage = enumOf(ph.optString("stage"), Stage.BAYI),
+                        form = enumOf(ph.optString("form"), Form.BIASA),
+                        day = ph.optInt("day", 1),
+                        time = ph.optLong("time", 0L),
+                    )
+                )
+            }
+        }
         o.optJSONArray("discovered")?.let { arr ->
             for (i in 0 until arr.length()) discovered.add(arr.optString(i))
         }

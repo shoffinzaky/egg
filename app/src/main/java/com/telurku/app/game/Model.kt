@@ -24,8 +24,17 @@ enum class DecorSlot(val label: String) {
     DAPUR("Hiasan dapur"),
 }
 
+/** Style sets in the shop. Each item is bought on its own; a full set gives a bonus. */
+enum class Theme(val label: String, val level: Int, val desc: String) {
+    KLASIK("Klasik", 2, "Rumah tempo dulu"),
+    TROPIS("Tropis", 3, "Pantai dan pulau"),
+    KERAJAAN("Kerajaan", 4, "Kastil dan ksatria"),
+    MASA_DEPAN("Masa Depan", 5, "Robot dan neon"),
+    ANGKASA("Angkasa", 6, "Bintang dan roket"),
+}
+
 /** Room decorations. Walls and rugs: one at a time. Furniture and kitchen items: any number. */
-enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val desc: String) {
+enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val desc: String, val theme: Theme? = null) {
     DINDING_BIRU("Dinding Biru Langit", DecorSlot.DINDING, 40, "Dinding biru muda yang sejuk."),
     DINDING_HIJAU("Dinding Hijau Daun", DecorSlot.DINDING, 40, "Dinding hijau yang segar."),
     DINDING_BINTANG("Dinding Bintang", DecorSlot.DINDING, 70, "Dinding malam penuh bintang."),
@@ -44,6 +53,26 @@ enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val des
     LAMPU_GANTUNG("Lampu Gantung", DecorSlot.DAPUR, 50, "Lampu hangat di atas kompor."),
     TIRAI("Tirai Kotak-kotak", DecorSlot.DAPUR, 30, "Tirai merah putih di jendela dapur."),
     POT_KEMANGI("Pot Kemangi", DecorSlot.DAPUR, 25, "Tanaman kecil di jendela dapur."),
+    DINDING_KLASIK("Wallpaper Klasik", DecorSlot.DINDING, 70, "Wallpaper merah anggur bermotif.", Theme.KLASIK),
+    KARPET_PERSIA("Karpet Persia", DecorSlot.KARPET, 80, "Karpet bermotif tua.", Theme.KLASIK),
+    GRAMOFON("Gramofon", DecorSlot.PERABOT, 110, "Memutar lagu lama.", Theme.KLASIK),
+    TEKO_ANTIK("Teko Antik", DecorSlot.DAPUR, 60, "Teko tembaga di meja dapur.", Theme.KLASIK),
+    DINDING_BAMBU("Dinding Bambu", DecorSlot.DINDING, 70, "Dinding anyaman bambu.", Theme.TROPIS),
+    TIKAR_PANDAN("Tikar Pandan", DecorSlot.KARPET, 60, "Tikar anyaman yang sejuk.", Theme.TROPIS),
+    PAPAN_SELANCAR("Papan Selancar", DecorSlot.PERABOT, 100, "Siap ke pantai!", Theme.TROPIS),
+    KERANJANG_BUAH("Keranjang Buah", DecorSlot.DAPUR, 55, "Buah segar di jendela.", Theme.TROPIS),
+    DINDING_BATU("Dinding Kastil", DecorSlot.DINDING, 90, "Batu kastil yang kokoh.", Theme.KERAJAAN),
+    KARPET_MERAH("Karpet Kerajaan", DecorSlot.KARPET, 90, "Karpet merah bertepi emas.", Theme.KERAJAAN),
+    PERISAI("Perisai dan Pedang", DecorSlot.PERABOT, 130, "Hiasan dinding ksatria.", Theme.KERAJAAN),
+    OBOR("Obor Dinding", DecorSlot.DAPUR, 70, "Api kecil yang berkedip.", Theme.KERAJAAN),
+    DINDING_NEON("Dinding Neon", DecorSlot.DINDING, 110, "Garis neon yang menyala.", Theme.MASA_DEPAN),
+    LANTAI_HOLO("Karpet Hologram", DecorSlot.KARPET, 110, "Berkilau berganti warna.", Theme.MASA_DEPAN),
+    ROBOT_MINI("Robot Mini", DecorSlot.PERABOT, 150, "Robot kecil yang mondar-mandir.", Theme.MASA_DEPAN),
+    LAYAR_HOLO("Layar Hologram", DecorSlot.DAPUR, 90, "Layar resep melayang.", Theme.MASA_DEPAN),
+    DINDING_GALAKSI("Dinding Galaksi", DecorSlot.DINDING, 130, "Galaksi ungu berkilau.", Theme.ANGKASA),
+    KARPET_BULAN("Karpet Bulan", DecorSlot.KARPET, 120, "Permukaan bulan berkawah.", Theme.ANGKASA),
+    ROKET_MAINAN("Roket Gantung", DecorSlot.PERABOT, 160, "Roket kecil tergantung.", Theme.ANGKASA),
+    LAMPU_PLANET("Lampu Planet", DecorSlot.DAPUR, 100, "Planet bercincin bercahaya.", Theme.ANGKASA),
 }
 
 enum class Weather(val label: String) { CERAH("Cerah"), BERAWAN("Berawan"), HUJAN("Hujan") }
@@ -104,6 +133,7 @@ enum class Food(
     val snack: Boolean = false,
     val sell: Int = 0,
     val edible: Boolean = true,
+    val level: Int = 1,
 ) {
     NASI("Nasi", FoodKind.FEED, 0, 25, 2, 1),
     BUAH("Buah", FoodKind.FEED, 5, 15, 4, 6),
@@ -119,12 +149,12 @@ enum class Food(
 
     TELUR("Telur", FoodKind.GROCERY, 4, sell = 2, edible = false),
     SUSU("Susu", FoodKind.GROCERY, 5, 10, 10, 4, sell = 2),
-    TEPUNG("Tepung", FoodKind.GROCERY, 3, sell = 1, edible = false),
-    GULA("Gula", FoodKind.GROCERY, 2, sell = 1, edible = false),
-    KEJU("Keju", FoodKind.GROCERY, 8, 10, 12, 2, sell = 4),
+    TEPUNG("Tepung", FoodKind.GROCERY, 3, sell = 1, edible = false, level = 2),
+    GULA("Gula", FoodKind.GROCERY, 2, sell = 1, edible = false, level = 2),
+    KEJU("Keju", FoodKind.GROCERY, 8, 10, 12, 2, sell = 4, level = 3),
     BAWANG("Bawang", FoodKind.GROCERY, 2, sell = 1, edible = false),
-    COKELAT("Cokelat", FoodKind.GROCERY, 6, 5, 20, -1, snack = true, sell = 3),
-    MIE("Mie", FoodKind.GROCERY, 4, sell = 2, edible = false),
+    COKELAT("Cokelat", FoodKind.GROCERY, 6, 5, 20, -1, snack = true, sell = 3, level = 4),
+    MIE("Mie", FoodKind.GROCERY, 4, sell = 2, edible = false, level = 3),
 
     SUP_WORTEL("Sup Wortel", FoodKind.DISH, 0, 40, 12, 10, sell = 12),
     JAGUNG_BAKAR("Jagung Bakar", FoodKind.DISH, 0, 32, 16, 3, sell = 8),
@@ -174,12 +204,12 @@ enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val starter: Boolea
 }
 
 /** Garden crops: seed price, growing time in game minutes, harvest amount. */
-enum class Crop(val label: String, val seedPrice: Int, val growMinutes: Int, val harvest: Int, val food: Food) {
+enum class Crop(val label: String, val seedPrice: Int, val growMinutes: Int, val harvest: Int, val food: Food, val level: Int = 1) {
     WORTEL("Wortel", 3, 20, 2, Food.WORTEL),
     JAGUNG("Jagung", 6, 45, 3, Food.JAGUNG),
     STROBERI("Stroberi", 10, 90, 3, Food.STROBERI),
-    TOMAT("Tomat", 4, 30, 2, Food.TOMAT),
-    KENTANG("Kentang", 7, 60, 3, Food.KENTANG),
+    TOMAT("Tomat", 4, 30, 2, Food.TOMAT, 2),
+    KENTANG("Kentang", 7, 60, 3, Food.KENTANG, 3),
 }
 
 /** One garden plot. [grown] counts game minutes of growth; watering makes it grow 1.5x faster. */
@@ -260,12 +290,24 @@ enum class Achievement(val label: String, val desc: String, val reward: Int) {
     PASAR_10("Juragan Pasar", "Laku 10 kali di kios Pasar.", 40),
     KEBUN_PENUH("Kebun Luas", "Buka semua 8 petak kebun.", 60),
     MISI_10("Rajin Misi", "Selesaikan 10 misi harian.", 50),
+    LEVEL_5("Naik Kelas", "Capai Level 5.", 60),
+    TEMA_LENGKAP("Gaya Lengkap", "Lengkapi satu tema di Toko.", 80),
+    BERUNTUN_7("Setia Tiap Hari", "Main 7 hari berturut-turut.", 70),
+    NELAYAN("Nelayan Cilik", "Dapat 10 ikan dalam satu kali Mancing.", 40),
+    KOKI_KILAT("Koki Kilat", "Layani 8 pelanggan di Masak Kilat.", 40),
     BELANJA_20("Pelanggan Setia", "Beli 20 bahan di Supermarket.", 20),
     KEINGINAN_5("Pengertian", "Penuhi 5 keinginan pet.", 40),
 }
 
 /** Wearable items. Bought once, kept across generations. [hat] items sit on the head. */
-enum class Accessory(val label: String, val price: Int, val hat: Boolean = false) {
+/** [outfit] items are clothes worn on the body, next to one head/face item. */
+enum class Accessory(
+    val label: String,
+    val price: Int,
+    val hat: Boolean = false,
+    val outfit: Boolean = false,
+    val theme: Theme? = null,
+) {
     PITA("Pita", 30),
     BUNGA("Bunga Telinga", 30),
     DASI_KUPU("Dasi Kupu-kupu", 35),
@@ -281,7 +323,27 @@ enum class Accessory(val label: String, val price: Int, val hat: Boolean = false
     TOPI_PENYIHIR("Topi Penyihir", 80, hat = true),
     TOPI_KOBOI("Topi Koboi", 90, hat = true),
     MAHKOTA_EMAS("Mahkota Emas", 150, hat = true),
+    TOPI_BOWLER("Topi Bundar", 70, hat = true, theme = Theme.KLASIK),
+    JAS_KLASIK("Jas Klasik", 90, outfit = true, theme = Theme.KLASIK),
+    TOPI_JERAMI("Topi Jerami", 70, hat = true, theme = Theme.TROPIS),
+    BAJU_PANTAI("Kemeja Pantai", 85, outfit = true, theme = Theme.TROPIS),
+    HELM_KSATRIA("Helm Ksatria", 100, hat = true, theme = Theme.KERAJAAN),
+    ZIRAH("Baju Zirah", 120, outfit = true, theme = Theme.KERAJAAN),
+    VISOR("Kacamata Neon", 110, theme = Theme.MASA_DEPAN),
+    BAJU_ROBOT("Baju Robot", 130, outfit = true, theme = Theme.MASA_DEPAN),
+    HELM_ASTRONOT("Helm Astronot", 140, hat = true, theme = Theme.ANGKASA),
+    BAJU_ASTRONOT("Baju Astronot", 150, outfit = true, theme = Theme.ANGKASA),
 }
+
+/** A moment kept in the photo album. */
+data class Photo(
+    val title: String,
+    val species: Species,
+    val stage: Stage,
+    val form: Form,
+    val day: Int,
+    val time: Long,
+)
 
 data class Memory(
     val name: String,
@@ -389,6 +451,20 @@ class Game {
     var wishLeft: Int = 0                    // game minutes before the wish is forgotten
     var wishCooldown: Int = 90               // game minutes until the next wish
     var wishesDone: Int = 0
+
+    // v7: player level, outfits, daily streak, surprises, album
+    var xp: Int = 0
+    var levelPaid: Int = 1                   // highest level whose reward was given
+    var outfit: Accessory? = null
+    var streak: Int = 0
+    val themeSets: MutableSet<Theme> = mutableSetOf()
+    var giftBox: Boolean = false
+    var giftTimer: Int = 240                 // game minutes until the next surprise box
+    val album: MutableList<Photo> = mutableListOf()
+    var birthdayDone: Boolean = false
+    var bestFish: Int = 0
+    var bestRush: Int = 0
+    var lastLevelUp: Int = 0                 // shown once by the UI, not saved
 
     var soundOn: Boolean = true
     var musicOn: Boolean = true
