@@ -109,6 +109,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 9 | 6dcc37f | sukses | **v0.6** (ruangan, Racik/Buku Menu, Supermarket, Pasar, kamar mandi, kebun 2 halaman, misi, nama egg). APK 1,14 MB. Lolos pada percobaan pertama. |
 | 8 | 8b30617 | sukses | **v0.5** (masukan pengguna: masak, jual, 3 game baru, hitung mundur, huruf pixel, 9 aksesori, perbaikan koin). APK 1,08 MB. Kunci permanen. Peringatan: `enableStrongSkippingMode` usang, tetap jalan. |
 | 7 | f38eddc | sukses | File rilis sekarang `egg.apk`, ikon telur lebih besar. APK 1,07 MB. |
 | 6 | 765014a | sukses | **v0.4** (suara, prestasi, kebun, jalan-jalan, R8, targetSdk 35). **APK 1,07 MB.** Kunci permanen. Perlu diuji: simpanan lama tetap terbaca setelah R8. |
