@@ -135,7 +135,7 @@ enum class Food(
     val edible: Boolean = true,
     val level: Int = 1,
 ) {
-    NASI("Nasi", FoodKind.FEED, 0, 25, 2, 1),
+    NASI("Nasi", FoodKind.FEED, 3, 25, 2, 1),
     BUAH("Buah", FoodKind.FEED, 5, 15, 4, 6),
     IKAN("Ikan", FoodKind.FEED, 8, 35, 6, 2),
     KUE("Kue", FoodKind.FEED, 4, 10, 15, 0, snack = true),

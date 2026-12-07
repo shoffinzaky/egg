@@ -117,6 +117,9 @@
 | 51 | v7.1: ukuran tombol seragam (min 84x50 dp, huruf 13; tab 12); coba aksesori hanya 1 barang, bisa Batal | done (belum diuji) | `PixelButton` pakai `defaultMinSize` |
 | 52 | v7.2: awan/benda bergerak tidak lagi keluar dari gambar | done (belum diuji) | Semua `Canvas` diberi `clipToBounds()` (Compose tidak memotong gambar di luar kotak secara otomatis). |
 | 53 | v7.2: Pedagang lebih detail: gerobak + pedagang bergambar halus, penjelasan singkat, tiap barang ada gambar pratinjau (pet memakai / kamar / dapur), jenis, tema, harga biasa vs sekarang, catatan level Butik; barang yang dibeli tetap di gerobak sebagai "Terjual" | done (belum diuji) | `drawMerchant`, `OfferRow`; simpanan baru `merchantDay`, `merchantSold`. |
+| 54 | v7.3: Butik dihapus dari Kota; aksesori, baju, dan dekorasi dibeli lewat tombol Dekorasi di Kamar (layar DEKORASI: tab Ruangan / Aksesori). Kota: Toko, Supermarket, Pedagang, Jalan2 (2x2) | done (belum diuji) | `DecorScreen` di `ui/Shop.kt`, `Screen.SHOP` |
+| 55 | v7.3: tembok dapur tembus (bagian kanan bawah tidak tergambar) diperbaiki: ubin tembok sampai lantai + list bawah | done (belum diuji) | `drawKitchen` |
+| 56 | v7.3: Nasi tidak gratis lagi (3 koin), supaya pemain berusaha | done (belum diuji) | `Food.NASI` harga 3 |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

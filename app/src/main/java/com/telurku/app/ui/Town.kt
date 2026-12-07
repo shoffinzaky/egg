@@ -46,18 +46,17 @@ const val TOWN_SUPER = 0
 const val TOWN_TOKO = 1
 const val TOWN_TRIPS = 2
 const val TOWN_MERCHANT = 3
-const val TOWN_BUTIK = 4
 
-/** Outside: Toko (your stall), Supermarket, Butik, travelling merchant, and trips. */
+/** Outside: Toko (your stall), Supermarket, travelling merchant, and trips. */
 @Composable
-fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) -> Unit, butikTab: Int = 0) {
+fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) -> Unit) {
     val away = g.exploring != null
     val shown = if (away) TOWN_TRIPS else tab
     val tabs = listOf(
-        TOWN_TOKO to "Toko", TOWN_SUPER to "Supermarket", TOWN_BUTIK to "Butik",
+        TOWN_TOKO to "Toko", TOWN_SUPER to "Supermarket",
         TOWN_MERCHANT to "Pedagang", TOWN_TRIPS to "Jalan2",
     )
-    for (row in tabs.chunked(3)) {
+    for (row in tabs.chunked(2)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((i, label) in row) {
                 val badge = !away && i == TOWN_MERCHANT && shown != TOWN_MERCHANT && Meta.merchantHere(now)
@@ -66,7 +65,6 @@ fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) 
                     enabled = !away || i == TOWN_TRIPS, textSize = 12, badge = badge,
                 ) { Sound.play(Sfx.TAP); setTab(i) }
             }
-            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
         Spacer(Modifier.height(6.dp))
     }
@@ -78,7 +76,6 @@ fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) 
         TOWN_SUPER -> Supermarket(g, now, onChange)
         TOWN_TOKO -> Market(g, now, onChange)
         TOWN_MERCHANT -> Merchant(g, now, onChange)
-        TOWN_BUTIK -> ButikPanel(g, onChange, butikTab)
         else -> Trips(g, now, onChange)
     }
 }
@@ -520,7 +517,7 @@ private fun Merchant(g: Game, now: Long, onChange: () -> Unit) {
         Column {
             PixelText("Pedagang Keliling", size = 15)
             PixelText("Jual 3 barang tema tiap hari, 25% lebih murah.", size = 12, color = Color(0xFF7A6A8A))
-            PixelText("Barang yang di Butik masih terkunci level pun bisa dibeli di sini.", size = 12, color = Color(0xFF7A6A8A))
+            PixelText("Barang yang di Dekorasi masih terkunci level pun bisa dibeli di sini.", size = 12, color = Color(0xFF7A6A8A))
         }
     }
     Spacer(Modifier.height(6.dp))
@@ -589,7 +586,7 @@ private fun OfferRow(g: Game, o: Offer, now: Long, onChange: () -> Unit) {
             } else {
                 PixelText("Biasa ${o.basePrice} koin", size = 11, color = Color(0xFF9A8AAA))
                 PixelText("Sekarang ${o.price} koin", size = 14, color = Color(0xFFB0603C))
-                if (!Meta.themeOpen(g, theme)) PixelText("Di Butik: Level ${theme?.level}", size = 11, color = Color(0xFFC0406A))
+                if (!Meta.themeOpen(g, theme)) PixelText("Di Dekorasi: Level ${theme?.level}", size = 11, color = Color(0xFFC0406A))
             }
         }
         if (!sold) {

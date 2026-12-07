@@ -315,12 +315,13 @@ private fun MenuBook(g: Game) {
 fun DrawScope.drawKitchen(placed: Set<Decor>, now: Long, px: Float) {
     val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
     val night = Engine.isNight(hour)
-    // wall tiles
-    drawRect(Color(0xFFFFF6E0), Offset.Zero, Size(KIT_W * px, 21 * px))
-    for (y in 0 until 21 step 4) for (x in 0 until 64 step 4) {
+    // wall tiles, all the way down to the floor (nothing behind the room may show through)
+    drawRect(Color(0xFFFFF6E0), Offset.Zero, Size(KIT_W * px, 30 * px))
+    for (y in 0 until 30 step 4) for (x in 0 until 64 step 4) {
         drawRect(Color(0xFFE9DFC9), Offset(x * px, y * px), Size(px * 0.4f, 4 * px))
         drawRect(Color(0xFFE9DFC9), Offset(x * px, y * px), Size(4 * px, px * 0.4f))
     }
+    drawRect(Color(0xFFC9B48E), Offset(0f, 28.8f * px), Size(KIT_W * px, 1.2f * px))
     // floor
     drawRect(Color(0xFFD9C3A0), Offset(0f, 30 * px), Size(KIT_W * px, 4 * px))
     for (x in 0 until 64 step 6) drawRect(Color(0xFFC4AC86), Offset(x * px, 30 * px), Size(3 * px, 2 * px))

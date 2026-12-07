@@ -49,16 +49,33 @@ import com.telurku.app.game.Store
 import com.telurku.app.game.Meta
 import com.telurku.app.game.Theme
 
-/** Butik (in the town): accessories and outfits for the pet, decorations for the rooms. Grouped by theme. */
+/** Dekorasi (from the bedroom): decorations for the rooms, and accessories/outfits for the pet. Grouped by theme. */
 @Composable
-fun ButikPanel(g: Game, onChange: () -> Unit, initialTab: Int = 0) {
-    var tab by remember { mutableStateOf(initialTab) }   // 0 accessories, 1 decor
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        PixelButton("Aksesori", if (tab == 0) Pal.mint else Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); tab = 0 }
-        PixelButton("Dekorasi", if (tab == 1) Pal.mint else Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); tab = 1 }
+fun DecorScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
+    BackHandler { onBack() }
+    var tab by remember { mutableStateOf(0) }   // 0 rooms, 1 accessories
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(12.dp)
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PixelText("DEKORASI", size = 22, color = Pal.yellow, modifier = Modifier.weight(1f))
+                PixelText("${g.coins} koin", size = 16, color = Pal.yellow)
+            }
+            if (g.message.isNotBlank()) PixelText(g.message, size = 13, color = Color.White)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PixelButton("Ruangan", if (tab == 0) Pal.mint else Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); tab = 0 }
+                PixelButton("Aksesori", if (tab == 1) Pal.mint else Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); tab = 1 }
+            }
+            Spacer(Modifier.height(8.dp))
+            if (tab == 0) DecorShop(g, onChange) else AccessoryShop(g, onChange)
+        }
+        BackBar(onBack)
     }
-    Spacer(Modifier.height(8.dp))
-    if (tab == 1) DecorShop(g, onChange) else AccessoryShop(g, onChange)
 }
 
 /** The bottom "Kembali" bar used by full screens. */

@@ -101,10 +101,11 @@ sesuai cara kamu merawatnya.
 
 ### Perbaikan 0.7.1
 
-- **Kota** jadi satu menu luar: Toko, Supermarket, Butik (aksesori, baju, dekorasi), Pedagang, Jalan2.
+- **Kota** jadi satu menu luar: Toko, Supermarket, Pedagang, Jalan2. Aksesori, baju, dan dekorasi dibeli lewat tombol **Dekorasi** di Kamar.
   Saat pet pergi, kamar kosong dan pet hanya terlihat di Jalan2; menu Kota lain ditutup sampai pet pulang.
 - Latar Toko dan Supermarket lebih halus. Header lebih besar dan menampilkan kabar terbaru.
 - Tombol "?" dihapus, "Lainnya" jadi "Pengaturan", ukuran tombol seragam, coba aksesori satu per satu.
+- Nasi tidak gratis lagi (3 koin). Tembok dapur tidak tembus lagi.
 
 ## Catatan teknis
 

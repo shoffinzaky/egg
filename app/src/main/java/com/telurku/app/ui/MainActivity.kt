@@ -116,7 +116,6 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
     var screen by remember { mutableStateOf(Screen.HOME) }
     var room by remember { mutableStateOf(Room.KAMAR) }
     var townTab by remember { mutableStateOf(TOWN_TOKO) }
-    var butikTab by remember { mutableStateOf(0) }
     BackHandler(enabled = screen != Screen.HOME || room != Room.KAMAR) {
         if (screen != Screen.HOME) screen = Screen.HOME else room = Room.KAMAR
     }
@@ -128,16 +127,7 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
             .safeDrawingPadding()
     ) {
         when (screen) {
-            Screen.HOME -> HomeScreen(g, room, { room = it }, townTab, { townTab = it }, butikTab, onChange) { s, tab ->
-                if (s == Screen.SHOP) {
-                    // decorations live in the Butik, in the town
-                    butikTab = tab
-                    townTab = TOWN_BUTIK
-                    room = Room.KOTA
-                } else {
-                    screen = s
-                }
-            }
+            Screen.HOME -> HomeScreen(g, room, { room = it }, townTab, { townTab = it }, onChange) { s, _ -> screen = s }
             Screen.CATCH -> CatchGame(g) { caught ->
                 Engine.advance(g)
                 Engine.finishCatch(g, caught)
@@ -186,7 +176,7 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
                 onChange()
                 screen = Screen.HOME
             }
-            Screen.SHOP -> Unit
+            Screen.SHOP -> DecorScreen(g, onChange) { screen = Screen.HOME }
             Screen.MORE -> MoreScreen(g, onChange) { screen = Screen.HOME }
             Screen.TRACK -> TrackGame(
                 g,
@@ -221,7 +211,6 @@ private fun HomeScreen(
     setRoom: (Room) -> Unit,
     townTab: Int,
     setTownTab: (Int) -> Unit,
-    butikTab: Int,
     onChange: () -> Unit,
     go: (Screen, Int) -> Unit,
 ) {
@@ -279,7 +268,7 @@ private fun HomeScreen(
                 Room.DAPUR -> KitchenPanel(g, now, onChange)
                 Room.MANDI -> BathPanel(g, now, onChange)
                 Room.KEBUN -> GardenPanel(g, now, onChange)
-                Room.KOTA -> TownPanel(g, now, onChange, townTab, setTownTab, butikTab)
+                Room.KOTA -> TownPanel(g, now, onChange, townTab, setTownTab)
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -473,7 +462,7 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
                 if (g.sick) {
                     PixelButton("Obat", Pal.green, Modifier.weight(1f), badge = true) { act({ Engine.medicine(g) }, Sfx.MEDICINE) }
                 }
-                PixelButton("Dekorasi", Pal.mint, Modifier.weight(1f), enabled = !away) { Sound.play(Sfx.TAP); go(Screen.SHOP, 1) }
+                PixelButton("Dekorasi", Pal.mint, Modifier.weight(1f), enabled = !away) { Sound.play(Sfx.TAP); go(Screen.SHOP, 0) }
                 PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.KOLEKSI, 0) }
             }
         }
