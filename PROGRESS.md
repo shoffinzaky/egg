@@ -124,6 +124,10 @@
 | 58 | v8 Kantor Pos: surat teks bebas (maks 300) + 8 stiker bawaan + hadiah (koin/1 makanan), perangko pakai koin (Biasa 5 koin tiba 4-8 jam, Kilat 20 koin tiba 1 jam), maks 3 surat/hari; Kotak Pos (Masuk/Terkirim), surat disimpan di HP | done (belum diuji) | `net/SocialStore.kt` (prefs `telurku_social`). Surat dihapus dari server setelah dibuka. |
 | 59 | v8 Notifikasi surat tiba dan permintaan teman (cek tiap 30 menit) | done (belum diuji) | `CareWorker.friendEvents` |
 | 60 | Aturan keamanan database | todo (pengguna) | Isi `database.rules.json` ditempel di Firebase console → Realtime Database → Rules → Publish. Login Anonymous harus aktif. |
+| 61 | v8.1: Kebun jadi **Halaman**; halaman pertama = Depan Rumah (rumah, pagar, pet di luar) dengan kotak surat merah yang bergoyang + bendera naik saat ada surat. Ketuk kotak surat → layar KOTAK SURAT (Masuk / Riwayat) | done (belum diuji) | `ui/Post.kt` `FrontYard`, `MailboxScreen`; `GardenPanel` halaman 0..2 |
+| 62 | v8.1: Kirim surat hanya di Kota > **Kantor Pos** (dikunci saat pet pergi): pilih teman → tulis di kertas bergaris + tempel stiker → pilih perangko bergambar (Telur/Bunga 5 koin 4-8 jam, Gunung 10 koin 2-4 jam, Kilat 20 koin 1 jam) + hadiah → animasi kertas dilipat, masuk amplop, perangko, stempel "TOK!", dibawa merpati | done (belum diuji) | `PostOfficePanel`, `WriteLetterScreen`, `SendingLetter`; surat menyimpan field `stamp` |
+| 63 | v8.1: Animasi buka surat (amplop bergoyang, segel hati lepas, tutup terbuka, kertas keluar, koin/kilau) + tampilan baca seperti surat asli (kertas bergaris, garis margin, lipatan, perangko + cap pos, stiker, "Salam sayang" + gambar pet) | done (belum diuji) | `OpeningLetter`, `LetterView` |
+| 64 | v8.1: Menu Teman hanya urusan teman (kode, tambah, daftar, hapus/blokir) | done (belum diuji) | `ui/Friends.kt` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

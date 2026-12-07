@@ -46,18 +46,20 @@ const val TOWN_SUPER = 0
 const val TOWN_TOKO = 1
 const val TOWN_TRIPS = 2
 const val TOWN_MERCHANT = 3
+const val TOWN_POST = 4
 
 /** Outside: Toko (your stall), Supermarket, travelling merchant, and trips. */
 @Composable
-fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) -> Unit) {
+fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) -> Unit, onWrite: () -> Unit) {
     val away = g.exploring != null
     val shown = if (away) TOWN_TRIPS else tab
     val tabs = listOf(
-        TOWN_TOKO to "Toko", TOWN_SUPER to "Supermarket",
-        TOWN_MERCHANT to "Pedagang", TOWN_TRIPS to "Jalan2",
+        TOWN_TOKO to "Toko", TOWN_SUPER to "Supermarket", TOWN_MERCHANT to "Pedagang",
+        TOWN_POST to "Kantor Pos", TOWN_TRIPS to "Jalan2",
     )
-    for (row in tabs.chunked(2)) {
+    for (row in tabs.chunked(3)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (row.size < 3) Spacer(Modifier.weight(0.5f))
             for ((i, label) in row) {
                 val badge = !away && i == TOWN_MERCHANT && shown != TOWN_MERCHANT && Meta.merchantHere(now)
                 PixelButton(
@@ -65,23 +67,25 @@ fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) 
                     enabled = !away || i == TOWN_TRIPS, textSize = 12, badge = badge,
                 ) { Sound.play(Sfx.TAP); setTab(i) }
             }
+            if (row.size < 3) Spacer(Modifier.weight(0.5f))
         }
         Spacer(Modifier.height(6.dp))
     }
     if (away) {
-        PixelText("Tunggu ${g.name} pulang untuk belanja.", size = 12, color = Pal.grey)
+        PixelText("Tunggu ${g.name} pulang dulu.", size = 12, color = Pal.grey)
         Spacer(Modifier.height(6.dp))
     }
     when (shown) {
         TOWN_SUPER -> Supermarket(g, now, onChange)
         TOWN_TOKO -> Market(g, now, onChange)
         TOWN_MERCHANT -> Merchant(g, now, onChange)
+        TOWN_POST -> PostOfficePanel(g, now, onWrite)
         else -> Trips(g, now, onChange)
     }
 }
 
 /** Sky, clouds or stars, and a row of little houses and trees, drawn with half-size pixels down to [groundY]. */
-private fun DrawScope.drawTownBack(now: Long, px: Float, groundY: Float) {
+internal fun DrawScope.drawTownBack(now: Long, px: Float, groundY: Float) {
     val hour = java.util.Calendar.getInstance().apply { timeInMillis = now }.get(java.util.Calendar.HOUR_OF_DAY)
     val night = Engine.isNight(hour)
     val s = px / 2f

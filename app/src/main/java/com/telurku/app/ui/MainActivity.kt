@@ -52,7 +52,7 @@ import com.telurku.app.game.Meta
 import com.telurku.app.net.Social
 import kotlinx.coroutines.delay
 
-private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, FISH, RUSH, TRACK, KOLEKSI, SHOP, MORE, PRESTASI, MISI, TEMAN }
+private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, FISH, RUSH, TRACK, KOLEKSI, SHOP, MORE, PRESTASI, MISI, TEMAN, SURAT, TULIS }
 
 class MainActivity : ComponentActivity() {
 
@@ -195,6 +195,8 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
             Screen.PRESTASI -> AchievementScreen(g, onChange) { screen = Screen.HOME }
             Screen.MISI -> MissionScreen(g, onChange) { screen = Screen.HOME }
             Screen.TEMAN -> FriendsScreen(g, onChange) { screen = Screen.HOME }
+            Screen.SURAT -> MailboxScreen(g, onChange) { screen = Screen.HOME }
+            Screen.TULIS -> WriteLetterScreen(g, onChange) { screen = Screen.HOME }
         }
         if (g.lastLevelUp > 0) {
             val lv = g.lastLevelUp
@@ -272,8 +274,8 @@ private fun HomeScreen(
                 Room.KAMAR -> BedroomPanel(g, now, onChange, go)
                 Room.DAPUR -> KitchenPanel(g, now, onChange)
                 Room.MANDI -> BathPanel(g, now, onChange)
-                Room.KEBUN -> GardenPanel(g, now, onChange)
-                Room.KOTA -> TownPanel(g, now, onChange, townTab, setTownTab)
+                Room.KEBUN -> GardenPanel(g, now, onChange) { go(Screen.SURAT, 0) }
+                Room.KOTA -> TownPanel(g, now, onChange, townTab, setTownTab) { go(Screen.TULIS, 0) }
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -285,13 +287,13 @@ private fun HomeScreen(
                 val sold = g.stall.any { it.sold(now) }
                 for (r in Room.entries) {
                     val badge = when (r) {
-                        Room.KEBUN -> ripe
+                        Room.KEBUN -> ripe || Social.inbox.any { it.arrived(now) }
                         Room.KOTA -> sold || Meta.merchantHere(now)
                         Room.MANDI -> g.clean < 40 && g.stage != Stage.TELUR
                         Room.DAPUR -> g.wish != null
                         Room.KAMAR -> g.poops > 0 || g.sick || g.giftBox
                     }
-                    PixelButton(r.label, if (room == r) r.color else Color(0xFF8A80A0), Modifier.weight(1f), textSize = 12, badge = badge && room != r) {
+                    PixelButton(r.label, if (room == r) r.color else Color(0xFF8A80A0), Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = badge && room != r) {
                         Sound.play(Sfx.TAP)
                         setRoom(r)
                     }
@@ -305,7 +307,7 @@ private fun HomeScreen(
                 PixelButton("Prestasi", Pal.yellow, Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = Engine.claimable(g) > 0) {
                     Sound.play(Sfx.TAP); go(Screen.PRESTASI, 0)
                 }
-                val social = Social.requests.isNotEmpty() || Social.inbox.any { it.arrived(System.currentTimeMillis()) }
+                val social = Social.requests.isNotEmpty()
                 PixelButton("Teman", Pal.mint, Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = social) {
                     Sound.play(Sfx.TAP); go(Screen.TEMAN, 0)
                 }
@@ -482,7 +484,7 @@ private enum class Room(val label: String, val color: Color) {
     KAMAR("Kamar", Pal.pink),
     DAPUR("Dapur", Pal.orange),
     MANDI("Mandi", Pal.blue),
-    KEBUN("Kebun", Pal.green),
+    KEBUN("Halaman", Pal.green),
     KOTA("Kota", Pal.yellow),
 }
 

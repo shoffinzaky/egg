@@ -16,6 +16,7 @@ data class Letter(
     val gift: String,
     val sentAt: Long,
     val arriveAt: Long,
+    val stamp: String = "",
 )
 
 /**
@@ -70,6 +71,7 @@ object SocialStore {
                 Letter(
                     l.optString("id"), l.optString("other"), l.optString("otherCode"), l.optString("text"),
                     l.optString("sticker"), l.optString("gift"), l.optLong("sentAt"), l.optLong("arriveAt"),
+                    l.optString("stamp"),
                 )
             )
         }
@@ -81,6 +83,7 @@ object SocialStore {
                 JSONObject()
                     .put("id", l.id).put("other", l.other).put("otherCode", l.otherCode).put("text", l.text)
                     .put("sticker", l.sticker).put("gift", l.gift).put("sentAt", l.sentAt).put("arriveAt", l.arriveAt)
+                    .put("stamp", l.stamp)
             )
         }
     }

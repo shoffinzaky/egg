@@ -154,8 +154,9 @@ private fun plotX(slot: Int) = 2f + slot * 15.5f
  * and shiny), and harvest into the pantry. Each plot shows a countdown.
  */
 @Composable
-fun GardenPanel(g: Game, now: Long, onChange: () -> Unit) {
-    var page by remember { mutableIntStateOf(0) }
+fun GardenPanel(g: Game, now: Long, onChange: () -> Unit, onMailbox: () -> Unit) {
+    var view by remember { mutableIntStateOf(0) }    // 0 = front of the house, 1..2 = garden pages
+    val page = (view - 1).coerceAtLeast(0)
     var choosing by remember { mutableIntStateOf(-1) }
     val wateredAt = remember { HashMap<Int, Long>() }
     val harvestedAt = remember { HashMap<Int, Long>() }
@@ -180,11 +181,15 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit) {
     }
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PixelButton("<", Pal.green, enabled = page > 0) { Sound.play(Sfx.TAP); page = 0; choosing = -1 }
-        PixelText("Kebun ${page + 1}/2", size = 16, color = Color.White, modifier = Modifier.weight(1f), center = true)
-        PixelButton(">", Pal.green, enabled = page < 1) { Sound.play(Sfx.TAP); page = 1; choosing = -1 }
+        PixelButton("<", Pal.green, enabled = view > 0) { Sound.play(Sfx.TAP); view--; choosing = -1 }
+        PixelText(if (view == 0) "Depan Rumah" else "Kebun $view/2", size = 16, color = Color.White, modifier = Modifier.weight(1f), center = true)
+        PixelButton(">", Pal.green, enabled = view < 2) { Sound.play(Sfx.TAP); view++; choosing = -1 }
     }
     Spacer(Modifier.height(6.dp))
+    if (view == 0) {
+        FrontYard(g, now, onMailbox)
+        return
+    }
 
     Box(Modifier.fillMaxWidth().pixelBorder()) {
         Canvas(

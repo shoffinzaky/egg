@@ -114,6 +114,12 @@ sesuai cara kamu merawatnya.
 - **Kantor Pos**: tulis surat + stiker + hadiah. Perangko dibayar koin (Biasa tiba 4-8 jam, Kilat 1 jam). Maks 3 surat sehari.
 - Notifikasi saat surat tiba atau ada yang ingin berteman. Butuh internet hanya untuk fitur Teman.
 
+### Perbaikan 0.8.1
+
+- **Halaman** (dulu Kebun): layar pertama depan rumah dengan **kotak surat** yang bergoyang saat ada surat. Ketuk untuk membuka surat dan melihat riwayat.
+- Kirim surat di **Kota > Kantor Pos**: tulis di kertas surat, tempel stiker, pilih perangko bergambar, lalu surat dicap "TOK!" dan dibawa merpati.
+- Animasi buka amplop, dan surat tampil seperti kertas surat asli.
+
 ## Catatan teknis
 
 - Kotlin + Jetpack Compose. Semua gambar pixel ditulis di kode (`game/SpriteData.kt`).

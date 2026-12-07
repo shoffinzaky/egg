@@ -49,6 +49,7 @@ data class Mail(
     val gift: String,
     val sentAt: Long,
     val delay: Int,
+    val stamp: String = "",
 ) {
     val arriveAt: Long get() = sentAt + delay * 60_000L
     fun arrived(now: Long) = now >= arriveAt
@@ -199,6 +200,7 @@ object Social {
                         str(c, "sticker"), str(c, "gift"),
                         (c.child("sentAt").value as? Long) ?: 0L,
                         ((c.child("delay").value as? Long) ?: 0L).toInt(),
+                        str(c, "stamp"),
                     )
                 )
             }
@@ -293,7 +295,7 @@ object Social {
     }
 
     /** Sends a letter; it can be opened after [delayMinutes]. [gift]: "", "COIN:25" or "FOOD:STROBERI:1". */
-    suspend fun sendLetter(to: String, text: String, sticker: String, gift: String, delayMinutes: Int): Boolean {
+    suspend fun sendLetter(to: String, text: String, sticker: String, gift: String, delayMinutes: Int, stamp: String): Boolean {
         val u = uid ?: return false
         if (to in blocked) return false
         return try {
@@ -307,6 +309,7 @@ object Social {
                     "sticker" to sticker,
                     "gift" to gift,
                     "delay" to delayMinutes,
+                    "stamp" to stamp,
                     "sentAt" to ServerValue.TIMESTAMP,
                 )
             ).await()
