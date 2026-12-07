@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -32,6 +33,9 @@ import com.telurku.app.game.Food
 import com.telurku.app.game.FoodKind
 import com.telurku.app.game.Game
 import com.telurku.app.game.Meta
+import com.telurku.app.game.DecorSlot
+import com.telurku.app.game.Offer
+import com.telurku.app.game.Rarity
 import com.telurku.app.game.Place
 import com.telurku.app.game.PriceLevel
 import com.telurku.app.game.Recipe
@@ -147,7 +151,7 @@ private fun DrawScope.drawTownBack(now: Long, px: Float, groundY: Float) {
 @Composable
 private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
     Box(Modifier.fillMaxWidth().pixelBorder()) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(64f / 28f)) {
+        Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 28f)) {
             drawSupermarket(now, size.width / 64f)
         }
     }
@@ -190,7 +194,7 @@ private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
 private fun Market(g: Game, now: Long, onChange: () -> Unit) {
     var picking by remember { mutableIntStateOf(-1) }
     Box(Modifier.fillMaxWidth().pixelBorder()) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(64f / 30f)) {
+        Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 30f)) {
             drawMarket(g, now, size.width / 64f)
         }
     }
@@ -502,60 +506,205 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
     Spacer(Modifier.height(16.dp))
 }
 
-/** The travelling merchant: here a few hours a day, sells theme items cheaper, even ones not unlocked yet. */
+/** The travelling merchant: here a few hours a day, sells 3 theme items a day cheaper, even ones not unlocked yet. */
 @Composable
 private fun Merchant(g: Game, now: Long, onChange: () -> Unit) {
     val here = Meta.merchantHere(now)
     Box(Modifier.fillMaxWidth().pixelBorder()) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(64f / 18f)) {
-            val px = size.width / 64f
-            drawRect(Color(0xFFBFE6FF), Offset.Zero, size)
-            drawRect(Color(0xFFC9A86A), Offset(0f, 15 * px), Size(size.width, 3 * px))
-            if (here) {
-                // a cart with a striped roof
-                for (x in 0 until 22 step 4) {
-                    drawRect(if (x % 8 == 0) Color(0xFF9B7BFF) else Color.White, Offset((22 + x) * px, 3 * px), Size(4 * px, 2 * px))
-                }
-                drawRect(Pal.outline, Offset(23 * px, 5 * px), Size(px, 8 * px))
-                drawRect(Pal.outline, Offset(42 * px, 5 * px), Size(px, 8 * px))
-                drawRect(Pal.outline, Offset(21.5f * px, 9.5f * px), Size(23 * px, 4 * px))
-                drawRect(Color(0xFFB97A4B), Offset(22 * px, 10 * px), Size(22 * px, 3 * px))
-                for (k in 0 until 4) {
-                    val bob = if (((now / 300 + k) % 2).toInt() == 0) 0f else 0.4f
-                    drawRect(listOf(Pal.yellow, Pal.pink, Pal.mint, Pal.blue)[k], Offset((26 + k * 4) * px, (7.5f + bob) * px), Size(2 * px, 2 * px))
-                }
-                drawRect(Pal.outline, Offset(25 * px, 13 * px), Size(3 * px, 3 * px))
-                drawRect(Pal.outline, Offset(38 * px, 13 * px), Size(3 * px, 3 * px))
-                drawBuyer(48f, 15f, px, 4, now, true)
-            } else {
-                drawPixelText("TUTUP", 22 * px, 7 * px, px * 0.9f, Pal.ink)
-            }
+        Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 26f)) {
+            drawMerchant(now, size.width / 64f, here)
         }
     }
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(6.dp))
+    Box(Modifier.fillMaxWidth().pixelPanel(Color(0xFFFFF0B3)).padding(8.dp)) {
+        Column {
+            PixelText("Pedagang Keliling", size = 15)
+            PixelText("Jual 3 barang tema tiap hari, 25% lebih murah.", size = 12, color = Color(0xFF7A6A8A))
+            PixelText("Barang yang di Butik masih terkunci level pun bisa dibeli di sini.", size = 12, color = Color(0xFF7A6A8A))
+        }
+    }
+    Spacer(Modifier.height(6.dp))
     if (!here) {
-        PixelText("Pedagang datang lagi dalam ${Engine.clock(Meta.merchantSeconds(now))}.", size = 13, color = Color.White)
+        PixelText("Datang lagi dalam ${Engine.clock(Meta.merchantSeconds(now))}", size = 14, color = Pal.yellow)
         Spacer(Modifier.height(16.dp))
         return
     }
-    PixelText("Pergi dalam ${Engine.clock(Meta.merchantSeconds(now))} · diskon 25%", size = 13, color = Pal.yellow)
-    Spacer(Modifier.height(6.dp))
+    PixelText("Pergi dalam ${Engine.clock(Meta.merchantSeconds(now))}", size = 14, color = Pal.yellow)
+    Spacer(Modifier.height(4.dp))
     val offers = Meta.offers(g, now)
-    if (offers.isEmpty()) PixelText("Semua barang sudah kamu punya!", size = 13, color = Color.White)
-    for (o in offers) {
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                PixelText(o.label + if (o.acc?.outfit == true) " (baju)" else "", size = 15)
-                PixelText("Tema ${o.theme?.label ?: "-"} · ${o.basePrice} > ${o.price} koin", size = 11, color = Color(0xFF7A6A8A))
+    if (offers.isEmpty()) PixelText("Semua barang tema sudah kamu punya!", size = 13, color = Color.White)
+    for (o in offers) OfferRow(g, o, now, onChange)
+    Spacer(Modifier.height(16.dp))
+}
+
+/** One item of the merchant: a picture of it in use, what it is, the old and new price, and Beli. */
+@Composable
+private fun OfferRow(g: Game, o: Offer, now: Long, onChange: () -> Unit) {
+    val sold = Meta.soldToday(g, o, now)
+    val acc = o.acc
+    val decor = o.decor
+    val theme = o.theme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 3.dp)
+            .pixelPanel(if (sold) Color(0xFFDCEFD8) else Pal.panel)
+            .padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(96.dp).pixelBorder()) {
+            if (acc != null) {
+                Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(1f).background(Color(0xFFFFE9C7))) {
+                    val px = size.width / 20f
+                    val stage = if (g.stage == Stage.TELUR) Stage.BAYI else g.stage
+                    drawPetOf(
+                        g.species, stage, g.form, Rarity.BIASA, 2 * px, 3 * px, px,
+                        accessory = if (acc.outfit) null else acc,
+                        outfit = if (acc.outfit) acc else null,
+                    )
+                }
+            } else if (decor != null && decor.slot == DecorSlot.DAPUR) {
+                Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
+                    drawKitchen(g.placedDecor + decor, now, size.width / KIT_W)
+                }
+            } else if (decor != null) {
+                val shown = g.placedDecor.filter { decor.slot == DecorSlot.PERABOT || it.slot != decor.slot }.toSet() + decor
+                PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), placed = shown)
             }
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            PixelText(o.label, size = 15)
+            val kind = when {
+                acc?.outfit == true -> "Baju"
+                acc != null -> "Topi / aksesori"
+                decor?.slot == DecorSlot.DINDING -> "Dinding kamar"
+                decor?.slot == DecorSlot.KARPET -> "Karpet kamar"
+                decor?.slot == DecorSlot.DAPUR -> "Hiasan dapur"
+                else -> "Perabot kamar"
+            }
+            PixelText("$kind · Tema ${theme?.label ?: "-"}", size = 11, color = Color(0xFF7A6A8A))
+            if (sold) {
+                PixelText("Terjual ke kamu", size = 13, color = Color(0xFF3E9A52))
+            } else {
+                PixelText("Biasa ${o.basePrice} koin", size = 11, color = Color(0xFF9A8AAA))
+                PixelText("Sekarang ${o.price} koin", size = 14, color = Color(0xFFB0603C))
+                if (!Meta.themeOpen(g, theme)) PixelText("Di Butik: Level ${theme?.level}", size = 11, color = Color(0xFFC0406A))
+            }
+        }
+        if (!sold) {
+            Spacer(Modifier.width(6.dp))
             PixelButton("Beli", Pal.yellow, enabled = g.coins >= o.price) {
                 Sound.play(if (Meta.buyOffer(g, o)) Sfx.BUY else Sfx.WRONG)
                 onChange()
             }
         }
     }
-    Spacer(Modifier.height(16.dp))
+}
+
+/** The merchant's cart on the road, with half-size pixels; a closed sign when he is away. */
+private fun DrawScope.drawMerchant(now: Long, px: Float, here: Boolean) {
+    drawTownBack(now, px, 18f)
+    val s = px / 2f
+    fun r(x: Number, y: Number, rw: Number, rh: Number, c: Color) =
+        drawRect(c, Offset(x.toFloat() * s, y.toFloat() * s), Size(rw.toFloat() * s + 0.4f, rh.toFloat() * s + 0.4f))
+    fun disc(cx: Float, cy: Float, rad: Int, c: Color) {
+        for (dy in -rad..rad) {
+            val half = kotlin.math.sqrt((rad * rad - dy * dy).toFloat())
+            r(cx - half, cy + dy, half * 2, 1, c)
+        }
+    }
+    val gy = 36
+    // road
+    r(0, gy, 128, 16, Color(0xFFD9C3A0))
+    r(0, gy, 128, 1, Color(0xFFE9D7B8))
+    for (x in 0 until 128 step 9) r(x + 3, gy + 6 + (x % 3) * 2, 3, 1, Color(0xFFC4AC86))
+
+    if (!here) {
+        // a little signpost
+        r(62, gy - 14, 2, 15, Color(0xFF6B4226))
+        r(44, gy - 24, 38, 12, Pal.outline)
+        r(45, gy - 23, 36, 10, Color(0xFFE8C987))
+        val cell = px * 0.4f
+        drawPixelText("TUTUP", 63 * s - PixelFont.lineWidth(5, cell) / 2, (gy - 21) * s, cell, Pal.ink)
+        // a few leaves blowing past
+        for (i in 0 until 3) {
+            val lx = ((now / 40 + i * 47) % 150) - 10
+            val ly = gy - 6 + 3 * kotlin.math.sin((now / 300.0) + i).toFloat()
+            r(lx, ly, 2, 1, Color(0xFF8BC34A))
+        }
+        return
+    }
+
+    val cx = 12
+    val cw = 52
+    val top = gy - 18
+    // canopy poles and a striped canopy with scallops
+    r(cx + 2, top - 12, 1.5f, 13, Color(0xFF6B4226))
+    r(cx + cw - 4, top - 12, 1.5f, 13, Color(0xFF6B4226))
+    for (k in 0 until 9) {
+        val c = if (k % 2 == 0) Color(0xFF9B7BFF) else Color.White
+        r(cx - 3 + k * 6.5f, top - 14, 6.5f, 5, c)
+        r(cx - 2 + k * 6.5f, top - 9, 4.5f, 1.5f, c)
+    }
+    r(cx - 3, top - 14.5f, 58.5f, 0.8f, Pal.outline)
+    // little goods hanging from the canopy, swinging
+    val hang = listOf(Color(0xFFFFD23F), Color(0xFFFF8FA3), Color(0xFF7FD4C1), Color(0xFF7FC8F8))
+    for (k in 0 until 4) {
+        val sw = (kotlin.math.sin(now / 500.0 + k) * 0.8).toFloat()
+        r(cx + 9 + k * 11 + sw, top - 8, 0.5f, 2.5f, Pal.outline)
+        r(cx + 7.5f + k * 11 + sw, top - 5.5f, 3.5f, 3, hang[k])
+    }
+    // boxes of goods on the cart
+    val box = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF9B7BFF), Color(0xFF7FC8F8))
+    for (k in 0 until 5) {
+        val y = top - 4 + (k % 2)
+        r(cx + 2 + k * 10, y, 7, 4 - (k % 2), Pal.outline)
+        r(cx + 2.5f + k * 10, y + 0.5f, 6, 3 - (k % 2), box[k])
+    }
+    // the cart
+    r(cx - 1, top - 1, cw + 2, 13, Pal.outline)
+    r(cx, top, cw, 11, Color(0xFFB97A4B))
+    r(cx, top, cw, 1.2f, Color(0xFFD9935A))
+    for (y in top + 3 until top + 11 step 3) r(cx, y, cw, 0.6f, Color(0xFF8B5E3C))
+    // price tag
+    r(cx + cw - 22, top + 2, 20, 8, Pal.outline)
+    r(cx + cw - 21.5f, top + 2.5f, 19, 7, Color(0xFFE84A5F))
+    val tagCell = px * 0.33f
+    drawPixelText("-25%", (cx + cw - 12) * s - PixelFont.lineWidth(4, tagCell) / 2, (top + 3.6f) * s, tagCell, Color.White)
+    // handle and wheels
+    r(cx + cw + 1, top + 4, 10, 1.2f, Color(0xFF6B4226))
+    for (wx in listOf(cx + 9, cx + cw - 9)) {
+        disc(wx.toFloat(), (gy - 3).toFloat(), 5, Pal.outline)
+        disc(wx.toFloat(), (gy - 3).toFloat(), 4, Color(0xFF8B5E3C))
+        r(wx - 4, gy - 3.3f, 8, 0.6f, Color(0xFF5A3E2B))
+        r(wx - 0.3f, gy - 7, 0.6f, 8, Color(0xFF5A3E2B))
+        disc(wx.toFloat(), (gy - 3).toFloat(), 1, Color(0xFFFFD23F))
+    }
+
+    // the merchant: hat, mustache, teal coat, waving
+    val mx = 86
+    val wave = ((now / 350) % 2).toInt()
+    r(mx + 2, gy - 8, 2, 8, Color(0xFF3B2A4A))
+    r(mx + 6, gy - 8, 2, 8, Color(0xFF3B2A4A))
+    r(mx, gy - 20, 10, 13, Pal.outline)
+    r(mx + 1, gy - 19, 8, 11, Color(0xFF4FA3A5))
+    r(mx + 1, gy - 12, 8, 1, Color(0xFFFFD23F))
+    r(mx + 10, gy - 19 - wave * 3, 2, 7, Pal.outline)
+    r(mx + 10.4f, gy - 18.6f - wave * 3, 1.2f, 6, Color(0xFF4FA3A5))
+    r(mx + 1, gy - 28, 8, 8, Pal.outline)
+    r(mx + 2, gy - 27, 6, 6, Color(0xFFFFE2B8))
+    r(mx + 3, gy - 25, 1, 1, Pal.outline)
+    r(mx + 6, gy - 25, 1, 1, Pal.outline)
+    r(mx + 3, gy - 23, 4, 1, Color(0xFF6B4226))
+    r(mx - 1, gy - 29, 12, 1.5f, Color(0xFF7A3E9A))
+    r(mx + 1, gy - 33, 8, 4, Color(0xFF9B7BFF))
+    r(mx + 1, gy - 30.5f, 8, 1, Color(0xFFFFD23F))
+    // speech bubble
+    val bob = if (((now / 600) % 2).toInt() == 0) 0f else 1f
+    r(mx + 13, gy - 34 + bob, 28, 10, Pal.outline)
+    r(mx + 13.5f, gy - 33.5f + bob, 27, 9, Color.White)
+    r(mx + 12, gy - 28 + bob, 2, 2, Color.White)
+    val bubbleCell = px * 0.33f
+    drawPixelText("MAMPIR!", (mx + 27) * s - PixelFont.lineWidth(7, bubbleCell) / 2, (gy - 32 + bob) * s, bubbleCell, Pal.ink)
 }

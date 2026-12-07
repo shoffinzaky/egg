@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -105,7 +106,7 @@ private fun AccessoryShop(g: Game, onChange: () -> Unit) {
         Modifier.fillMaxWidth().pixelPanel(Color(0xFFFFE9C7)).padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(140.dp)) {
+        Canvas(Modifier.clipToBounds().size(140.dp)) {
             val px = size.width / 20f
             val stage = if (g.stage == Stage.TELUR) Stage.BAYI else g.stage
             drawPetOf(g.species, stage, g.form, Rarity.BIASA, 2 * px, 3 * px, px, accessory = head, outfit = body)
@@ -204,7 +205,7 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
         if (room == 0) {
             PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), placed = shown)
         } else {
-            Canvas(Modifier.fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
+            Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
                 val px = size.width / KIT_W
                 drawKitchen(shown, now, px)
                 drawStovePot(now, px, emptyList(), -1f)

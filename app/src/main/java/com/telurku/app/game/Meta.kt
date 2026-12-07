@@ -163,20 +163,33 @@ object Meta {
         return ((target.timeInMillis - now) / 1000).coerceAtLeast(0)
     }
 
-    /** Today's three offers: theme items the player does not own yet, even locked ones. */
+    private fun today(now: Long) = dayKey(Calendar.getInstance().apply { timeInMillis = now })
+    private fun offerKey(o: Offer) = o.acc?.let { "A:${it.name}" } ?: "D:${o.decor?.name}"
+    private fun owns(g: Game, o: Offer) = (o.acc != null && o.acc in g.owned) || (o.decor != null && o.decor in g.ownedDecor)
+
+    /** True when [o] was bought from the merchant today (it stays on the cart as "sold"). */
+    fun soldToday(g: Game, o: Offer, now: Long = System.currentTimeMillis()) =
+        g.merchantDay == today(now) && offerKey(o) in g.merchantSold
+
+    /** Today's three offers: theme items the player does not own yet (even locked ones), plus those bought today. */
     fun offers(g: Game, now: Long = System.currentTimeMillis()): List<Offer> {
-        val c = Calendar.getInstance().apply { timeInMillis = now }
-        val rnd = Random(dayKey(c).toLong() * 13 + 1)
+        val rnd = Random(today(now).toLong() * 13 + 1)
         val all = (Accessory.entries.filter { it.theme != null }.map { Offer(it, null) } +
             Decor.entries.filter { it.theme != null }.map { Offer(null, it) }).shuffled(rnd)
-        return all.filter { o -> o.acc?.let { it !in g.owned } ?: o.decor?.let { it !in g.ownedDecor } ?: false }.take(3)
+        return all.filter { o -> !owns(g, o) || soldToday(g, o, now) }.take(3)
     }
 
     fun buyOffer(g: Game, o: Offer): Boolean {
         if (!merchantHere()) { g.message = "Pedagang sudah pergi."; return false }
-        if ((o.acc != null && o.acc in g.owned) || (o.decor != null && o.decor in g.ownedDecor)) return false
+        if (owns(g, o)) return false
         if (g.coins < o.price) { g.message = "Koinnya kurang. ${o.label} harganya ${o.price} koin."; return false }
         g.coins -= o.price
+        val day = today(System.currentTimeMillis())
+        if (g.merchantDay != day) {
+            g.merchantDay = day
+            g.merchantSold.clear()
+        }
+        g.merchantSold.add(offerKey(o))
         give(g, o)
         o.decor?.let { Engine.place(g, it) }
         addXp(g, 3)

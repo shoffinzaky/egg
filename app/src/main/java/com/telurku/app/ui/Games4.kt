@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -144,7 +145,7 @@ fun FishGame(g: Game, onDone: (fish: Int, rare: Int) -> Unit) {
         Spacer(Modifier.height(8.dp))
         Box(Modifier.fillMaxWidth().pixelBorder()) {
             Canvas(
-                Modifier
+                Modifier.clipToBounds()
                     .fillMaxWidth()
                     .aspectRatio(FW / FH)
                     .pointerInput(Unit) { detectTapGestures { if (lives > 0) tap() } }
@@ -322,7 +323,7 @@ fun RushGame(g: Game, onDone: (served: Int, tips: Int) -> Unit) {
         PixelText("Dilayani: $served  Tip: $tips  Rekor: ${g.bestRush}", size = 15, color = Pal.mint)
         Spacer(Modifier.height(8.dp))
         Box(Modifier.fillMaxWidth().pixelBorder()) {
-            Canvas(Modifier.fillMaxWidth().aspectRatio(64f / 36f)) {
+            Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 36f)) {
                 @Suppress("UNUSED_VARIABLE") val f = frame
                 val px = size.width / 64f
                 val t = System.currentTimeMillis()

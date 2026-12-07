@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -198,7 +199,7 @@ fun BlocksGame(g: Game, onDone: (Int) -> Unit) {
                 .aspectRatio(BW / BH.toFloat())
                 .pixelBorder()
         ) {
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.clipToBounds().fillMaxSize()) {
                 @Suppress("UNUSED_VARIABLE") val f = frame
                 val px = size.width / BW
                 val ox = 2 * px
@@ -337,7 +338,7 @@ fun CardsGame(g: Game, onDone: (pairs: Int, moves: Int, allFound: Boolean) -> Un
                 .pixelBorder()
         ) {
             Canvas(
-                Modifier
+                Modifier.clipToBounds()
                     .fillMaxSize()
                     .pointerInput(Unit) {
                         detectTapGestures { pos ->
@@ -491,7 +492,7 @@ fun CrabGame(g: Game, onDone: (Int) -> Unit) {
                 .pixelBorder()
         ) {
             Canvas(
-                Modifier
+                Modifier.clipToBounds()
                     .fillMaxSize()
                     .pointerInput(Unit) {
                         detectTapGestures { pos ->

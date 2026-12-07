@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -82,7 +83,7 @@ fun GuessGame(g: Game, onDone: (Int, Int) -> Unit) {
                 .aspectRatio(W / H.toFloat())
                 .pixelBorder()
         ) {
-            Canvas(Modifier.fillMaxSize()) {
+            Canvas(Modifier.clipToBounds().fillMaxSize()) {
                 @Suppress("UNUSED_VARIABLE") val t = now
                 val px = size.width / W
                 drawRect(Color(0xFFFFE9C7), Offset.Zero, size)
@@ -184,7 +185,7 @@ fun JumpGame(g: Game, onDone: (Int) -> Unit) {
                 .pixelBorder()
         ) {
             Canvas(
-                Modifier
+                Modifier.clipToBounds()
                     .fillMaxSize()
                     .pointerInput(Unit) {
                         detectTapGestures {

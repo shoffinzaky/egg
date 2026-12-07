@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -144,7 +145,7 @@ fun CatchGame(g: Game, onDone: (Int) -> Unit) {
                 .pixelBorder()
         ) {
             Canvas(
-                Modifier
+                Modifier.clipToBounds()
                     .fillMaxSize()
                     .pointerInput(Unit) {
                         detectHorizontalDragGestures { _, drag ->
@@ -247,7 +248,7 @@ fun TrackGame(g: Game, onFound: () -> Unit, onCancel: () -> Unit) {
                 .pixelBorder()
         ) {
             Canvas(
-                Modifier
+                Modifier.clipToBounds()
                     .fillMaxSize()
                     .pointerInput(round) {
                         detectTapGestures { pos ->

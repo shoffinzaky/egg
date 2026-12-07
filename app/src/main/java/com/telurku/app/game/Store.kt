@@ -158,6 +158,8 @@ object Store {
         put("birthdayDone", g.birthdayDone)
         put("bestFish", g.bestFish)
         put("bestRush", g.bestRush)
+        put("merchantDay", g.merchantDay)
+        put("merchantSold", JSONArray(g.merchantSold.toList()))
         put("album", JSONArray().apply {
             g.album.forEach { ph ->
                 put(JSONObject().apply {
@@ -310,6 +312,8 @@ object Store {
         birthdayDone = o.optBoolean("birthdayDone", ageMinutes >= Meta.BIRTHDAY_MIN)
         bestFish = o.optInt("bestFish", 0)
         bestRush = o.optInt("bestRush", 0)
+        merchantDay = o.optInt("merchantDay", 0)
+        o.optJSONArray("merchantSold")?.let { arr -> for (i in 0 until arr.length()) merchantSold.add(arr.optString(i)) }
         o.optJSONArray("album")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val ph = arr.optJSONObject(i) ?: continue

@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -47,7 +48,7 @@ const val KIT_H = 34f
 /** A food's pixel art centred in a square. */
 @Composable
 fun FoodIcon(f: Food, size: Dp = 28.dp, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(size)) {
+    Canvas(modifier.size(size).clipToBounds()) {
         val (art, pal) = Sprites.food(f)
         val w = art.maxOf { it.length }
         val n = maxOf(8, w, art.size).toFloat()
@@ -74,7 +75,7 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
     }
 
     Box(Modifier.fillMaxWidth().pixelBorder()) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
+        Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
             val px = size.width / KIT_W
             drawKitchen(g.placedDecor, now, px)
             val t = if (cooking) (now - cookStart) / COOK_MS.toFloat() else -1f
@@ -284,7 +285,7 @@ private fun MenuBook(g: Game) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (known) FoodIcon(d, 32.dp, Modifier.padding(end = 6.dp))
-            else Canvas(Modifier.padding(end = 6.dp).size(32.dp)) {
+            else Canvas(Modifier.clipToBounds().padding(end = 6.dp).size(32.dp)) {
                 val (art, _) = Sprites.food(d)
                 val w = art.maxOf { it.length }
                 val px = size.width / 8f

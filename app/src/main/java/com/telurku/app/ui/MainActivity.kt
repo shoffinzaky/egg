@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -550,7 +551,7 @@ private fun CollectionScreen(g: Game, onBack: () -> Unit) {
                             Modifier.weight(1f).padding(vertical = 3.dp).pixelPanel(Color.White).padding(4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Canvas(Modifier.fillMaxWidth().aspectRatio(1f).background(Color(0xFFCDEBFF))) {
+                            Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(1f).background(Color(0xFFCDEBFF))) {
                                 val px = size.width / 18f
                                 drawRect(Color(0xFFC98B5B), androidx.compose.ui.geometry.Offset(0f, 15 * px), androidx.compose.ui.geometry.Size(size.width, 3 * px))
                                 drawPetOf(ph.species, ph.stage, ph.form, Rarity.BIASA, px, 0f, px)
@@ -602,7 +603,7 @@ private fun CollectionCell(
     modifier: Modifier,
 ) {
     Column(modifier.pixelPanel(if (known) Pal.panel else Color(0xFF4A4060)).padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
+        Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(1f)) {
             val px = size.width / 16f
             if (known) {
                 drawPetOf(species, stage, form, Rarity.BIASA, 0f, 0f, px)

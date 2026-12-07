@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -117,7 +118,7 @@ fun BathPanel(g: Game, now: Long, onChange: () -> Unit) {
     Spacer(Modifier.height(6.dp))
     Box(Modifier.fillMaxWidth().pixelBorder()) {
         Canvas(
-            Modifier
+            Modifier.clipToBounds()
                 .fillMaxWidth()
                 .aspectRatio(BATH_W / BATH_H)
                 .pointerInput(Unit) {

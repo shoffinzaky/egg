@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -187,7 +188,7 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit) {
 
     Box(Modifier.fillMaxWidth().pixelBorder()) {
         Canvas(
-            Modifier
+            Modifier.clipToBounds()
                 .fillMaxWidth()
                 .aspectRatio(GW / GH)
                 .pointerInput(page) {
@@ -304,7 +305,7 @@ private fun SeedPicker(g: Game, now: Long, onPick: (Crop) -> Unit) {
             val factor = if (g.fastMode) Engine.FAST_FACTOR else 1
             val realSec = c.growMinutes * 60L / factor
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Canvas(Modifier.padding(end = 6.dp).width(30.dp).height(30.dp)) {
+                Canvas(Modifier.clipToBounds().padding(end = 6.dp).width(30.dp).height(30.dp)) {
                     drawSprite(CropArt.grown(c), CropArt.PAL, 0f, 0f, size.width / 8f)
                 }
                 val open = Meta.level(g) >= c.level
@@ -571,7 +572,7 @@ fun AchievementScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
                     .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Canvas(Modifier.padding(end = 6.dp).width(28.dp).height(28.dp)) {
+                Canvas(Modifier.clipToBounds().padding(end = 6.dp).width(28.dp).height(28.dp)) {
                     val px = size.width / 7f
                     val medal = listOf(".ooooo.", "oyyyyyo", "oywyyyo", "oyyyyyo", "oyyyyyo", ".oyyyo.", "..ooo..")
                     val pal = if (done) mapOf('o' to Pal.outline, 'y' to Pal.yellow, 'w' to Color.White)

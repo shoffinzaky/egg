@@ -464,6 +464,8 @@ class Game {
     var birthdayDone: Boolean = false
     var bestFish: Int = 0
     var bestRush: Int = 0
+    var merchantDay: Int = 0                 // day (yyyymmdd) of merchantSold
+    val merchantSold: MutableSet<String> = mutableSetOf()
     var lastLevelUp: Int = 0                 // shown once by the UI, not saved
 
     var soundOn: Boolean = true
