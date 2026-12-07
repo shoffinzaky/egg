@@ -120,6 +120,10 @@
 | 54 | v7.3: Butik dihapus dari Kota; aksesori, baju, dan dekorasi dibeli lewat tombol Dekorasi di Kamar (layar DEKORASI: tab Ruangan / Aksesori). Kota: Toko, Supermarket, Pedagang, Jalan2 (2x2) | done (belum diuji) | `DecorScreen` di `ui/Shop.kt`, `Screen.SHOP` |
 | 55 | v7.3: tembok dapur tembus (bagian kanan bawah tidak tergambar) diperbaiki: ubin tembok sampai lantai + list bawah | done (belum diuji) | `drawKitchen` |
 | 56 | v7.3: Nasi tidak gratis lagi (3 koin), supaya pemain berusaha | done (belum diuji) | `Food.NASI` harga 3 |
+| 57 | v8 Teman tahap 1: tiap pemain otomatis dapat kode tetap (EGG-XXXXXX), dibagikan sekali lewat WA; tambah teman pakai kode, terima/tolak, daftar teman (gambar pet teman, hati keakraban), hapus/blokir | done (belum diuji) | Firebase gratis (Spark): login anonim + Realtime Database asia-southeast1. `net/Social.kt`, `ui/Friends.kt`, menu **Teman** di bawah. |
+| 58 | v8 Kantor Pos: surat teks bebas (maks 300) + 8 stiker bawaan + hadiah (koin/1 makanan), perangko pakai koin (Biasa 5 koin tiba 4-8 jam, Kilat 20 koin tiba 1 jam), maks 3 surat/hari; Kotak Pos (Masuk/Terkirim), surat disimpan di HP | done (belum diuji) | `net/SocialStore.kt` (prefs `telurku_social`). Surat dihapus dari server setelah dibuka. |
+| 59 | v8 Notifikasi surat tiba dan permintaan teman (cek tiap 30 menit) | done (belum diuji) | `CareWorker.friendEvents` |
+| 60 | Aturan keamanan database | todo (pengguna) | Isi `database.rules.json` ditempel di Firebase console → Realtime Database → Rules → Publish. Login Anonymous harus aktif. |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build
@@ -142,7 +146,10 @@
 
 ## Ide / TODO berikutnya
 
-- **Mode teman/pasangan (ide pengguna, belum dikerjakan):** masing-masing tetap punya pet sendiri di HP sendiri,
+- **Teman tahap 2: Taman** (ketemuan realtime berdua, hanya dengan teman yang sudah tukar kode). Tahap 3: Berkunjung.
+  Batas: uid anonim hilang kalau aplikasi di-uninstall (kode baru); paket gratis maks 100 koneksi bersamaan
+  (aplikasi memutus koneksi saat di latar belakang).
+- **Mode teman/pasangan (ide awal, tahap 1 sudah jadi di v8):** masing-masing tetap punya pet sendiri di HP sendiri,
   lalu saling berinteraksi. Rencana: Firebase sebagai "kotak surat" (profil pet + kiriman), berteman lewat kode
   seperti EGG-4821, game tetap jalan offline. Fitur bertahap: (1) Teman + Kirim Hadiah + Keakraban,
   (2) Berkunjung + Mini-game Tanding, (3) Jalan-jalan Berdua + Telur Persahabatan (warna campuran).

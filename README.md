@@ -107,6 +107,13 @@ sesuai cara kamu merawatnya.
 - Tombol "?" dihapus, "Lainnya" jadi "Pengaturan", ukuran tombol seragam, coba aksesori satu per satu.
 - Nasi tidak gratis lagi (3 koin). Tembok dapur tidak tembus lagi.
 
+## Tambahan versi 0.8: Teman
+
+- Tiap pemain otomatis punya **kode** (contoh EGG-7K3P9Q). Bagikan sekali lewat WA, lalu temanmu memasukkan kodenya.
+- **Daftar teman**: lihat pet teman dan hati keakraban.
+- **Kantor Pos**: tulis surat + stiker + hadiah. Perangko dibayar koin (Biasa tiba 4-8 jam, Kilat 1 jam). Maks 3 surat sehari.
+- Notifikasi saat surat tiba atau ada yang ingin berteman. Butuh internet hanya untuk fitur Teman.
+
 ## Catatan teknis
 
 - Kotlin + Jetpack Compose. Semua gambar pixel ditulis di kode (`game/SpriteData.kt`).
@@ -115,4 +122,5 @@ sesuai cara kamu merawatnya.
   GitHub Actions membacanya dari **Repository secrets** `TELURKU_KEYSTORE_B64` dan
   `TELURKU_KEYSTORE_PASSWORD`. Simpan salinan folder `keystore/` di tempat aman.
   Jika hilang, update berikutnya harus uninstall dulu (dan simpanan game ikut hilang).
+- Fitur Teman memakai Firebase (paket gratis). Aturan database ada di `database.rules.json`.
 - Progres pengerjaan ada di [PROGRESS.md](PROGRESS.md).

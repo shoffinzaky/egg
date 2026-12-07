@@ -23,6 +23,11 @@ import com.telurku.app.game.Meta
 import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
 import com.telurku.app.ui.MainActivity
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
@@ -87,6 +92,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
             val c = Calendar.getInstance()
             events["merchant:${c.get(Calendar.YEAR)}:${c.get(Calendar.DAY_OF_YEAR)}"] = "Pedagang keliling datang ke Kota!"
         }
+        friendEvents(now, events)
 
         val p = prefs(ctx)
         val seen = p.getStringSet(KEY_EVENTS, emptySet()) ?: emptySet()
@@ -96,6 +102,38 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
             if (!sendNotification(ctx, text, 2)) return
         }
         p.edit().putStringSet(KEY_EVENTS, HashSet(events.keys)).apply()
+    }
+
+    /** Letters that arrived and new friend requests (only when the player has signed in before). */
+    private fun friendEvents(now: Long, events: MutableMap<String, String>) {
+        val uid = (try { FirebaseAuth.getInstance().currentUser?.uid } catch (e: Exception) { null }) ?: return
+        val db = try { FirebaseDatabase.getInstance() } catch (e: Exception) { return }
+        try {
+            db.goOnline()
+            runBlocking {
+                withTimeoutOrNull(20_000) {
+                    val mail = db.getReference("mail/$uid").get().await()
+                    for (m in mail.children) {
+                        val id = m.key ?: continue
+                        val sentAt = (m.child("sentAt").value as? Long) ?: continue
+                        val delay = (m.child("delay").value as? Long) ?: 0L
+                        if (now >= sentAt + delay * 60_000L) {
+                            val from = m.child("fromName").value?.toString().orEmpty().ifEmpty { "teman" }
+                            events["mail:$id"] = "Ada surat dari $from!"
+                        }
+                    }
+                    val req = db.getReference("users/$uid/requests").get().await()
+                    for (r in req.children) {
+                        val id = r.key ?: continue
+                        val name = r.child("name").value?.toString().orEmpty().ifEmpty { "Seseorang" }
+                        events["req:$id"] = "$name ingin berteman!"
+                    }
+                }
+            }
+        } catch (e: Exception) {
+        } finally {
+            if (!MainActivity.resumed) db.goOffline()
+        }
     }
 
     companion object {

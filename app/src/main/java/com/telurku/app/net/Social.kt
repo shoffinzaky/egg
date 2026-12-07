@@ -1,0 +1,328 @@
+package com.telurku.app.net
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.DatabaseReference
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ServerValue
+import com.google.firebase.database.ValueEventListener
+import com.telurku.app.game.Game
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import kotlin.random.Random
+
+/** What a friend shows of themselves: their current pet. */
+data class Profile(
+    val code: String,
+    val name: String,
+    val species: String,
+    val stage: String,
+    val form: String,
+    val rarity: String,
+    val hat: String,
+    val outfit: String,
+    val gen: Int,
+)
+
+data class Friend(val uid: String, val profile: Profile?)
+
+data class FriendRequest(val uid: String, val code: String, val name: String)
+
+/** A letter on its way to me (or arrived, not opened yet). It can be opened at [arriveAt]. */
+data class Mail(
+    val id: String,
+    val from: String,
+    val fromCode: String,
+    val fromName: String,
+    val text: String,
+    val sticker: String,
+    val gift: String,
+    val sentAt: Long,
+    val delay: Int,
+) {
+    val arriveAt: Long get() = sentAt + delay * 60_000L
+    fun arrived(now: Long) = now >= arriveAt
+}
+
+/**
+ * Friends and letters over the free Firebase plan.
+ * Everyone signs in anonymously and claims a short code (EGG-XXXXXX). Database layout:
+ *  codes/{code} = uid
+ *  users/{uid}/profile, requests/{fromUid}, outgoing/{toUid}, friends/{uid}, blocked/{uid}
+ *  mail/{toUid}/{id}  (deleted by the receiver once opened; kept locally in [SocialStore])
+ * Rules: database.rules.json (pasted in the Firebase console).
+ */
+object Social {
+    enum class Status { OFF, CONNECTING, ONLINE, ERROR }
+
+    var status by mutableStateOf(Status.OFF)
+        private set
+    var myCode by mutableStateOf("")
+        private set
+    var uid: String? = null
+        private set
+    val friends = mutableStateListOf<Friend>()
+    val requests = mutableStateListOf<FriendRequest>()
+    val inbox = mutableStateListOf<Mail>()
+    private val blocked = mutableSetOf<String>()
+    private var myName = ""
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val listeners = mutableListOf<Pair<DatabaseReference, ValueEventListener>>()
+
+    private const val CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    const val TEXT_MAX = 300
+
+    private fun ref(path: String) = FirebaseDatabase.getInstance().getReference(path)
+
+    /** Signs in, makes sure we have a code, publishes the pet and starts listening. Safe to call often. */
+    fun start(ctx: Context, g: Game) {
+        SocialStore.load(ctx)
+        myName = g.name
+        if (status == Status.ONLINE) { publishProfile(g); return }
+        if (status == Status.CONNECTING) return
+        status = Status.CONNECTING
+        if (myCode.isEmpty()) myCode = SocialStore.code
+        scope.launch {
+            try {
+                withTimeout(20_000) {
+                    val auth = FirebaseAuth.getInstance()
+                    val user = auth.currentUser ?: auth.signInAnonymously().await().user
+                        ?: throw IllegalStateException("no user")
+                    uid = user.uid
+                    myCode = ensureCode(user.uid)
+                    SocialStore.code = myCode
+                    SocialStore.save(ctx)
+                }
+                publishProfile(g)
+                listen()
+                status = Status.ONLINE
+            } catch (e: Exception) {
+                status = Status.ERROR
+            }
+        }
+    }
+
+    /** Lets the app drop its connection while in the background (the free plan allows 100 at once). */
+    fun pause() {
+        if (status == Status.ONLINE) FirebaseDatabase.getInstance().goOffline()
+    }
+
+    fun resume() {
+        if (status == Status.ONLINE) FirebaseDatabase.getInstance().goOnline()
+    }
+
+    private suspend fun ensureCode(uid: String): String {
+        val local = SocialStore.code
+        if (local.isNotEmpty()) {
+            val owner = ref("codes/$local").get().await().value as? String
+            if (owner == uid) return local
+        }
+        val existing = ref("users/$uid/profile/code").get().await().value as? String
+        if (!existing.isNullOrEmpty()) return existing
+        repeat(10) {
+            val code = "EGG-" + (1..6).map { CODE_CHARS[Random.nextInt(CODE_CHARS.length)] }.joinToString("")
+            val ok = try {
+                ref("codes/$code").setValue(uid).await()
+                true
+            } catch (e: Exception) {
+                false   // taken: the rules refuse to overwrite an existing code
+            }
+            if (ok) return code
+        }
+        throw IllegalStateException("no free code")
+    }
+
+    fun publishProfile(g: Game) {
+        val u = uid ?: return
+        if (myCode.isEmpty()) return
+        myName = g.name
+        ref("users/$u/profile").setValue(
+            mapOf(
+                "code" to myCode,
+                "name" to g.name.take(24),
+                "species" to g.species.name,
+                "stage" to g.stage.name,
+                "form" to g.form.name,
+                "rarity" to g.eggRarity.name,
+                "hat" to (g.equipped?.name ?: ""),
+                "outfit" to (g.outfit?.name ?: ""),
+                "gen" to g.generation,
+                "updated" to ServerValue.TIMESTAMP,
+            )
+        )
+    }
+
+    private fun listen() {
+        val u = uid ?: return
+        listeners.forEach { (r, l) -> r.removeEventListener(l) }
+        listeners.clear()
+        watch(ref("users/$u/requests")) { snap ->
+            requests.clear()
+            for (c in snap.children) {
+                val id = c.key ?: continue
+                requests.add(FriendRequest(id, str(c, "code"), str(c, "name")))
+            }
+        }
+        watch(ref("users/$u/blocked")) { snap ->
+            blocked.clear()
+            snap.children.mapNotNullTo(blocked) { it.key }
+        }
+        watch(ref("users/$u/friends")) { snap ->
+            val ids = snap.children.mapNotNull { it.key }
+            friends.removeAll { it.uid !in ids }
+            for (id in ids) if (friends.none { it.uid == id }) friends.add(Friend(id, null))
+            refreshProfiles()
+        }
+        watch(ref("mail/$u")) { snap ->
+            inbox.clear()
+            for (c in snap.children) {
+                val id = c.key ?: continue
+                if (SocialStore.received.any { it.id == id }) {
+                    // already opened here (the delete did not reach the server yet)
+                    c.ref.removeValue()
+                    continue
+                }
+                inbox.add(
+                    Mail(
+                        id, str(c, "from"), str(c, "fromCode"), str(c, "fromName"), str(c, "text"),
+                        str(c, "sticker"), str(c, "gift"),
+                        (c.child("sentAt").value as? Long) ?: 0L,
+                        ((c.child("delay").value as? Long) ?: 0L).toInt(),
+                    )
+                )
+            }
+            inbox.sortBy { it.arriveAt }
+        }
+    }
+
+    private fun watch(r: DatabaseReference, onData: (DataSnapshot) -> Unit) {
+        val l = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) = onData(snapshot)
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        r.addValueEventListener(l)
+        listeners.add(r to l)
+    }
+
+    private fun str(s: DataSnapshot, key: String) = s.child(key).value?.toString() ?: ""
+
+    /** Reloads every friend's pet card. */
+    fun refreshProfiles() {
+        for (f in friends.toList()) {
+            scope.launch {
+                try {
+                    val p = ref("users/${f.uid}/profile").get().await()
+                    val profile = Profile(
+                        str(p, "code"), str(p, "name"), str(p, "species"), str(p, "stage"), str(p, "form"),
+                        str(p, "rarity"), str(p, "hat"), str(p, "outfit"),
+                        ((p.child("gen").value as? Long) ?: 1L).toInt(),
+                    )
+                    val i = friends.indexOfFirst { it.uid == f.uid }
+                    if (i >= 0) friends[i] = Friend(f.uid, profile)
+                } catch (e: Exception) {
+                }
+            }
+        }
+    }
+
+    fun normalize(raw: String): String {
+        val clean = raw.uppercase().filter { it.isLetterOrDigit() }.removePrefix("EGG")
+        return "EGG-$clean"
+    }
+
+    /** Adds a friend by code. Returns a short message for the player. */
+    suspend fun addFriend(raw: String): String {
+        val u = uid ?: return "Belum tersambung ke internet."
+        val code = normalize(raw)
+        if (code.length != 10) return "Kodenya kurang tepat. Contoh: EGG-7K3P9Q"
+        if (code == myCode) return "Itu kode kamu sendiri."
+        return try {
+            val other = ref("codes/$code").get().await().value as? String ?: return "Kode $code tidak ditemukan."
+            when {
+                friends.any { it.uid == other } -> "Kalian sudah berteman."
+                requests.any { it.uid == other } -> { accept(other); "Sekarang kalian berteman!" }
+                else -> {
+                    ref("users/$u/outgoing/$other").setValue(true).await()
+                    ref("users/$other/requests/$u").setValue(
+                        mapOf("code" to myCode, "name" to myName.take(24), "at" to ServerValue.TIMESTAMP)
+                    ).await()
+                    "Permintaan terkirim. Tunggu temanmu menerima."
+                }
+            }
+        } catch (e: Exception) {
+            "Gagal. Cek internet lalu coba lagi."
+        }
+    }
+
+    suspend fun accept(other: String): Boolean {
+        val u = uid ?: return false
+        return try {
+            ref("users/$u/friends/$other").setValue(true).await()
+            ref("users/$other/friends/$u").setValue(true).await()
+            ref("users/$u/requests/$other").removeValue().await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun decline(other: String) {
+        val u = uid ?: return
+        ref("users/$u/requests/$other").removeValue()
+    }
+
+    /** Removes a friend on both sides; with [block] they can no longer ask again or send letters. */
+    fun removeFriend(other: String, block: Boolean) {
+        val u = uid ?: return
+        if (block) ref("users/$u/blocked/$other").setValue(true)
+        ref("users/$u/friends/$other").removeValue()
+        ref("users/$other/friends/$u").removeValue()
+        ref("users/$u/requests/$other").removeValue()
+        friends.removeAll { it.uid == other }
+    }
+
+    /** Sends a letter; it can be opened after [delayMinutes]. [gift]: "", "COIN:25" or "FOOD:STROBERI:1". */
+    suspend fun sendLetter(to: String, text: String, sticker: String, gift: String, delayMinutes: Int): Boolean {
+        val u = uid ?: return false
+        if (to in blocked) return false
+        return try {
+            val r = ref("mail/$to").push()
+            r.setValue(
+                mapOf(
+                    "from" to u,
+                    "fromCode" to myCode,
+                    "fromName" to myName.take(24),
+                    "text" to text.take(TEXT_MAX),
+                    "sticker" to sticker,
+                    "gift" to gift,
+                    "delay" to delayMinutes,
+                    "sentAt" to ServerValue.TIMESTAMP,
+                )
+            ).await()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** The letter was opened and kept locally: remove it from the server. */
+    fun removeMail(id: String) {
+        val u = uid ?: return
+        ref("mail/$u/$id").removeValue()
+        inbox.removeAll { it.id == id }
+    }
+
+    fun nameOf(uid: String): String =
+        friends.firstOrNull { it.uid == uid }?.profile?.name?.takeIf { it.isNotEmpty() } ?: "Teman"
+}

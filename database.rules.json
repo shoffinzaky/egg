@@ -1,0 +1,49 @@
+{
+  "rules": {
+    "codes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid",
+        ".validate": "$code.length <= 12"
+      }
+    },
+    "users": {
+      "$uid": {
+        "profile": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.child('code').isString() && newData.child('name').isString() && newData.child('name').val().length <= 24"
+        },
+        "requests": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$from": {
+            ".write": "auth != null && (auth.uid === $uid || (auth.uid === $from && !root.child('users/' + $uid + '/blocked/' + $from).exists()))"
+          }
+        },
+        "outgoing": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        },
+        "friends": {
+          ".read": "auth != null && auth.uid === $uid",
+          "$friend": {
+            ".write": "auth != null && (auth.uid === $uid || (auth.uid === $friend && (root.child('users/' + $uid + '/outgoing/' + $friend).exists() || data.exists())))"
+          }
+        },
+        "blocked": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+    "mail": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$id": {
+          ".write": "auth != null && ((auth.uid === $to && !newData.exists()) || (!data.exists() && newData.child('from').val() === auth.uid && root.child('users/' + $to + '/friends/' + auth.uid).exists() && !root.child('users/' + $to + '/blocked/' + auth.uid).exists()))",
+          ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 300 && newData.child('delay').isNumber() && newData.child('delay').val() <= 720"
+        }
+      }
+    }
+  }
+}

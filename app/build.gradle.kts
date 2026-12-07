@@ -2,6 +2,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    // Firebase (friends and letters): reads app/google-services.json
+    id("com.google.gms.google-services")
 }
 
 // Signing key lives in keystore/ on the laptop (gitignored). CI recreates it
@@ -81,4 +83,10 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+
+    // Friends and letters (free Firebase "Spark" plan): anonymous sign-in + Realtime Database
+    implementation(platform("com.google.firebase:firebase-bom:33.13.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-database")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 }

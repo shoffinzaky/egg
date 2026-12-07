@@ -49,9 +49,10 @@ import com.telurku.app.game.Species
 import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
 import com.telurku.app.game.Meta
+import com.telurku.app.net.Social
 import kotlinx.coroutines.delay
 
-private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, FISH, RUSH, TRACK, KOLEKSI, SHOP, MORE, PRESTASI, MISI }
+private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, FISH, RUSH, TRACK, KOLEKSI, SHOP, MORE, PRESTASI, MISI, TEMAN }
 
 class MainActivity : ComponentActivity() {
 
@@ -83,6 +84,8 @@ class MainActivity : ComponentActivity() {
         if (Engine.claimDailyGift(game)) Sound.play(Sfx.COIN)
         changed()
         if (game.musicOn) Sound.startMusic()
+        Social.resume()
+        Social.start(applicationContext, game)
     }
 
     override fun onPause() {
@@ -90,6 +93,7 @@ class MainActivity : ComponentActivity() {
         resumed = false
         Store.save(this, game)
         Sound.stopMusic()
+        Social.pause()
     }
 
     /** Called after the game object was changed in place: check goals, save and redraw. */
@@ -190,6 +194,7 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
             Screen.KOLEKSI -> CollectionScreen(g) { screen = Screen.HOME }
             Screen.PRESTASI -> AchievementScreen(g, onChange) { screen = Screen.HOME }
             Screen.MISI -> MissionScreen(g, onChange) { screen = Screen.HOME }
+            Screen.TEMAN -> FriendsScreen(g, onChange) { screen = Screen.HOME }
         }
         if (g.lastLevelUp > 0) {
             val lv = g.lastLevelUp
@@ -294,13 +299,17 @@ private fun HomeScreen(
             }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PixelButton("Misi", Pal.orange, Modifier.weight(1f), textSize = 12, badge = Engine.missionsWaiting(g) > 0) {
+                PixelButton("Misi", Pal.orange, Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = Engine.missionsWaiting(g) > 0) {
                     Sound.play(Sfx.TAP); go(Screen.MISI, 0)
                 }
-                PixelButton("Prestasi", Pal.yellow, Modifier.weight(1f), textSize = 12, badge = Engine.claimable(g) > 0) {
+                PixelButton("Prestasi", Pal.yellow, Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = Engine.claimable(g) > 0) {
                     Sound.play(Sfx.TAP); go(Screen.PRESTASI, 0)
                 }
-                PixelButton("Pengaturan", Pal.grey, Modifier.weight(1f), textSize = 12) { Sound.play(Sfx.TAP); go(Screen.MORE, 0) }
+                val social = Social.requests.isNotEmpty() || Social.inbox.any { it.arrived(System.currentTimeMillis()) }
+                PixelButton("Teman", Pal.mint, Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = social) {
+                    Sound.play(Sfx.TAP); go(Screen.TEMAN, 0)
+                }
+                PixelButton("Pengaturan", Pal.grey, Modifier.weight(1f), textSize = 11, padH = 2.dp) { Sound.play(Sfx.TAP); go(Screen.MORE, 0) }
             }
         }
     }

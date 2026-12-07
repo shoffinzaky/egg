@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -206,6 +207,7 @@ fun PixelButton(
     enabled: Boolean = true,
     textSize: Int = 13,
     badge: Boolean = false,
+    padH: Dp = 10.dp,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -234,7 +236,7 @@ fun PixelButton(
                 }
             }
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-            .padding(start = 10.dp, end = 10.dp, top = if (pressed) 14.dp else 12.dp, bottom = if (pressed) 10.dp else 12.dp),
+            .padding(start = padH, end = padH, top = if (pressed) 14.dp else 12.dp, bottom = if (pressed) 10.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         PixelText(label, size = textSize, color = Pal.ink, center = true)

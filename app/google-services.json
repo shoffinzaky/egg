@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "540442914444",
+    "firebase_url": "https://eggapps-147c7-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "eggapps-147c7",
+    "storage_bucket": "eggapps-147c7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:540442914444:android:fb157f957ec6b2b01455a9",
+        "android_client_info": {
+          "package_name": "com.telurku.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6z7gFfP6HAUTmK91kEbepi5pqdNWePM4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
