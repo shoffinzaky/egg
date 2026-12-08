@@ -150,6 +150,7 @@
 | 78 | v10.1: masak bisa dibatalkan; bahan kembali ke kulkas | done (belum diuji) | `Engine.cancelCook`, simpanan `cookUsed` (simpanan lama: pakai resep) |
 | 79 | v10.1: Dapur tab Bahan: semua bahan (Kebun / Supermarket), stok atau level buka; ketuk bahan = daftar resep yang memakainya (yang belum ketemu tampil ???) | done (belum diuji) | `IngredientTab` |
 | 80 | v10.1: Buku Menu: resep yang belum ketemu (termasuk rahasia) menampilkan bahannya + jumlah, nama makanan tetap ??? (usul pengguna) | done (belum diuji) | `RecipeRow` |
+| 81 | v10.2 (permintaan pengguna 2026-12-08): animasi foto resep rahasia jadi foto dari atas: taplak kotak-kotak, piring bundar, garpu di serbet, sendok; layar kamera (sudut bidik merapat, kotak fokus putih lalu hijau, "FOKUS..."/"SIAP!"), masakan buram lalu tajam, kilat "CEKREK!", lalu jadi polaroid berisi foto meja yang sama | done (belum diuji) | `Showcase.kt`: `drawFlatLay`, `drawViewfinder`, `disc` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

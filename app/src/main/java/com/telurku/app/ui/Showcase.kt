@@ -27,7 +27,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -39,8 +42,8 @@ import kotlin.math.sin
 private const val SHOW_LEN = 2600L
 
 /**
- * A secret recipe is shown off like a photo shoot: a covered plate drops in under a spotlight,
- * the lid lifts, the camera flashes ("CEKREK!"), and the dish ends up in a polaroid with its name.
+ * A secret recipe is shown off like a food photo taken from above: the plate slides onto a gingham
+ * table, the camera finds focus, flashes ("CEKREK!"), and the shot comes out as a polaroid with its name.
  */
 @Composable
 fun FoodShowcase(food: Food, isNew: Boolean, count: Int, onDone: () -> Unit) {
@@ -91,111 +94,60 @@ private fun DrawScope.drawShowcase(t: Long, food: Food, isNew: Boolean) {
     val u = size.width / 100f
     fun p(from: Long, to: Long) = ((t - from) / (to - from).toFloat()).coerceIn(0f, 1f)
     fun ease(x: Float) = 1f - (1f - x) * (1f - x)
-
-    // stage: dark curtain stripes and a spotlight that opens up
-    drawRect(Color(0xFF2B2140))
-    for (k in 0 until 10) drawRect(Color(0xFF332852), Offset(k * 10 * u, 0f), Size(5 * u, size.height))
-    val light = ease(p(0, 500))
-    drawRect(Color(0x33FFF3C4).copy(alpha = 0.2f * light), Offset(30 * u, 0f), Size(40 * u, 90 * u))
-    drawRect(Color(0x33FFF3C4).copy(alpha = 0.25f * light), Offset(36 * u, 0f), Size(28 * u, 90 * u))
-    // table
-    drawRect(Pal.outline, Offset(10 * u, 78 * u), Size(80 * u, 4 * u))
-    drawRect(Color(0xFFE84A5F), Offset(11 * u, 78.6f * u), Size(78 * u, 2.6f * u))
-    for (k in 0 until 8) drawRect(Color.White, Offset((12 + k * 10) * u, 78.6f * u), Size(4 * u, 2.6f * u))
-
-    val revealed = t >= 1500
     val cx = 50 * u
 
-    // rays behind the food once it is revealed
-    if (revealed) {
-        val k = p(1500, 1900)
-        rotate((t / 25f) % 360f, Offset(cx, 52 * u)) {
+    if (t < 2100) {
+        // the camera looks straight down at the table: the plate slides in, then the lens finds focus
+        val slide = ease(p(400, 1000))
+        val focus = ease(p(1100, 1500))
+        val pop = if (t >= 1500) 1f + 0.15f * sin(p(1500, 1800) * Math.PI).toFloat() else 1f
+        drawFlatLay(u, food, -45 * u + slide * 95 * u, (1f - focus) * 2.4f * u, pop, t, sparkle = t >= 1500)
+        val fade = 1f - ease(p(0, 400))
+        if (fade > 0f) drawRect(Color(0xFF15101F).copy(alpha = fade))
+        if (t > 250) drawViewfinder(u, t, focus)
+    } else {
+        // the photo comes out: a polaroid of the same flat lay
+        drawRect(Color(0xFF2B2140))
+        for (k in 0 until 10) drawRect(Color(0xFF332852), Offset(k * 10 * u, 0f), Size(5 * u, size.height))
+        val k = p(2100, 2400)
+        rotate((t / 25f) % 360f, Offset(cx, 50 * u)) {
             for (i in 0 until 8) {
-                rotate(i * 45f, Offset(cx, 52 * u)) {
-                    drawRect(Pal.yellow.copy(alpha = 0.25f * k), Offset(cx - 2 * u, 52 * u - 40 * u), Size(4 * u, 40 * u))
+                rotate(i * 45f, Offset(cx, 50 * u)) {
+                    drawRect(Pal.yellow.copy(alpha = 0.22f * k), Offset(cx - 2 * u, 50 * u - 48 * u), Size(4 * u, 48 * u))
                 }
             }
         }
-    }
-
-    // polaroid frame grows around the dish after the flash
-    val frame = ease(p(2100, 2500))
-    if (frame > 0f) {
-        val w = 56 * u * (0.6f + 0.4f * frame)
-        val h = 66 * u * (0.6f + 0.4f * frame)
+        val frame = ease(p(2100, 2500))
+        val w = 62 * u * (0.7f + 0.3f * frame)
+        val h = 74 * u * (0.7f + 0.3f * frame)
         val l = cx - w / 2
-        val top = 50 * u - h / 2 - 2 * u
+        val top = 50 * u - h / 2
         rotate(-4f * frame, Offset(cx, 50 * u)) {
             drawRect(Color(0x55000000), Offset(l + 1.5f * u, top + 1.5f * u), Size(w, h))
             drawRect(Color(0xFFFFFDF5), Offset(l, top), Size(w, h))
-            drawRect(Color(0xFFFFE9A8), Offset(l + 3 * u, top + 3 * u), Size(w - 6 * u, h * 0.72f))
+            val iw = w - 6 * u
+            val ih = h * 0.74f
+            clipRect(l + 3 * u, top + 3 * u, l + 3 * u + iw, top + 3 * u + ih) {
+                translate(l + 3 * u, top + 3 * u + (ih - iw) / 2) {
+                    scale(iw / size.width, iw / size.width, Offset.Zero) {
+                        drawFlatLay(u, food, 50 * u, 0f, 1f, t, sparkle = false)
+                    }
+                }
+            }
             // tape on top
-            drawRect(Color(0x99FFB6C9), Offset(cx - 7 * u, top - 2 * u), Size(14 * u, 4 * u))
+            drawRect(Color(0x99FFB6C9), Offset(cx - 8 * u, top - 2 * u), Size(16 * u, 4 * u))
             if (frame >= 1f) {
-                val cell = 0.7f * u
+                val cell = 0.75f * u
                 val name = food.label.uppercase()
-                val chars = PixelFont.charsFit(w - 6 * u, cell)
+                val chars = PixelFont.charsFit(iw, cell)
                 val line = if (name.length > chars) name.take(chars) else name
                 val tw = PixelFont.lineWidth(line.length, cell)
-                drawPixelText(line, cx - tw / 2, top + h * 0.72f + 6 * u, cell, Pal.ink)
+                drawPixelText(line, cx - tw / 2, top + 3 * u + ih + (h - 3 * u - ih) / 2 - 4 * cell, cell, Pal.ink)
             }
         }
     }
 
-    // plate
-    val drop = ease(p(500, 1100))
-    val plateY = -30 * u + drop * (72 * u)
-    drawRect(Pal.outline, Offset(cx - 22 * u, plateY), Size(44 * u, 4 * u))
-    drawRect(Color.White, Offset(cx - 21 * u, plateY + 0.6f * u), Size(42 * u, 2.4f * u))
-    drawRect(Color(0xFFDDE3EE), Offset(cx - 21 * u, plateY + 2.2f * u), Size(42 * u, 0.8f * u))
-
-    // the dish on the plate, bobbing once revealed
-    val (art, pal) = Sprites.food(food)
-    val aw = art.maxOf { it.length }
-    val cell = 4.2f * u
-    val bob = if (revealed) (sin(t / 260.0) * 1.2).toFloat() * u else 0f
-    val pop = if (revealed) 1f + 0.15f * sin(p(1500, 1800) * Math.PI).toFloat() else 1f
-    val fc = cell * pop
-    if (drop >= 1f) drawSprite(art, pal, cx - aw * fc / 2, plateY - art.size * fc - 0.5f * u + bob, fc)
-
-    // silver cloche: drops with the plate, shakes, then lifts away
-    if (t < 1900) {
-        val lift = ease(p(1500, 1900))
-        val shake = if (t in 1100L..1500L) (sin(t / 30.0) * 1.2).toFloat() * u else 0f
-        val cy = plateY - lift * 60 * u
-        val cl = cx - 18 * u + shake + lift * 20 * u
-        for (row in 0 until 14) {
-            val half = 18 * u * kotlin.math.sqrt(1f - ((13 - row) / 14f) * ((13 - row) / 14f))
-            drawRect(Pal.outline, Offset(cl + 18 * u - half - 0.6f * u, cy - (14 - row) * 1.4f * u), Size(2 * half + 1.2f * u, 1.5f * u))
-            drawRect(
-                if (row < 5) Color(0xFFEFF3F8) else Color(0xFFC9D2DF),
-                Offset(cl + 18 * u - half, cy - (14 - row) * 1.4f * u + 0.2f * u), Size(2 * half, 1.2f * u),
-            )
-        }
-        drawRect(Color.White, Offset(cl + 8 * u, cy - 16 * u), Size(3 * u, 6 * u))
-        drawRect(Pal.outline, Offset(cl + 16 * u, cy - 23 * u), Size(4 * u, 3 * u))
-        if (t in 1100L..1500L) {
-            val c = 0.9f * u
-            drawPixelText("?", cl + 36 * u, cy - 26 * u, c, Pal.yellow, Pal.outline)
-        }
-    }
-
-    // sparkles around the revealed dish
-    if (revealed) {
-        for (i in 0 until 10) {
-            val a = i * Math.PI / 5 + t / 700.0
-            val r = (22 + 4 * sin(t / 200.0 + i)).toFloat() * u
-            val on = ((t / 120 + i) % 4) < 3
-            if (on) {
-                val sx = cx + cos(a).toFloat() * r
-                val sy = 50 * u + sin(a).toFloat() * r * 0.8f
-                drawRect(if (i % 2 == 0) Pal.yellow else Color.White, Offset(sx - 0.8f * u, sy), Size(1.6f * u, 1.6f * u))
-                drawRect(Color.White.copy(alpha = 0.6f), Offset(sx - 2 * u, sy + 0.4f * u), Size(4 * u, 0.8f * u))
-            }
-        }
-    }
-
-    // the camera flash and its "CEKREK!"
+    // the shutter: a white flash and "CEKREK!"
     if (t in 1900L..2600L) {
         val f = 1f - p(1900, 2300)
         drawRect(Color.White.copy(alpha = f * 0.95f))
@@ -205,26 +157,151 @@ private fun DrawScope.drawShowcase(t: Long, food: Food, isNew: Boolean) {
             drawPixelText(text, cx - PixelFont.lineWidth(text.length, c) / 2, 8 * u, c, Pal.ink, Pal.yellow)
         }
     }
-    // a little camera in the corner
-    if (t >= 1700) {
-        val bx = 76 * u; val by = 84 * u
-        drawRect(Pal.outline, Offset(bx, by), Size(18 * u, 12 * u))
-        drawRect(Color(0xFF5A6A8A), Offset(bx + u, by + u), Size(16 * u, 10 * u))
-        drawRect(Pal.outline, Offset(bx + 6 * u, by + 3 * u), Size(6 * u, 6 * u))
-        drawRect(Color(0xFF7FC8F8), Offset(bx + 7 * u, by + 4 * u), Size(4 * u, 4 * u))
-        drawRect(Pal.outline, Offset(bx + 2 * u, by - 2 * u), Size(5 * u, 2 * u))
-        if (t in 1900L..2100L) drawRect(Pal.yellow, Offset(bx + 13 * u, by - 3 * u), Size(4 * u, 3 * u))
-    }
 
     // "BARU!" sticker on a first find
     if (isNew && t > 2500) {
         val c = 0.9f * u
         val text = "BARU!"
         val tw = PixelFont.lineWidth(text.length, c)
-        rotate(10f, Offset(78 * u, 18 * u)) {
-            drawRect(Pal.outline, Offset(78 * u - tw / 2 - 2.5f * u, 14 * u), Size(tw + 5 * u, 9 * u))
-            drawRect(Color(0xFFE84A5F), Offset(78 * u - tw / 2 - 1.5f * u, 15 * u), Size(tw + 3 * u, 7 * u))
-            drawPixelText(text, 78 * u - tw / 2, 16 * u, c, Color.White)
+        rotate(10f, Offset(80 * u, 12 * u)) {
+            drawRect(Pal.outline, Offset(80 * u - tw / 2 - 2.5f * u, 8 * u), Size(tw + 5 * u, 9 * u))
+            drawRect(Color(0xFFE84A5F), Offset(80 * u - tw / 2 - 1.5f * u, 9 * u), Size(tw + 3 * u, 7 * u))
+            drawPixelText(text, 80 * u - tw / 2, 10 * u, c, Color.White)
         }
+    }
+}
+
+/** A filled pixel circle: rows of [ps] high, so the edge looks stepped like pixel art. */
+private fun DrawScope.disc(cx: Float, cy: Float, r: Float, color: Color, ps: Float) {
+    val n = (r / ps).toInt()
+    for (k in -n until n) {
+        val y = (k + 0.5f) * ps
+        val half = kotlin.math.round(kotlin.math.sqrt((r * r - y * y).coerceAtLeast(0f)) / ps) * ps
+        if (half > 0f) drawRect(color, Offset(cx - half, cy + k * ps), Size(2 * half, ps + 0.5f))
+    }
+}
+
+/**
+ * The table seen from above in a 100 x 100 [u] box: gingham cloth, a napkin with a fork, a spoon,
+ * and the plate with the dish at height [plateY]. [blur] > 0 draws the dish out of focus.
+ */
+private fun DrawScope.drawFlatLay(u: Float, food: Food, plateY: Float, blur: Float, pop: Float, t: Long, sparkle: Boolean) {
+    val sq = 10 * u
+    for (i in 0 until 10) for (j in 0 until 10) {
+        val c = when {
+            i % 2 == 0 && j % 2 == 0 -> Color(0xFFE36E7C)
+            i % 2 == 0 || j % 2 == 0 -> Color(0xFFF4B3BA)
+            else -> Color(0xFFFFF4EC)
+        }
+        drawRect(c, Offset(i * sq, j * sq), Size(sq + 0.5f, sq + 0.5f))
+    }
+    val cx = 50 * u
+    val cy = plateY
+    val ps = 1.5f * u
+    val silver = Color(0xFFC9D2DF)
+    val shine = Color(0xFFEFF3F8)
+
+    // napkin under the fork
+    drawRect(Color(0x33000000), Offset(cx - 45 * u, cy - 17 * u), Size(15 * u, 36 * u))
+    drawRect(Pal.outline, Offset(cx - 46 * u, cy - 18 * u), Size(14 * u, 36 * u))
+    drawRect(Color(0xFFBFE3F5), Offset(cx - 45 * u, cy - 17 * u), Size(12 * u, 34 * u))
+    drawRect(Color(0xFF8FC9E6), Offset(cx - 45 * u, cy + 11 * u), Size(12 * u, 1.5f * u))
+    drawRect(Color(0xFF8FC9E6), Offset(cx - 45 * u, cy + 14 * u), Size(12 * u, 1.5f * u))
+    // fork
+    drawRect(Pal.outline, Offset(cx - 40.6f * u, cy - 6 * u), Size(3.2f * u, 22 * u))
+    drawRect(silver, Offset(cx - 40 * u, cy - 5.4f * u), Size(2 * u, 20.8f * u))
+    drawRect(Pal.outline, Offset(cx - 43 * u, cy - 9 * u), Size(8 * u, 4 * u))
+    drawRect(silver, Offset(cx - 42.4f * u, cy - 8.4f * u), Size(6.8f * u, 2.8f * u))
+    for (k in 0 until 3) {
+        drawRect(Pal.outline, Offset(cx - 43 * u + k * 3 * u, cy - 16 * u), Size(2 * u, 8 * u))
+        drawRect(shine, Offset(cx - 42.5f * u + k * 3 * u, cy - 15.5f * u), Size(1 * u, 7 * u))
+    }
+    // spoon
+    drawRect(Pal.outline, Offset(cx + 35.4f * u, cy - 8 * u), Size(3.2f * u, 24 * u))
+    drawRect(silver, Offset(cx + 36 * u, cy - 7.4f * u), Size(2 * u, 22.8f * u))
+    disc(cx + 37 * u, cy - 12 * u, 5.4f * u, Pal.outline, 1 * u)
+    disc(cx + 37 * u, cy - 12 * u, 4.4f * u, silver, 1 * u)
+    drawRect(shine, Offset(cx + 35 * u, cy - 15 * u), Size(1.5f * u, 3 * u))
+
+    // the plate: shadow, rim, well
+    disc(cx + 2 * u, cy + 2.5f * u, 28 * u, Color(0x33000000), ps)
+    disc(cx, cy, 28 * u, Pal.outline, ps)
+    disc(cx, cy, 26.6f * u, Color.White, ps)
+    disc(cx, cy, 20.5f * u, Color(0xFFDDE3EE), ps)
+    disc(cx, cy, 19 * u, Color(0xFFF8FAFD), ps)
+    drawRect(Color.White, Offset(cx - 16 * u, cy - 22 * u), Size(6 * u, 1.5f * u))
+
+    // the dish in the middle; blurred until the camera has focused
+    val (art, pal) = Sprites.food(food)
+    val aw = art.maxOf { it.length }
+    val cell = 4.4f * u * pop
+    val left = cx - aw * cell / 2
+    val topY = cy - art.size * cell / 2
+    if (blur > 0.1f * u) {
+        val ghost = pal.mapValues { it.value.copy(alpha = 0.35f) }
+        for ((dx, dy) in listOf(blur to 0f, -blur to 0f, 0f to blur, 0f to -blur)) drawSprite(art, ghost, left + dx, topY + dy, cell)
+        drawSprite(art, pal.mapValues { it.value.copy(alpha = 0.55f) }, left, topY, cell)
+    } else {
+        drawSprite(art, pal, left, topY, cell)
+    }
+
+    if (sparkle) {
+        for (i in 0 until 10) {
+            val a = i * Math.PI / 5 + t / 700.0
+            val r = (31 + 3 * sin(t / 200.0 + i)).toFloat() * u
+            if (((t / 120 + i) % 4) < 3) {
+                val sx = cx + cos(a).toFloat() * r
+                val sy = cy + sin(a).toFloat() * r
+                drawRect(if (i % 2 == 0) Pal.yellow else Color.White, Offset(sx - 0.8f * u, sy - 0.8f * u), Size(1.6f * u, 1.6f * u))
+                drawRect(Color.White.copy(alpha = 0.7f), Offset(sx - 2 * u, sy - 0.4f * u), Size(4 * u, 0.8f * u))
+                drawRect(Color.White.copy(alpha = 0.7f), Offset(sx - 0.4f * u, sy - 2 * u), Size(0.8f * u, 4 * u))
+            }
+        }
+    }
+}
+
+/** What the camera screen shows: corner brackets that close in, a focus box and a blinking label. */
+private fun DrawScope.drawViewfinder(u: Float, t: Long, focus: Float) {
+    val w = size.width
+    val h = size.height
+    val ins = 4 * u + 5 * u * focus
+    val len = 10 * u
+    val th = 1.3f * u
+    fun bar(x: Float, y: Float, bw: Float, bh: Float, c: Color) {
+        drawRect(Color(0x88000000), Offset(x + 0.5f * u, y + 0.5f * u), Size(bw, bh))
+        drawRect(c, Offset(x, y), Size(bw, bh))
+    }
+    for ((x, y) in listOf(ins to ins, w - ins to ins, ins to h - ins, w - ins to h - ins)) {
+        val sx = if (x < w / 2) 0f else -len
+        val sy = if (y < h / 2) 0f else -len
+        val ex = if (x < w / 2) 0f else -th
+        val ey = if (y < h / 2) 0f else -th
+        bar(x + sx, y + ey, len, th, Color.White)
+        bar(x + ex, y + sy, th, len, Color.White)
+    }
+    // focus box in the centre: white while searching, green once sharp
+    val sharp = focus >= 1f
+    val fc = if (sharp) Color(0xFF6BCB77) else Color.White
+    val b = (if (sharp) 20f else 26f - 6f * focus) * u
+    val cx = w / 2
+    val cy = h / 2
+    val s = 4 * u
+    for ((x, y) in listOf(cx - b to cy - b, cx + b to cy - b, cx - b to cy + b, cx + b to cy + b)) {
+        val dx = if (x < cx) 0f else -s
+        val dy = if (y < cy) 0f else -s
+        bar(x + dx, y + (if (y < cy) 0f else -0.9f * u), s, 0.9f * u, fc)
+        bar(x + (if (x < cx) 0f else -0.9f * u), y + dy, 0.9f * u, s, fc)
+    }
+    // label and record dot
+    val cell = 0.8f * u
+    val lx = ins + 2 * u
+    val ly = ins + 3 * u
+    if (!sharp) {
+        if ((t / 250) % 2 == 0L) {
+            drawRect(Color(0xFFE84A5F), Offset(lx, ly + 1.5f * u), Size(3 * u, 3 * u))
+            drawPixelText("FOKUS...", lx + 5 * u, ly, cell, Color.White, Color(0x88000000))
+        }
+    } else {
+        drawPixelText("SIAP!", lx, ly, cell, Color(0xFF6BCB77), Color(0x88000000))
     }
 }
