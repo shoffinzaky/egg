@@ -156,6 +156,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 19 | c703380 | sukses | **v0.10.1** (tiap ruangan punya tugas sendiri: makan di Dapur, obat di Mandi, dekorasi/baju di Supermarket; batal masak; tab Bahan; resep belum ketemu tampil bahannya). APK 2,28 MB. Lolos pada percobaan pertama. |
 | 18 | 219bb47 | sukses | **v0.10** (perpustakaan 20 buku + sampul pixel + kuis, Supermarket 4 tab). APK 2,28 MB. Lolos pada percobaan pertama. |
 | 17 | 3025aab | sukses | **v0.9.1** (notifikasi tepat waktu lewat alarm, cek 15 menit, satu notifikasi per kabar, kabar keinginan/mandi/ulang tahun). APK 2,20 MB. Lolos pada percobaan pertama. |
 | 16 | a93823a | sukses | **v0.9** (resep rahasia, sayuran, kulkas, masak 1-3 menit, stok supermarket + hiasan halaman, animasi foto makanan, perbaikan ketuk/teks/bunyi). APK 2,18 MB (ukuran hampir sama dengan build 15; kompilasi Kotlin tetap berjalan penuh, 46 task). Lolos pada percobaan pertama. |
