@@ -159,6 +159,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 21 | d1e9b57 | sukses | **v0.11** (musim hujan/kemarau + sayur musiman, 3 buku Pilih Cerita). APK 2,29 MB. Lolos pada percobaan pertama. |
 | 20 | 0cacb53 | sukses | **v0.10.2** (animasi foto resep rahasia dari atas: meja kotak-kotak, layar kamera dengan fokus, polaroid). APK 2,28 MB. Lolos pada percobaan pertama. |
 | 19 | c703380 | sukses | **v0.10.1** (tiap ruangan punya tugas sendiri: makan di Dapur, obat di Mandi, dekorasi/baju di Supermarket; batal masak; tab Bahan; resep belum ketemu tampil bahannya). APK 2,28 MB. Lolos pada percobaan pertama. |
 | 18 | 219bb47 | sukses | **v0.10** (perpustakaan 20 buku + sampul pixel + kuis, Supermarket 4 tab). APK 2,28 MB. Lolos pada percobaan pertama. |
@@ -181,6 +182,7 @@
 | 1 | 7e03079 | sukses | Kompilasi lolos. Secrets signing belum diisi, jadi APK memakai kunci sementara (nanti harus uninstall sebelum pasang versi bertanda tangan permanen). |
 
 ## Ide / TODO berikutnya
+- Berkunjung ke rumah teman (dijelaskan ke pengguna 2026-12-08, belum diputuskan): profil teman perlu menyimpan dekorasi terpasang; layar lihat kamar/halaman teman (hanya lihat); tinggalkan 1 hadiah kecil per hari yang muncul di kotak surat teman.
 
 - **Teman tahap 2: Taman** (ketemuan realtime berdua, hanya dengan teman yang sudah tukar kode). Tahap 3: Berkunjung.
   Batas: uid anonim hilang kalau aplikasi di-uninstall (kode baru); paket gratis maks 100 koneksi bersamaan
