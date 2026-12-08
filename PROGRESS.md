@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-08 (v0.10.1)
+**Last updated:** 2026-12-08 (v0.10.2)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -157,6 +157,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 20 | 0cacb53 | sukses | **v0.10.2** (animasi foto resep rahasia dari atas: meja kotak-kotak, layar kamera dengan fokus, polaroid). APK 2,28 MB. Lolos pada percobaan pertama. |
 | 19 | c703380 | sukses | **v0.10.1** (tiap ruangan punya tugas sendiri: makan di Dapur, obat di Mandi, dekorasi/baju di Supermarket; batal masak; tab Bahan; resep belum ketemu tampil bahannya). APK 2,28 MB. Lolos pada percobaan pertama. |
 | 18 | 219bb47 | sukses | **v0.10** (perpustakaan 20 buku + sampul pixel + kuis, Supermarket 4 tab). APK 2,28 MB. Lolos pada percobaan pertama. |
 | 17 | 3025aab | sukses | **v0.9.1** (notifikasi tepat waktu lewat alarm, cek 15 menit, satu notifikasi per kabar, kabar keinginan/mandi/ulang tahun). APK 2,20 MB. Lolos pada percobaan pertama. |
