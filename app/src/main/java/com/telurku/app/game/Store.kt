@@ -175,6 +175,8 @@ object Store {
         put("quizPerfect", JSONArray(g.quizPerfect.map { it.name }))
         put("bookmarks", JSONObject().apply { g.bookmarks.forEach { (b, p) -> put(b.name, p) } })
         put("readTimes", g.readTimes)
+        put("endings", JSONArray(g.endings.toList()))
+        put("seasonHarvests", g.seasonHarvests)
         put("album", JSONArray().apply {
             g.album.forEach { ph ->
                 put(JSONObject().apply {
@@ -359,6 +361,8 @@ object Store {
             }
         }
         readTimes = o.optInt("readTimes", booksRead.size)
+        o.optJSONArray("endings")?.let { arr -> for (i in 0 until arr.length()) endings.add(arr.optString(i)) }
+        seasonHarvests = o.optInt("seasonHarvests", 0)
         o.optJSONArray("album")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val ph = arr.optJSONObject(i) ?: continue

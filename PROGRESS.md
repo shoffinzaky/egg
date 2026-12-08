@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-08 (v0.10.2)
+**Last updated:** 2026-12-08 (v0.11)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -151,6 +151,8 @@
 | 79 | v10.1: Dapur tab Bahan: semua bahan (Kebun / Supermarket), stok atau level buka; ketuk bahan = daftar resep yang memakainya (yang belum ketemu tampil ???) | done (belum diuji) | `IngredientTab` |
 | 80 | v10.1: Buku Menu: resep yang belum ketemu (termasuk rahasia) menampilkan bahannya + jumlah, nama makanan tetap ??? (usul pengguna) | done (belum diuji) | `RecipeRow` |
 | 81 | v10.2 (permintaan pengguna 2026-12-08): animasi foto resep rahasia jadi foto dari atas: taplak kotak-kotak, piring bundar, garpu di serbet, sendok; layar kamera (sudut bidik merapat, kotak fokus putih lalu hijau, "FOKUS..."/"SIAP!"), masakan buram lalu tajam, kilat "CEKREK!", lalu jadi polaroid berisi foto meja yang sama | done (belum diuji) | `Showcase.kt`: `drawFlatLay`, `drawViewfinder`, `disc` |
+| 82 | v11 (permintaan pengguna 2026-12-08): musim. Musim Hujan dan Musim Kemarau bergantian tiap minggu (Senin-Minggu, jam HP). Hujan: peluang hujan 4/10; kemarau 1/10. Sayur musiman hanya bisa ditanam di musimnya dan +1 panen kalau dipanen di musimnya (Hujan: bayam, timun, kubis, labu; Kemarau: tomat, cabai, buncis, terong; lainnya kapan saja). Kebun & halaman: rumput kuning + tanah retak saat kemarau, genangan saat hujan. Info musim di kebun, baris atas, dan tab Bahan. Prestasi PANEN_MUSIM (10 panen musiman). | done (belum diuji) | `Season`, `Crop.season`, `Engine.seasonAt/seasonDaysLeft/seasonBonus`, simpanan `seasonHarvests` |
+| 83 | v11: 3 buku Pilih Cerita (Misteri Gua Kristal 4 akhir, Pasar Malam Bulan Purnama 4 akhir, Perahu Kertas Kepi 4 akhir): pembaca memilih jalan cerita lewat tombol; halaman bisa digeser; akhir berbeda. Hadiah: akhir pertama +20 koin, akhir baru +10 koin. Rak menampilkan "Akhir x/4". Prestasi AKHIR_SEMUA. | done (belum diuji) | `game/BookPaths.kt` (`StoryNode`, `BookPaths.follow`), `Reading.reachEnding`, `BranchReader`; simpanan `endings` ("BUKU:id") |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

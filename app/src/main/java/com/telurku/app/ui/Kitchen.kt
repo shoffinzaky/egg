@@ -291,7 +291,11 @@ private fun IngredientTab(g: Game) {
     Spacer(Modifier.height(16.dp))
     info?.let { f ->
         val uses = Recipe.entries.filter { f in it.needs }
-        val lines = mutableListOf(if (f.kind == FoodKind.CROP) "Tanam di Kebun." else "Beli di Supermarket.")
+        val crop = Crop.entries.firstOrNull { it.food == f }
+        val lines = mutableListOf(
+            if (f.kind != FoodKind.CROP) "Beli di Supermarket."
+            else crop?.season?.let { "Tanam di Kebun saat ${it.label}." } ?: "Tanam di Kebun."
+        )
         if (uses.isEmpty()) {
             lines.add("Belum dipakai di resep.")
         } else {

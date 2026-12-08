@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,6 +42,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
 import com.telurku.app.game.Book
+import com.telurku.app.game.BookPaths
+import com.telurku.app.game.reachEnding
 import com.telurku.app.game.Game
 import com.telurku.app.game.Reading
 import kotlinx.coroutines.launch
@@ -350,6 +353,50 @@ private fun coverArt(b: Book): List<String> = when (b) {
         "...kkkkkkkkk....",
         "..oyooyooyooy...",
     )
+    Book.GUA_KRISTAL -> listOf(
+        "................",
+        "....kkkkkkkk....",
+        "..kkAAAAAAAAkk..",
+        ".kAAAkkkkkkAAAk.",
+        "kAAAkkkkkkkkAAAk",
+        "kAAkkkkbkkkkkAAk",
+        "kAkkkkbbbkkpkkAk",
+        "kAkkkbbwbkpppkAk",
+        "kAkkbbbbbbpwpkAk",
+        "kAkkkkkkkkkkkkAk",
+        "AAAAAAAAAAAAAAAA",
+    )
+    Book.PASAR_MALAM -> listOf(
+        "............ww..",
+        "...........wwww.",
+        "............ww..",
+        "kkkkkkkkkkkkkkkk",
+        ".k...k...k...k..",
+        "rrr.yyy.ooo.ppp.",
+        "rRr.yoy.oyo.pwp.",
+        "rrr.yyy.ooo.ppp.",
+        ".y...o...y...o..",
+        "................",
+        "..nnnn....nnnn..",
+        "..rwrw....ywyw..",
+        "..n..n....n..n..",
+        "NNNNNNNNNNNNNNNN",
+    )
+    Book.PERAHU_KERTAS -> listOf(
+        "................",
+        ".......k........",
+        ".......kw.......",
+        ".......kww......",
+        ".......kwww.....",
+        ".......k...r.r..",
+        ".kkkkkkkkkkkkkk.",
+        "..kwwwwwwwwwwk..",
+        "...kwwwwwwwwk...",
+        "....kkkkkkkk....",
+        "bbbbbbbbbbbbbbbb",
+        "bBbbbBbbbbBbbbBb",
+        "BBBBBBBBBBBBBBBB",
+    )
 }
 
 private fun shade(c: Color, f: Float) = Color(c.red * f, c.green * f, c.blue * f, 1f)
@@ -397,7 +444,7 @@ fun LibraryScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     var open by remember { mutableStateOf<Book?>(null) }
     val book = open
     if (book != null) {
-        Reader(g, book, onChange) { open = null }
+        if (book.branching) BranchReader(g, book, onChange) { open = null } else Reader(g, book, onChange) { open = null }
         return
     }
     BackHandler { onBack() }
@@ -432,6 +479,7 @@ fun LibraryScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
                             val mark = g.bookmarks[b]
                             PixelText(
                                 when {
+                                    b.branching -> "Akhir ${BookPaths.found(g, b)}/${BookPaths.endingIds(b).size}"
                                     b in g.quizPerfect -> "Sempurna"
                                     b in g.booksRead -> "Selesai"
                                     mark != null -> "Hal. $mark"
@@ -562,7 +610,11 @@ private fun CoverPage(g: Game, b: Book) {
         PixelText("Cerita ${b.origin}", size = 13, color = Pal.mint, center = true)
         Spacer(Modifier.height(10.dp))
         val mark = g.bookmarks[b]
-        PixelText(if (mark != null) "Lanjut hal. $mark  >" else "Geser untuk baca  >", size = 13, color = Color.White, center = true)
+        if (b.branching) {
+            PixelText("Kamu yang memilih jalan ceritanya!", size = 13, color = Pal.yellow, center = true)
+            PixelText("Akhir ditemukan ${BookPaths.found(g, b)}/${BookPaths.endingIds(b).size}", size = 13, color = Pal.mint, center = true)
+        }
+        PixelText(if (mark != null && !b.branching) "Lanjut hal. $mark  >" else "Geser untuk baca  >", size = 13, color = Color.White, center = true)
     }
 }
 
@@ -585,6 +637,158 @@ private fun StoryPage(text: String, n: Int, of: Int) {
         }
         PixelText("- $n -", size = 12, color = Color(0xFF9A8AAA), modifier = Modifier.fillMaxWidth(), center = true)
         if (n == of) PixelText("Geser untuk kuis  >", size = 12, color = Color(0xFFC0392B), modifier = Modifier.fillMaxWidth(), center = true)
+    }
+}
+
+// ---------- Pilih Cerita: the reader picks the path ----------
+
+@Composable
+private fun BranchReader(g: Game, b: Book, onChange: () -> Unit, onClose: () -> Unit) {
+    BackHandler { onClose() }
+    val story = remember(b) { BookPaths.story(b) }
+    // the pages read so far in this run, and the option picked on each choice page
+    val path = remember(b) { mutableStateListOf<String>().apply { addAll(BookPaths.follow(b, BookPaths.START)) } }
+    val picked = remember(b) { mutableStateMapOf<Int, Int>() }
+    var claimed by remember(b) { mutableStateOf(false) }
+    var reward by remember { mutableStateOf<List<String>?>(null) }
+    val pager = rememberPagerState { path.size + 1 }
+    val scope = rememberCoroutineScope()
+
+    fun restart() {
+        path.clear()
+        path.addAll(BookPaths.follow(b, BookPaths.START))
+        picked.clear()
+        claimed = false
+        scope.launch { pager.animateScrollToPage(1) }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                PixelText(b.title, size = 14, color = Color.White)
+                PixelText("${b.genre.label} · akhir ${BookPaths.found(g, b)}/${BookPaths.endingIds(b).size}", size = 11, color = Pal.mint)
+            }
+            PixelButton("Tutup", Pal.mint, padH = 4.dp) { onClose() }
+        }
+        HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(), pageSpacing = 12.dp) { p ->
+            Box(Modifier.fillMaxSize().padding(12.dp)) {
+                if (p == 0) {
+                    CoverPage(g, b)
+                } else {
+                    val idx = p - 1
+                    val id = path.getOrNull(idx)
+                    val node = id?.let { story[it] }
+                    if (node != null) {
+                        BranchPage(
+                            text = node.text,
+                            n = p,
+                            choices = node.choices.map { it.label },
+                            picked = picked[idx],
+                            canPick = idx == path.size - 1,
+                            ending = node.ending,
+                            found = id != null && BookPaths.key(b, id) in g.endings,
+                            claimed = claimed,
+                            onPick = { k ->
+                                picked[idx] = k
+                                while (path.size > idx + 1) path.removeAt(path.size - 1)
+                                path.addAll(BookPaths.follow(b, node.choices[k].to))
+                                scope.launch { pager.animateScrollToPage(idx + 2) }
+                            },
+                            onFinish = {
+                                reward = Reading.reachEnding(g, b, id!!)
+                                claimed = true
+                                Sound.play(Sfx.ACHIEVE)
+                                onChange()
+                            },
+                            onRestart = { restart() },
+                        )
+                    }
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val cur = pager.currentPage
+            PixelButton("<", Pal.grey, enabled = cur > 0, padH = 2.dp) {
+                scope.launch { pager.animateScrollToPage(cur - 1) }
+            }
+            Canvas(Modifier.size(44.dp).clipToBounds()) {
+                val px = size.width / 16f
+                drawPet(g, 0f, 0f, px, eyesClosed = false)
+                drawRect(Pal.outline, Offset(3f * px, 11f * px), Size(10f * px, 5f * px))
+                drawRect(Color(b.cover), Offset(3.5f * px, 11.5f * px), Size(9f * px, 4f * px))
+                drawRect(PAPER, Offset(4f * px, 12f * px), Size(3.8f * px, 3f * px))
+                drawRect(PAPER, Offset(8.2f * px, 12f * px), Size(3.8f * px, 3f * px))
+            }
+            PixelText(if (cur == 0) "Sampul" else "Hal. $cur", size = 14, color = Color.White, modifier = Modifier.weight(1f), center = true)
+            PixelButton(">", Pal.yellow, enabled = cur < path.size, padH = 2.dp) {
+                scope.launch { pager.animateScrollToPage(cur + 1) }
+            }
+        }
+    }
+
+    reward?.let { lines -> InfoDialog("Tamat!", lines) { reward = null } }
+}
+
+@Composable
+private fun BranchPage(
+    text: String,
+    n: Int,
+    choices: List<String>,
+    picked: Int?,
+    canPick: Boolean,
+    ending: String?,
+    found: Boolean,
+    claimed: Boolean,
+    onPick: (Int) -> Unit,
+    onFinish: () -> Unit,
+    onRestart: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .border(3.dp, Pal.outline)
+            .background(PAPER)
+            .drawBehind {
+                drawRect(Color(0xFFF2A7A7), Offset(20.dp.toPx(), 0f), Size(1.5f.dp.toPx(), size.height))
+                drawRect(Color(0x22000000), Offset(0f, 0f), Size(6.dp.toPx(), size.height))
+            }
+            .padding(start = 28.dp, end = 12.dp, top = 14.dp, bottom = 10.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        PixelText(text, size = 17, modifier = Modifier.fillMaxWidth().ruled(25))
+        Spacer(Modifier.height(10.dp))
+        if (choices.isNotEmpty()) {
+            PixelText("Pilih:", size = 14, color = Color(0xFFC0392B))
+            choices.forEachIndexed { k, label ->
+                val color = when {
+                    picked == k -> Pal.yellow
+                    picked != null -> Pal.grey
+                    else -> Pal.mint
+                }
+                PixelButton(
+                    label, color, Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    enabled = canPick || picked == k, textSize = 13, padH = 6.dp,
+                ) { if (canPick) onPick(k) }
+            }
+            if (!canPick && picked != null) {
+                PixelText("Mau pilih lain? Baca ulang dari awal.", size = 11, color = Color(0xFF9A8AAA))
+            }
+        } else if (ending != null) {
+            PixelText("TAMAT", size = 20, color = Color(0xFFC0392B), modifier = Modifier.fillMaxWidth(), center = true)
+            PixelText("Akhir: $ending" + if (found && !claimed) " (sudah pernah)" else "", size = 14, modifier = Modifier.fillMaxWidth(), center = true)
+            Spacer(Modifier.height(8.dp))
+            if (!claimed) PixelButton("Selesai!", Pal.yellow, Modifier.fillMaxWidth()) { onFinish() }
+            else PixelButton("Baca lagi, pilih jalan lain", Pal.mint, Modifier.fillMaxWidth(), textSize = 12) { onRestart() }
+        }
+        Spacer(Modifier.height(6.dp))
+        PixelText("- $n -", size = 12, color = Color(0xFF9A8AAA), modifier = Modifier.fillMaxWidth(), center = true)
     }
 }
 

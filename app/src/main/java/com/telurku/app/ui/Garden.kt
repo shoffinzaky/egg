@@ -37,6 +37,7 @@ import com.telurku.app.game.Engine
 import com.telurku.app.game.Game
 import com.telurku.app.game.Meta
 import com.telurku.app.game.Recipe
+import com.telurku.app.game.Season
 import com.telurku.app.game.Weather
 import kotlin.math.sin
 
@@ -293,7 +294,14 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit, onMailbox: () -> Unit)
             drawGarden(g, page, now, size.width / GW, rain, wateredAt, harvestedAt)
         }
     }
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(4.dp))
+    val season = Engine.seasonAt(now)
+    val left = Engine.seasonDaysLeft(now)
+    PixelText(
+        "${season.label} · ganti ${if (left <= 1) "besok" else "$left hari lagi"}",
+        size = 12, color = if (season == Season.HUJAN) Pal.blue else Pal.yellow,
+    )
+    Spacer(Modifier.height(4.dp))
 
     for (slot in 0 until PER_PAGE) {
         val i = page * PER_PAGE + slot
@@ -327,7 +335,7 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit, onMailbox: () -> Unit)
                     }
                     plot.ready -> {
                         PixelText("Petak ${i + 1}: ${crop.label}", size = 15)
-                        PixelText("Siap panen! Dapat ${crop.harvest} ${crop.label}", size = 12, color = Color(0xFF3E9A52))
+                        PixelText("Siap panen! Dapat ${crop.harvest + Engine.seasonBonus(crop, now)} ${crop.label}", size = 12, color = Color(0xFF3E9A52))
                     }
                     else -> {
                         PixelText("Petak ${i + 1}: ${crop.label}", size = 15)
@@ -383,7 +391,9 @@ private fun SeedPicker(g: Game, now: Long, onPick: (Crop) -> Unit) {
             .padding(6.dp)
     ) {
         PixelText("Pilih benih:", size = 15)
-        for (c in Crop.entries) {
+        val season = Engine.seasonAt(now)
+        // seeds of the other season go to the bottom
+        for (c in Crop.entries.sortedBy { it.season != null && it.season != season }) {
             val uses = Recipe.entries.filter { c.food in it.needs }
                 .joinToString(", ") { if (it in g.recipes) it.dish.label else "???" }
             val factor = if (g.fastMode) Engine.FAST_FACTOR else 1
@@ -393,6 +403,7 @@ private fun SeedPicker(g: Game, now: Long, onPick: (Crop) -> Unit) {
                     drawSprite(CropArt.grown(c), CropArt.PAL, 0f, 0f, size.width / 8f)
                 }
                 val open = Meta.level(g) >= c.level
+                val inSeason = c.season == null || c.season == season
                 Column(Modifier.weight(1f)) {
                     PixelText("${c.label} - ${c.seedPrice} koin", size = 14)
                     if (!open) {
@@ -403,9 +414,13 @@ private fun SeedPicker(g: Game, now: Long, onPick: (Crop) -> Unit) {
                             size = 11, color = Color(0xFF5A6A4A),
                         )
                         PixelText("Untuk: $uses", size = 11, color = Color(0xFF5A6A4A))
+                        c.season?.let { s ->
+                            if (inSeason) PixelText("Sedang musim: panen +1", size = 11, color = Color(0xFF2E8B57))
+                            else PixelText("Hanya di ${s.label}", size = 11, color = Color(0xFFC0406A))
+                        }
                     }
                 }
-                if (open) PixelButton("Tanam", Pal.green, enabled = g.coins >= c.seedPrice) { onPick(c) }
+                if (open && inSeason) PixelButton("Tanam", Pal.green, enabled = g.coins >= c.seedPrice) { onPick(c) }
             }
         }
         if (Engine.weatherAt(now) == Weather.HUJAN) PixelText("Sedang hujan: benih langsung tersiram!", size = 11, color = Color(0xFF3A7AB0))
@@ -465,22 +480,40 @@ private fun DrawScope.drawGarden(
         drawRect(cloud, Offset(cx * px, cy * px), Size(9 * px, 2 * px))
         drawRect(cloud, Offset((cx + 2) * px, (cy - 1) * px), Size(4 * px, px))
     }
-    // hills, then a wooden fence
-    drawRect(Color(0xFF7CC67E), Offset(0f, 10 * px), Size(size.width, 4 * px))
-    drawRect(Color(0xFF8FD18A), Offset(8 * px, 9 * px), Size(16 * px, px))
-    drawRect(Color(0xFF8FD18A), Offset(38 * px, 9 * px), Size(12 * px, px))
+    // hills, then a wooden fence; in the dry season the grass turns yellow
+    val dry = Engine.seasonAt(now) == Season.KEMARAU
+    val hill = if (dry) Color(0xFFBDBF72) else Color(0xFF7CC67E)
+    val hillTop = if (dry) Color(0xFFCFCF86) else Color(0xFF8FD18A)
+    drawRect(hill, Offset(0f, 10 * px), Size(size.width, 4 * px))
+    drawRect(hillTop, Offset(8 * px, 9 * px), Size(16 * px, px))
+    drawRect(hillTop, Offset(38 * px, 9 * px), Size(12 * px, px))
     for (x in 0 until 64 step 4) {
         drawRect(Color(0xFFD9B98A), Offset(x * px, 10 * px), Size(px, 4 * px))
         drawRect(Color(0xFFB08A5A), Offset(x * px, 10 * px), Size(px * 0.35f, 4 * px))
     }
     drawRect(Color(0xFFD9B98A), Offset(0f, 11 * px), Size(size.width, px * 0.8f))
     // grass with tufts
-    drawRect(Color(0xFF9ED67A), Offset(0f, 14 * px), Size(size.width, (GH - 14) * px))
+    val tuft = if (dry) Color(0xFFB8AE60) else Color(0xFF7FC26A)
+    drawRect(if (dry) Color(0xFFD6CF8A) else Color(0xFF9ED67A), Offset(0f, 14 * px), Size(size.width, (GH - 14) * px))
     for (k in 0 until 18) {
         val gx = (k * 37 % 64).toFloat()
         val gy = 15f + (k * 11 % 18)
-        drawRect(Color(0xFF7FC26A), Offset(gx * px, gy * px), Size(px, px))
-        drawRect(Color(0xFF7FC26A), Offset((gx + 1) * px, (gy - 0.6f) * px), Size(px * 0.5f, px * 0.6f))
+        drawRect(tuft, Offset(gx * px, gy * px), Size(px, px))
+        drawRect(tuft, Offset((gx + 1) * px, (gy - 0.6f) * px), Size(px * 0.5f, px * 0.6f))
+    }
+    if (dry) {
+        // little cracks in the dry ground
+        listOf(6f to 16f, 27f to 15.5f, 45f to 16.5f, 58f to 15f).forEach { (x, y) ->
+            drawRect(Color(0xFFB09A5A), Offset(x * px, y * px), Size(2 * px, px * 0.35f))
+            drawRect(Color(0xFFB09A5A), Offset((x + 1.6f) * px, (y + 0.3f) * px), Size(px * 0.35f, px))
+        }
+    } else {
+        // puddles from the rainy season
+        listOf(9f to 35.5f, 40f to 36f).forEach { (x, y) ->
+            drawRect(Color(0xFF7FB6D8), Offset(x * px, y * px), Size(6 * px, px))
+            drawRect(Color(0xFF7FB6D8), Offset((x + 1) * px, (y - 0.5f) * px), Size(4 * px, px * 0.5f))
+            drawRect(Color(0xFFCFE9F7), Offset((x + 1.5f) * px, y * px), Size(1.5f * px, px * 0.3f))
+        }
     }
     // flowers along the bottom, gently swaying
     listOf(3 to 33, 18 to 33, 33 to 33, 49 to 33, 61 to 33).forEachIndexed { k, (x, y) ->

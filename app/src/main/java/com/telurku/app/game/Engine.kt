@@ -56,12 +56,40 @@ object Engine {
     /** Weather changes every 3 hours; the same for a given time on every run. */
     fun weatherAt(time: Long): Weather {
         val block = time / (3L * 60 * 60 * 1000)
-        return when (Random(block * 7919 + 13).nextInt(10)) {
-            in 0..4 -> Weather.CERAH
-            in 5..7 -> Weather.BERAWAN
-            else -> Weather.HUJAN
+        val roll = Random(block * 7919 + 13).nextInt(10)
+        // rainy season: rain 4 in 10; dry season: rain 1 in 10
+        return if (seasonAt(time) == Season.HUJAN) {
+            when (roll) {
+                in 0..2 -> Weather.CERAH
+                in 3..5 -> Weather.BERAWAN
+                else -> Weather.HUJAN
+            }
+        } else {
+            when (roll) {
+                in 0..6 -> Weather.CERAH
+                in 7..8 -> Weather.BERAWAN
+                else -> Weather.HUJAN
+            }
         }
     }
+
+    const val SEASON_DAYS = 7
+
+    /** Local day number; weeks counted from it start on Monday (1 Jan 1970 was a Thursday). */
+    private fun weekDay(time: Long): Long {
+        val offset = java.util.TimeZone.getDefault().getOffset(time)
+        return (time + offset) / (24L * 60 * 60 * 1000) + 3
+    }
+
+    fun seasonAt(time: Long): Season =
+        if ((weekDay(time) / SEASON_DAYS) % 2 == 0L) Season.HUJAN else Season.KEMARAU
+
+    /** Days until the season changes (1 = it changes tomorrow). */
+    fun seasonDaysLeft(time: Long): Int = (SEASON_DAYS - (weekDay(time) % SEASON_DAYS)).toInt()
+
+    /** Extra harvest for a crop picked in its own season. */
+    fun seasonBonus(c: Crop, time: Long = System.currentTimeMillis()): Int =
+        if (c.season != null && c.season == seasonAt(time)) 1 else 0
 
     /** Today's special event, if any. Holidays win over the weekend. */
     fun eventAt(time: Long): GameEvent? {
@@ -891,6 +919,11 @@ object Engine {
         if (g.coins < crop.seedPrice) { g.message = "Koinnya kurang. Benih ${crop.label} harganya ${crop.seedPrice} koin."; return false }
         if (index >= g.plotsOwned) return false
         if (Meta.level(g) < crop.level) { g.message = "Benih ${crop.label} terbuka di Level ${crop.level}."; return false }
+        val season = crop.season
+        if (season != null && season != seasonAt(System.currentTimeMillis())) {
+            g.message = "${crop.label} hanya bisa ditanam di ${season.label}."
+            return false
+        }
         g.coins -= crop.seedPrice
         g.planted++
         Meta.addXp(g, 1)
@@ -913,14 +946,17 @@ object Engine {
         val p = g.plots.getOrNull(index) ?: return false
         val crop = p.crop ?: return false
         if (!p.ready) return false
-        if (fridgeSpace(g) < crop.harvest) { g.message = "Kulkas penuh. Buang atau jual dulu."; return false }
-        g.pantry[crop.food] = (g.pantry[crop.food] ?: 0) + crop.harvest
+        val bonus = seasonBonus(crop)
+        val n = crop.harvest + bonus
+        if (fridgeSpace(g) < n) { g.message = "Kulkas penuh. Buang atau jual dulu."; return false }
+        g.pantry[crop.food] = (g.pantry[crop.food] ?: 0) + n
         g.harvests++
+        if (bonus > 0) g.seasonHarvests++
         Meta.addXp(g, 3)
         p.crop = null
         p.grown = 0.0
         p.watered = false
-        g.message = "Panen ${crop.harvest} ${crop.label}! Masuk kulkas."
+        g.message = "Panen $n ${crop.label}!" + if (bonus > 0) " (+1 musim)" else " Masuk kulkas."
         return true
     }
 
@@ -1071,6 +1107,8 @@ object Engine {
                 Achievement.BACA_SEMUA -> g.booksRead.size == Book.entries.size
                 Achievement.KUIS_SEMPURNA -> g.quizPerfect.isNotEmpty()
                 Achievement.KUIS_10 -> g.quizPerfect.size >= 10
+                Achievement.AKHIR_SEMUA -> Book.entries.any { BookPaths.allEndingsFound(g, it) }
+                Achievement.PANEN_MUSIM -> g.seasonHarvests >= 10
             }
             if (done) {
                 g.unlocked.add(a)

@@ -58,6 +58,7 @@ import com.telurku.app.game.Food
 import com.telurku.app.game.Decor
 import com.telurku.app.game.Game
 import com.telurku.app.game.Meta
+import com.telurku.app.game.Season
 import com.telurku.app.game.Stage
 import com.telurku.app.net.Friend
 import com.telurku.app.net.Letter
@@ -352,9 +353,10 @@ internal fun DrawScope.drawFrontYard(g: Game, now: Long, px: Float, hasMail: Boo
     }
 
     // lawn
-    r(0, 46, 128, 22, Color(0xFF7CC67F))
-    r(0, 46, 128, 1, Color(0xFFA6DFA2))
-    for (x in 0 until 128 step 9) r(x + (x % 4), 60 + (x % 5), 1, 2, Color(0xFF5FAF63))
+    val dry = Engine.seasonAt(now) == Season.KEMARAU
+    r(0, 46, 128, 22, if (dry) Color(0xFFC4C27A) else Color(0xFF7CC67F))
+    r(0, 46, 128, 1, if (dry) Color(0xFFDAD69A) else Color(0xFFA6DFA2))
+    for (x in 0 until 128 step 9) r(x + (x % 4), 60 + (x % 5), 1, 2, if (dry) Color(0xFFA8A060) else Color(0xFF5FAF63))
 
     // house
     r(14, 22, 54, 26, Pal.outline)

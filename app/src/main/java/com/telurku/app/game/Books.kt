@@ -7,6 +7,7 @@ enum class Genre(val label: String) {
     LEGENDA("Legenda"),
     FABEL("Fabel"),
     PULAU("Cerita Pulau"),
+    PILIHAN("Pilih Cerita"),
 }
 
 /**
@@ -42,7 +43,13 @@ enum class Book(
     NAGA_EMAS("Petualangan Naga Emas", listOf("NAGA", "EMAS"), "Pulau Cangkang", Genre.PULAU, 50, 0xFF3B2A6A),
     LEMBAH_BANTAL("Surat dari Lembah Bantal", listOf("SURAT", "LEMBAH", "BANTAL"), "Pulau Cangkang", Genre.PULAU, 40, 0xFF6A9AD0),
     RESEP_NENEK("Rahasia Resep Nenek Kepiting", listOf("RESEP", "NENEK", "KEPITING"), "Pulau Cangkang", Genre.PULAU, 40, 0xFFD06A3A),
+    GUA_KRISTAL("Misteri Gua Kristal", listOf("GUA", "KRISTAL"), "Pulau Cangkang", Genre.PILIHAN, 50, 0xFF2A4A7A),
+    PASAR_MALAM("Pasar Malam Bulan Purnama", listOf("PASAR", "MALAM"), "Pulau Cangkang", Genre.PILIHAN, 50, 0xFF5A2A6A),
+    PERAHU_KERTAS("Perahu Kertas Kepi", listOf("PERAHU", "KERTAS"), "Pulau Cangkang", Genre.PILIHAN, 50, 0xFF2A7A8A),
     ;
+
+    /** Pilih Cerita: the reader picks the path; no quiz, several endings. */
+    val branching: Boolean get() = genre == Genre.PILIHAN
 
     val pages: List<String> get() = BookText.pages(this)
     val quiz: List<Quiz> get() = BookText.quiz(this)
@@ -87,6 +94,39 @@ object Reading {
         g.message = "Selesai membaca ${b.title}. Kuis benar $right/${b.quiz.size}."
         return out
     }
+}
+
+/** Reaching an ending in a Pilih Cerita book. Returns the reward lines. */
+fun Reading.reachEnding(g: Game, b: Book, id: String): List<String> {
+    val firstBook = b !in g.booksRead
+    val newEnding = g.endings.add(BookPaths.key(b, id))
+    val out = mutableListOf<String>()
+    g.readTimes++
+    g.bookmarks.remove(b)
+    when {
+        firstBook -> {
+            g.booksRead.add(b)
+            g.coins += 20
+            Meta.addXp(g, 15)
+            g.happy = (g.happy + 10).coerceAtMost(100.0)
+            out.add("+20 koin")
+            out.add("+15 XP")
+        }
+        newEnding -> {
+            g.coins += 10
+            Meta.addXp(g, 5)
+            g.happy = (g.happy + 5).coerceAtMost(100.0)
+            out.add("Akhir baru! +10 koin")
+            out.add("+5 XP")
+        }
+        else -> {
+            Meta.addXp(g, 2)
+            out.add("Akhir ini sudah pernah ditemukan.")
+        }
+    }
+    out.add("Akhir ditemukan: ${BookPaths.found(g, b)}/${BookPaths.endingIds(b).size}")
+    g.message = "Selesai membaca ${b.title}."
+    return out
 }
 
 private fun q(text: String, vararg options: String, answer: Int) = Quiz(text, options.toList(), answer)
@@ -276,6 +316,7 @@ object BookText {
             "Sejak itu, Pipo sering mampir untuk minum teh bersama Bebek Tua. Teman-teman lain juga mulai berkunjung. Beranda yang dulu sepi kini ramai dengan tawa.",
             "Siapa pengirim surat itu? Tidak ada yang tahu. Mungkin angin Lembah Bantal yang baik hati. Kirimlah surat untuk temanmu, siapa tahu itu membuatnya bahagia!",
         )
+        Book.GUA_KRISTAL, Book.PASAR_MALAM, Book.PERAHU_KERTAS -> emptyList()
         Book.RESEP_NENEK -> listOf(
             "Nenek Kepiting terkenal dengan sup rumput lautnya, yang paling enak di Pulau Cangkang. Setiap hari pembeli antre panjang di warungnya. Semua orang penasaran, apa rahasia resepnya?",
             "Cucunya, Kiki, juga penasaran. \"Nek, ajari aku masak sup itu, dong!\" pintanya. Nenek tersenyum, \"Boleh, tapi kamu harus menemukan bahan rahasianya sendiri.\"",
@@ -383,6 +424,7 @@ object BookText {
             q("Surat itu untuk siapa?", "Teman yang sedang sedih", "Raja pulau", "Kepala desa", answer = 0),
             q("Siapa yang menerima surat?", "Kucing Hitam", "Burung Hantu", "Bebek Tua", answer = 2),
         )
+        Book.GUA_KRISTAL, Book.PASAR_MALAM, Book.PERAHU_KERTAS -> emptyList()
         Book.RESEP_NENEK -> listOf(
             q("Apa masakan terkenal Nenek Kepiting?", "Nasi goreng", "Sup rumput laut", "Kue pukis", answer = 1),
             q("Kenapa sup pertama Kiki gagal?", "Ia terburu-buru", "Kompornya rusak", "Bahannya habis", answer = 0),

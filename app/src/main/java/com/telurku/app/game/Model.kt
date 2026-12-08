@@ -86,6 +86,9 @@ enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val des
 
 enum class Weather(val label: String) { CERAH("Cerah"), BERAWAN("Berawan"), HUJAN("Hujan") }
 
+/** Two seasons take turns every week (Monday to Sunday). */
+enum class Season(val label: String) { HUJAN("Musim Hujan"), KEMARAU("Musim Kemarau") }
+
 enum class GameEvent(val label: String) {
     TAHUN_BARU("Tahun Baru"),
     KEMERDEKAAN("Hari Kemerdekaan"),
@@ -255,19 +258,28 @@ enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val starter: Boolea
 }
 
 /** Garden crops: seed price, growing time in game minutes, harvest amount. */
-enum class Crop(val label: String, val seedPrice: Int, val growMinutes: Int, val harvest: Int, val food: Food, val level: Int = 1) {
+/** [season]: only planted in that season, and gives +1 harvest when picked in it. null = any time. */
+enum class Crop(
+    val label: String,
+    val seedPrice: Int,
+    val growMinutes: Int,
+    val harvest: Int,
+    val food: Food,
+    val level: Int = 1,
+    val season: Season? = null,
+) {
     WORTEL("Wortel", 3, 20, 2, Food.WORTEL),
     JAGUNG("Jagung", 6, 45, 3, Food.JAGUNG),
     STROBERI("Stroberi", 10, 90, 3, Food.STROBERI),
-    TOMAT("Tomat", 4, 30, 2, Food.TOMAT, 2),
+    TOMAT("Tomat", 4, 30, 2, Food.TOMAT, 2, Season.KEMARAU),
     KENTANG("Kentang", 7, 60, 3, Food.KENTANG, 3),
-    BAYAM("Bayam", 3, 25, 3, Food.BAYAM),
-    TIMUN("Timun", 4, 30, 3, Food.TIMUN),
-    CABAI("Cabai", 4, 35, 3, Food.CABAI, 2),
-    BUNCIS("Buncis", 4, 40, 3, Food.BUNCIS, 2),
-    TERONG("Terong", 5, 50, 2, Food.TERONG, 2),
-    KUBIS("Kubis", 6, 60, 2, Food.KUBIS, 3),
-    LABU("Labu", 9, 100, 2, Food.LABU, 4),
+    BAYAM("Bayam", 3, 25, 3, Food.BAYAM, season = Season.HUJAN),
+    TIMUN("Timun", 4, 30, 3, Food.TIMUN, season = Season.HUJAN),
+    CABAI("Cabai", 4, 35, 3, Food.CABAI, 2, Season.KEMARAU),
+    BUNCIS("Buncis", 4, 40, 3, Food.BUNCIS, 2, Season.KEMARAU),
+    TERONG("Terong", 5, 50, 2, Food.TERONG, 2, Season.KEMARAU),
+    KUBIS("Kubis", 6, 60, 2, Food.KUBIS, 3, Season.HUJAN),
+    LABU("Labu", 9, 100, 2, Food.LABU, 4, Season.HUJAN),
 }
 
 /** One garden plot. [grown] counts game minutes of growth; watering makes it grow 1.5x faster. */
@@ -361,6 +373,8 @@ enum class Achievement(val label: String, val desc: String, val reward: Int) {
     BACA_SEMUA("Perpustakaan Lengkap", "Selesaikan semua buku.", 200),
     KUIS_SEMPURNA("Pintar Sekali", "Jawab kuis buku benar semua.", 20),
     KUIS_10("Juara Kuis", "Kuis sempurna di 10 buku.", 100),
+    AKHIR_SEMUA("Penjelajah Cerita", "Temukan semua akhir di satu buku Pilih Cerita.", 40),
+    PANEN_MUSIM("Petani Musim", "Panen 10 sayur yang sedang musim.", 40),
 }
 
 /** Wearable items. Bought once, kept across generations. [hat] items sit on the head. */
@@ -550,6 +564,8 @@ class Game {
     val quizPerfect: MutableSet<Book> = mutableSetOf()
     val bookmarks: MutableMap<Book, Int> = mutableMapOf()   // page to open the book at
     var readTimes: Int = 0
+    val endings: MutableSet<String> = mutableSetOf()          // "BOOK:node" endings found in Pilih Cerita books
+    var seasonHarvests: Int = 0
 
     var soundOn: Boolean = true
     var musicOn: Boolean = true

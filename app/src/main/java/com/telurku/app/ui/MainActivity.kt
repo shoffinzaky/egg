@@ -470,7 +470,8 @@ private fun subLine(g: Game, now: Long): String {
     val day = g.ageMinutes / (24 * 60) + 1
     val event = Engine.eventAt(now)?.let { " · ${it.label}" } ?: ""
     val streak = if (g.streak > 1) " · ${g.streak} hari beruntun" else ""
-    return "Hari $day · ${Engine.weatherAt(now).label}$event$streak$fast"
+    val season = if (Engine.seasonAt(now) == com.telurku.app.game.Season.HUJAN) "Mus. Hujan" else "Kemarau"
+    return "Hari $day · $season · ${Engine.weatherAt(now).label}$event$streak$fast"
 }
 
 @Composable
