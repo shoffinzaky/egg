@@ -177,6 +177,12 @@ object Store {
         put("readTimes", g.readTimes)
         put("endings", JSONArray(g.endings.toList()))
         put("seasonHarvests", g.seasonHarvests)
+        put("visitName", g.visitName)
+        put("visitCode", g.visitCode)
+        put("visitDay", g.visitDay)
+        put("visitedToday", JSONArray(g.visitedToday.toList()))
+        put("visits", g.visits)
+        put("guestsSeen", JSONArray(g.guestsSeen.toList().takeLast(40)))
         put("album", JSONArray().apply {
             g.album.forEach { ph ->
                 put(JSONObject().apply {
@@ -363,6 +369,12 @@ object Store {
         readTimes = o.optInt("readTimes", booksRead.size)
         o.optJSONArray("endings")?.let { arr -> for (i in 0 until arr.length()) endings.add(arr.optString(i)) }
         seasonHarvests = o.optInt("seasonHarvests", 0)
+        visitName = o.optString("visitName", "")
+        visitCode = o.optString("visitCode", "")
+        visitDay = o.optLong("visitDay", 0L)
+        o.optJSONArray("visitedToday")?.let { arr -> for (i in 0 until arr.length()) visitedToday.add(arr.optString(i)) }
+        visits = o.optInt("visits", 0)
+        o.optJSONArray("guestsSeen")?.let { arr -> for (i in 0 until arr.length()) guestsSeen.add(arr.optString(i)) }
         o.optJSONArray("album")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val ph = arr.optJSONObject(i) ?: continue

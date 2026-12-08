@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-08 (v0.11)
+**Last updated:** 2026-12-08 (v0.12)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -153,6 +153,7 @@
 | 81 | v10.2 (permintaan pengguna 2026-12-08): animasi foto resep rahasia jadi foto dari atas: taplak kotak-kotak, piring bundar, garpu di serbet, sendok; layar kamera (sudut bidik merapat, kotak fokus putih lalu hijau, "FOKUS..."/"SIAP!"), masakan buram lalu tajam, kilat "CEKREK!", lalu jadi polaroid berisi foto meja yang sama | done (belum diuji) | `Showcase.kt`: `drawFlatLay`, `drawViewfinder`, `disc` |
 | 82 | v11 (permintaan pengguna 2026-12-08): musim. Musim Hujan dan Musim Kemarau bergantian tiap minggu (Senin-Minggu, jam HP). Hujan: peluang hujan 4/10; kemarau 1/10. Sayur musiman hanya bisa ditanam di musimnya dan +1 panen kalau dipanen di musimnya (Hujan: bayam, timun, kubis, labu; Kemarau: tomat, cabai, buncis, terong; lainnya kapan saja). Kebun & halaman: rumput kuning + tanah retak saat kemarau, genangan saat hujan. Info musim di kebun, baris atas, dan tab Bahan. Prestasi PANEN_MUSIM (10 panen musiman). | done (belum diuji) | `Season`, `Crop.season`, `Engine.seasonAt/seasonDaysLeft/seasonBonus`, simpanan `seasonHarvests` |
 | 83 | v11: 3 buku Pilih Cerita (Misteri Gua Kristal 4 akhir, Pasar Malam Bulan Purnama 4 akhir, Perahu Kertas Kepi 4 akhir): pembaca memilih jalan cerita lewat tombol; halaman bisa digeser; akhir berbeda. Hadiah: akhir pertama +20 koin, akhir baru +10 koin. Rak menampilkan "Akhir x/4". Prestasi AKHIR_SEMUA. | done (belum diuji) | `game/BookPaths.kt` (`StoryNode`, `BookPaths.follow`), `Reading.reachEnding`, `BranchReader`; simpanan `endings` ("BUKU:id") |
+| 84 | v12 (permintaan pengguna 2026-12-08, "Cara 1"): main ke rumah teman. Kota > Jalan2 > bagian "Rumah Teman": tombol Main per teman (perlu internet). Pet pergi 1 jam (energi -10), 1x per teman per hari. Selama itu pet muncul di kamar teman (melompat, ada hati) dan teman dapat kabar "Pet X mampir ke rumahmu!" + senang +10 + foto Album. Di Jalan2 terlihat kamar teman: dua pet main lempar bola. Pulang: 5-15 koin, 1 oleh-oleh (kue/es krim/cokelat/puding/kue cokelat), senang +10 ekstra, foto Album. Kedua pemain harus pakai versi baru (versi lama melihatnya sebagai surat kosong). | done (belum diuji) | `Place.RUMAH_TEMAN`, `Engine.canVisit/startVisit/welcomeGuest`, `Social.sendVisit/guests/endVisit`, `drawVisit`, `drawGuest`, `FriendVisits`; dikirim lewat `mail/{uid}` dengan anak `visit` (aturan server tidak berubah); simpanan `visitName/visitCode/visitDay/visitedToday/visits/guestsSeen` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build
@@ -182,6 +183,7 @@
 | 1 | 7e03079 | sukses | Kompilasi lolos. Secrets signing belum diisi, jadi APK memakai kunci sementara (nanti harus uninstall sebelum pasang versi bertanda tangan permanen). |
 
 ## Ide / TODO berikutnya
+- **Tantangan skor lewat surat ("Cara 2", ide pengguna 2026-12-08, belum dibuat):** main mini-game, kirim skor ke teman lewat Kantor Pos, teman mencoba mengalahkan; pemenang dapat hadiah.
 - Berkunjung ke rumah teman (dijelaskan ke pengguna 2026-12-08, belum diputuskan): profil teman perlu menyimpan dekorasi terpasang; layar lihat kamar/halaman teman (hanya lihat); tinggalkan 1 hadiah kecil per hari yang muncul di kotak surat teman.
 
 - **Teman tahap 2: Taman** (ketemuan realtime berdua, hanya dengan teman yang sudah tukar kode). Tahap 3: Berkunjung.

@@ -22,6 +22,7 @@ import com.telurku.app.game.Food
 import com.telurku.app.game.Game
 import com.telurku.app.game.Mood
 import com.telurku.app.game.Place
+import com.telurku.app.net.Profile
 import com.telurku.app.game.Stage
 import java.util.Calendar
 import kotlin.math.cos
@@ -46,6 +47,8 @@ fun PetScene(
     onPoop: (() -> Unit)? = null,
     onGift: (() -> Unit)? = null,
     trip: Boolean = false,
+    guest: Profile? = null,      // a friend's pet playing in the bedroom
+    friend: Profile? = null,     // during a visit: the friend whose house it is
 ) {
     // The screen redraws every 60 ms with new callbacks. Keying the tap detector on them restarted it
     // each frame and dropped taps, so it is keyed once and always calls the latest callbacks.
@@ -81,7 +84,7 @@ fun PetScene(
 
         // the trip is shown in the town (Jalan2); the bedroom stays empty meanwhile
         if (trip) {
-            drawTrip(g, now, px, hour)
+            if (g.exploring == Place.RUMAH_TEMAN) drawVisit(g, friend, now, px, hour) else drawTrip(g, now, px, hour)
             return@Canvas
         }
         val away = g.exploring != null && !g.runaway && !g.retired
@@ -101,6 +104,7 @@ fun PetScene(
             away -> Unit
             else -> drawPetInRoom(g, now, px, treat, Decor.KASUR in placed)
         }
+        if (guest != null && !g.runaway) drawGuest(guest, now, px)
 
         for (i in 0 until g.poops) {
             val x = 6 + i * 8f
@@ -618,6 +622,46 @@ private fun DrawScope.drawPetInRoom(g: Game, now: Long, px: Float, treat: Food?,
     }
 }
 
+/** A friend's pet hopping happily on the right side of the bedroom. */
+private fun DrawScope.drawGuest(p: Profile, now: Long, px: Float) {
+    val x = 42f + 3f * sin(now / 1400.0).toFloat()
+    val hop = if ((now / 400) % 4 == 0L) 1.5f else 0f
+    val top = FLOOR_Y - 16 + 1 - hop
+    drawRect(Color(0x33000000), Offset((x + 3) * px, (FLOOR_Y + 0.4f) * px), Size(10 * px, px))
+    drawProfilePet(p, x * px, top * px, px)
+    if ((now / 1500) % 3 == 0L) drawHeart((x + 6) * px, (top - 5) * px, px * 0.6f)
+}
+
+/** Visiting a friend: their room, my pet and theirs passing a ball back and forth. */
+private fun DrawScope.drawVisit(g: Game, friend: Profile?, now: Long, px: Float, hour: Int) {
+    drawRoom(FRIEND_ROOM, px, hour, now)
+    val t = (now % 1600) / 1600f
+    val toRight = (now / 1600) % 2 == 0L
+    val leftX = 8f
+    val rightX = 40f
+    val bump = { from: Boolean -> if ((from && t < 0.15f) || (!from && t > 0.85f)) 1.5f else 0f }
+    val myTop = FLOOR_Y - 16 + 1 - bump(toRight)
+    drawRect(Color(0x33000000), Offset((leftX + 3) * px, (FLOOR_Y + 0.4f) * px), Size(10 * px, px))
+    drawPet(g, leftX * px, myTop * px, px, eyesClosed = false)
+    if (friend != null) {
+        val top = FLOOR_Y - 16 + 1 - bump(!toRight)
+        drawRect(Color(0x33000000), Offset((rightX + 3) * px, (FLOOR_Y + 0.4f) * px), Size(10 * px, px))
+        drawProfilePet(friend, rightX * px, top * px, px)
+    }
+    // the ball flies in an arc between them
+    val k = if (toRight) t else 1f - t
+    val bx = 22f + k * 16f
+    val by = FLOOR_Y - 6f - 10f * sin(k * Math.PI).toFloat()
+    drawRect(Pal.outline, Offset((bx - 0.5f) * px, (by - 0.5f) * px), Size(4 * px, 4 * px))
+    drawRect(Color(0xFFE84A5F), Offset(bx * px, by * px), Size(3 * px, 3 * px))
+    drawRect(Color.White, Offset((bx + 1) * px, by * px), Size(px, 3 * px))
+    if ((now / 2000) % 2 == 0L) drawHeart(30 * px, 6 * px, px * 0.7f)
+}
+
+private val FRIEND_ROOM = setOf(
+    Decor.DINDING_HIJAU, Decor.KARPET_PELANGI, Decor.RAK_BUKU, Decor.TANAMAN, Decor.LAMPU, Decor.LUKISAN,
+)
+
 /**
  * The pet out on a trip: the place itself, the pet walking across it as the trip goes on,
  * a countdown and a progress bar.
@@ -825,6 +869,7 @@ private fun DrawScope.drawTrip(g: Game, now: Long, px: Float, hour: Int) {
             r(90, 72, 1, 5, Color(0xFFF7A34B))
             r(110, 70, 2, 2, Color(0xFFFFF6D6))
         }
+        Place.RUMAH_TEMAN -> Unit   // drawn by drawVisit
         Place.HUTAN -> {
             // far hills, then a row of dark tree tops
             val hill = if (night) Color(0xFF24503A) else Color(0xFF8CCB96)

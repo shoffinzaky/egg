@@ -237,6 +237,11 @@ private fun HomeScreen(
                 lastAdvance = now
                 Engine.advance(g)
                 if (tripOver && g.exploring == null) Sound.play(Sfx.COIN)
+                // a friend's pet just came to play
+                Social.guests.firstOrNull { it.until > now && it.id !in g.guestsSeen }?.let { gu ->
+                    if (Engine.welcomeGuest(g, gu.id, gu.profile.name)) Sound.play(Sfx.ACHIEVE)
+                }
+                Social.guests.filter { it.until <= now }.forEach { Social.endVisit(it.id) }
                 onChange()
             }
         }
@@ -332,10 +337,12 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
         onChange()
     }
 
+    val guest = Social.guests.firstOrNull { it.until > now }?.profile
     Box(Modifier.fillMaxWidth().pixelBorder()) {
         PetScene(
             g, now, null,
             Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()),
+            guest = guest,
             onPoop = { act({ Engine.cleanPoop(g) }, Sfx.BATH) },
             onGift = {
                 giftText = Meta.openGift(g)
@@ -348,6 +355,7 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
     Spacer(Modifier.height(6.dp))
 
     val hint = when {
+        guest != null && g.exploring == null -> "${guest.name} sedang main di sini!"
         g.exploring != null -> "Kamar sepi. Lihat ${g.name} di Kota > Jalan2."
         g.giftBox -> "Ada kotak di pintu. Ketuk!"
         g.poops > 0 && !g.asleep -> "Ketuk pup untuk membersihkan."
@@ -466,7 +474,7 @@ private fun titleLine(g: Game): String = when {
 private fun subLine(g: Game, now: Long): String {
     val fast = if (g.fastMode) " · CEPAT" else ""
     if (g.stage == Stage.TELUR) return "Sebentar lagi menetas...$fast"
-    g.exploring?.let { return "Di ${it.label} · pulang ${Engine.clock(Engine.tripSecondsLeft(g, now))}" }
+    if (g.exploring != null) return "Di ${Engine.placeText(g)} · pulang ${Engine.clock(Engine.tripSecondsLeft(g, now))}"
     val day = g.ageMinutes / (24 * 60) + 1
     val event = Engine.eventAt(now)?.let { " · ${it.label}" } ?: ""
     val streak = if (g.streak > 1) " · ${g.streak} hari beruntun" else ""

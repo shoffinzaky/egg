@@ -134,8 +134,11 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
                         val id = m.key ?: continue
                         val sentAt = (m.child("sentAt").value as? Long) ?: continue
                         val delay = (m.child("delay").value as? Long) ?: 0L
-                        if (now >= sentAt + delay * 60_000L) {
-                            val from = m.child("fromName").value?.toString().orEmpty().ifEmpty { "teman" }
+                        val from = m.child("fromName").value?.toString().orEmpty().ifEmpty { "teman" }
+                        if (m.hasChild("visit")) {
+                            val length = (m.child("visit/length").value as? Long) ?: 0L
+                            if (now < sentAt + length) events["visit:$id"] = "Pet $from mampir ke rumahmu!"
+                        } else if (now >= sentAt + delay * 60_000L) {
                             events["mail:$id"] = "Ada surat dari $from!"
                         }
                     }

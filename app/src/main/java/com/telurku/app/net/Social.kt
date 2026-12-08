@@ -36,6 +36,9 @@ data class Profile(
 
 data class Friend(val uid: String, val profile: Profile?)
 
+/** A friend's pet playing in my bedroom until [until]. */
+data class Guest(val id: String, val profile: Profile, val until: Long)
+
 data class FriendRequest(val uid: String, val code: String, val name: String)
 
 /** A letter on its way to me (or arrived, not opened yet). It can be opened at [arriveAt]. */
@@ -75,6 +78,7 @@ object Social {
     val friends = mutableStateListOf<Friend>()
     val requests = mutableStateListOf<FriendRequest>()
     val inbox = mutableStateListOf<Mail>()
+    val guests = mutableStateListOf<Guest>()
     private val blocked = mutableSetOf<String>()
     private var myName = ""
 
@@ -187,8 +191,27 @@ object Social {
         }
         watch(ref("mail/$u")) { snap ->
             inbox.clear()
+            guests.clear()
             for (c in snap.children) {
                 val id = c.key ?: continue
+                if (c.hasChild("visit")) {
+                    // a friend's pet came to play (sent as mail so the server rules stay the same)
+                    val v = c.child("visit")
+                    val sentAt = (c.child("sentAt").value as? Long) ?: System.currentTimeMillis()
+                    val until = sentAt + ((v.child("length").value as? Long) ?: 0L)
+                    if (until < System.currentTimeMillis()) { c.ref.removeValue(); continue }
+                    guests.add(
+                        Guest(
+                            id,
+                            Profile(
+                                str(c, "fromCode"), str(v, "name"), str(v, "species"), str(v, "stage"), str(v, "form"),
+                                str(v, "rarity"), str(v, "hat"), str(v, "outfit"), 1,
+                            ),
+                            until,
+                        )
+                    )
+                    continue
+                }
                 if (SocialStore.received.any { it.id == id }) {
                     // already opened here (the delete did not reach the server yet)
                     c.ref.removeValue()
@@ -317,6 +340,49 @@ object Social {
         } catch (e: Exception) {
             false
         }
+    }
+
+    /** My pet goes to play at [to]'s house for [lengthMs]: it shows up in their bedroom meanwhile. */
+    suspend fun sendVisit(to: String, g: Game, lengthMs: Long): Boolean {
+        val u = uid ?: return false
+        if (to in blocked) return false
+        return try {
+            withTimeout(15_000) {
+                ref("mail/$to").push().setValue(
+                    mapOf(
+                        "from" to u,
+                        "fromCode" to myCode,
+                        "fromName" to g.name.take(24),
+                        "text" to "",
+                        "sticker" to "",
+                        "gift" to "",
+                        "delay" to 0,
+                        "stamp" to "",
+                        "sentAt" to ServerValue.TIMESTAMP,
+                        "visit" to mapOf(
+                            "name" to g.name.take(24),
+                            "species" to g.species.name,
+                            "stage" to g.stage.name,
+                            "form" to g.form.name,
+                            "rarity" to g.eggRarity.name,
+                            "hat" to (g.equipped?.name ?: ""),
+                            "outfit" to (g.outfit?.name ?: ""),
+                            "length" to lengthMs,
+                        ),
+                    )
+                ).await()
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** A guest visit is over: clear it from the server. */
+    fun endVisit(id: String) {
+        val u = uid ?: return
+        ref("mail/$u/$id").removeValue()
+        guests.removeAll { it.id == id }
     }
 
     /** The letter was opened and kept locally: remove it from the server. */

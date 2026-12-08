@@ -315,6 +315,7 @@ enum class Place(val label: String, val minutes: Int, val energy: Int, val desc:
     PANTAI("Pantai", 30, 15, "Dekat. Sering ada koin dan ikan terdampar."),
     HUTAN("Hutan", 60, 25, "Banyak buah dan benih liar."),
     GUNUNG("Gunung", 120, 35, "Jauh dan melelahkan, tapi kadang ada harta langka."),
+    RUMAH_TEMAN("Rumah Teman", 60, 10, "Main bareng pet teman."),   // started from the friends list
 }
 
 /** Daily missions: three are picked each day. Progress counts from the start of the day. */
@@ -566,6 +567,14 @@ class Game {
     var readTimes: Int = 0
     val endings: MutableSet<String> = mutableSetOf()          // "BOOK:node" endings found in Pilih Cerita books
     var seasonHarvests: Int = 0
+
+    // v11: visiting a friend's house
+    var visitName: String = ""                // the friend the pet is visiting (or visited last)
+    var visitCode: String = ""
+    var visitDay: Long = 0                    // local day of [visitedToday]
+    val visitedToday: MutableSet<String> = mutableSetOf()   // friend codes visited today
+    var visits: Int = 0
+    val guestsSeen: MutableSet<String> = mutableSetOf()     // guest visits already welcomed here
 
     var soundOn: Boolean = true
     var musicOn: Boolean = true

@@ -41,6 +41,12 @@ import com.telurku.app.game.Rarity
 import com.telurku.app.game.Place
 import com.telurku.app.game.PriceLevel
 import com.telurku.app.game.Stage
+import com.telurku.app.net.Social
+import com.telurku.app.net.SocialStore
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import kotlin.math.sin
 
 const val TOWN_SUPER = 0
@@ -524,17 +530,18 @@ private fun DrawScope.drawBuyer(x: Float, feet: Float, px: Float, seed: Int, now
 private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
     val out = g.exploring
     if (out != null) {
+        val host = if (out == Place.RUMAH_TEMAN) Social.friends.firstOrNull { it.profile?.code == g.visitCode }?.profile else null
         Box(Modifier.fillMaxWidth().pixelBorder()) {
-            PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), trip = true)
+            PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), trip = true, friend = host)
         }
         Spacer(Modifier.height(6.dp))
-        PixelText("${g.name} sedang di ${out.label}.", size = 14, color = Color.White)
+        PixelText("${g.name} sedang ${Engine.awayText(g)}.", size = 14, color = Color.White)
         Spacer(Modifier.height(16.dp))
         return
     }
     PixelText("Pilih tujuan. Pet pulang bawa hadiah.", size = 13, color = Color.White)
     Spacer(Modifier.height(6.dp))
-    for (place in Place.entries) {
+    for (place in Place.entries.filter { it != Place.RUMAH_TEMAN }) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -552,7 +559,71 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
             }
         }
     }
+    FriendVisits(g, now, onChange)
     Spacer(Modifier.height(16.dp))
+}
+
+/** Jalan2 > Rumah Teman: the pet plays at a friend's house for an hour and shows up in their bedroom. */
+@Composable
+private fun FriendVisits(g: Game, now: Long, onChange: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    Spacer(Modifier.height(10.dp))
+    PixelText("Rumah Teman", size = 16, color = Pal.yellow)
+    val online = Social.status == Social.Status.ONLINE
+    val pals = Social.friends.filter { it.profile != null }
+    when {
+        !online -> PixelText("Perlu internet. Buka Kantor Pos dulu.", size = 12, color = Pal.grey)
+        pals.isEmpty() -> PixelText("Belum ada teman. Tambah di Kantor Pos.", size = 12, color = Pal.grey)
+    }
+    if (!online) return
+    val factor = if (g.fastMode) Engine.FAST_FACTOR else 1
+    for (f in pals) {
+        val p = f.profile ?: continue
+        val done = Engine.visitedToday(g, p.code, now)
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(52.dp).pixelBorder()) {
+                Canvas(Modifier.clipToBounds().fillMaxSize().background(Color(0xFFCDEBFF))) {
+                    val px = size.width / 20f
+                    drawRect(Color(0xFFC98B5B), Offset(0f, 17 * px), Size(size.width, 3 * px))
+                    drawProfilePet(p, 2 * px, 2 * px, px)
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                PixelText("Rumah ${p.name}", size = 15)
+                PixelText(
+                    if (done) "Sudah main hari ini"
+                    else "${Engine.clock(Place.RUMAH_TEMAN.minutes * 60L / factor)} | energi -${Place.RUMAH_TEMAN.energy}",
+                    size = 11, color = Color(0xFF7A6A8A),
+                )
+            }
+            PixelButton("Main", Pal.pink, enabled = !done && !sending && g.stage != Stage.TELUR && !g.runaway && !g.retired) {
+                Engine.advance(g)
+                if (!Engine.canVisit(g, p.code, p.name)) {
+                    Sound.play(Sfx.WRONG)
+                    onChange()
+                } else {
+                    sending = true
+                    scope.launch {
+                        val ok = Social.sendVisit(f.uid, g, Engine.tripLengthOf(g, Place.RUMAH_TEMAN))
+                        sending = false
+                        if (ok && Engine.startVisit(g, p.code, p.name)) {
+                            SocialStore.addBond(p.code, 1)
+                            Sound.play(Sfx.TRIP)
+                        } else {
+                            if (!ok) g.message = "Gagal berangkat. Cek internet."
+                            Sound.play(Sfx.WRONG)
+                        }
+                        onChange()
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** One theme item in the supermarket: a picture of it in use, what it is, the old and new price, and Beli. */
