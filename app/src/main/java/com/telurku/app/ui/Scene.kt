@@ -6,6 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -44,20 +47,32 @@ fun PetScene(
     onGift: (() -> Unit)? = null,
     trip: Boolean = false,
 ) {
-    val tap = if (onPoop == null) Modifier else Modifier.pointerInput(onPoop, onGift) {
+    // The screen redraws every 60 ms with new callbacks. Keying the tap detector on them restarted it
+    // each frame and dropped taps, so it is keyed once and always calls the latest callbacks.
+    val poopNow by rememberUpdatedState(onPoop)
+    val giftNow by rememberUpdatedState(onGift)
+    val gameNow by rememberUpdatedState(g)
+    val puff = remember { longArrayOf(0L, 0L) }   // time and x of the last cleaned poop, for a little sparkle
+    val tap = if (onPoop == null) Modifier else Modifier.pointerInput(Unit) {
         detectTapGestures { pos ->
+            val game = gameNow
             val px = size.width / SCENE_W.toFloat()
             val x = pos.x / px
             val y = pos.y / px
-            if (g.giftBox && onGift != null && x in 50f..61f && y >= FLOOR_Y - 6f) {
-                onGift()
+            val gift = giftNow
+            if (game.giftBox && gift != null && x in 47f..63f && y >= FLOOR_Y - 10f) {
+                gift()
                 return@detectTapGestures
             }
-            val hit = (0 until g.poops).any { i ->
+            val hit = (0 until game.poops).firstOrNull { i ->
                 val left = 6 + i * 8f
-                x in left - 2f..left + 8f && y >= FLOOR_Y - 4f
+                x in left - 3f..left + 9f && y >= FLOOR_Y - 7f
             }
-            if (hit) onPoop()
+            if (hit != null) {
+                puff[0] = System.currentTimeMillis()
+                puff[1] = (6 + (game.poops - 1) * 8).toLong()
+                poopNow?.invoke()
+            }
         }
     }
     Canvas(modifier.then(tap).clipToBounds()) {
@@ -93,6 +108,21 @@ fun PetScene(
             // little stink lines
             val ph = ((now / 300 + i) % 3).toFloat()
             drawRect(Color(0x668B9A5A), Offset((x + 1 + ph * 0.5f) * px, (FLOOR_Y - 1 - ph) * px), Size(px * 0.5f, px))
+        }
+
+        // sparkles where a poop was just swept away
+        val since = now - puff[0]
+        if (since in 0L until 600L) {
+            val t = since / 600f
+            for (k in 0 until 6) {
+                val a = k * Math.PI / 3
+                val r = 1.5f + t * 5f
+                drawRect(
+                    if (k % 2 == 0) Color.White else Color(0xFFFFF3C4),
+                    Offset((puff[1] + 3 + kotlin.math.cos(a).toFloat() * r) * px, (FLOOR_Y + 2 + kotlin.math.sin(a).toFloat() * r * 0.6f - t * 3) * px),
+                    Size(px * (1 - t * 0.5f), px * (1 - t * 0.5f)),
+                )
+            }
         }
 
         if (g.asleep) {

@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
+import com.telurku.app.game.Decor
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Food
 import com.telurku.app.game.FoodKind
@@ -38,7 +39,6 @@ import com.telurku.app.game.Offer
 import com.telurku.app.game.Rarity
 import com.telurku.app.game.Place
 import com.telurku.app.game.PriceLevel
-import com.telurku.app.game.Recipe
 import com.telurku.app.game.Stage
 import kotlin.math.sin
 
@@ -48,26 +48,25 @@ const val TOWN_TRIPS = 2
 const val TOWN_MERCHANT = 3
 const val TOWN_POST = 4
 
-/** Outside: Toko (your stall), Supermarket, travelling merchant, and trips. */
+/** Outside: Toko (your stall), Supermarket (groceries, theme items, yard decorations), Post Office, and trips. */
 @Composable
 fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) -> Unit, onWrite: () -> Unit) {
     val away = g.exploring != null
-    val shown = if (away) TOWN_TRIPS else tab
+    // the travelling merchant now lives inside the supermarket
+    val picked = if (tab == TOWN_MERCHANT) TOWN_SUPER else tab
+    val shown = if (away) TOWN_TRIPS else picked
     val tabs = listOf(
-        TOWN_TOKO to "Toko", TOWN_SUPER to "Supermarket", TOWN_MERCHANT to "Pedagang",
+        TOWN_TOKO to "Toko", TOWN_SUPER to "Supermarket",
         TOWN_POST to "Kantor Pos", TOWN_TRIPS to "Jalan2",
     )
-    for (row in tabs.chunked(3)) {
+    for (row in tabs.chunked(2)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (row.size < 3) Spacer(Modifier.weight(0.5f))
             for ((i, label) in row) {
-                val badge = !away && i == TOWN_MERCHANT && shown != TOWN_MERCHANT && Meta.merchantHere(now)
                 PixelButton(
                     label, if (shown == i) Pal.yellow else Pal.grey, Modifier.weight(1f),
-                    enabled = !away || i == TOWN_TRIPS, textSize = 12, badge = badge,
+                    enabled = !away || i == TOWN_TRIPS, textSize = 12,
                 ) { Sound.play(Sfx.TAP); setTab(i) }
             }
-            if (row.size < 3) Spacer(Modifier.weight(0.5f))
         }
         Spacer(Modifier.height(6.dp))
     }
@@ -78,7 +77,6 @@ fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) 
     when (shown) {
         TOWN_SUPER -> Supermarket(g, now, onChange)
         TOWN_TOKO -> Market(g, now, onChange)
-        TOWN_MERCHANT -> Merchant(g, now, onChange)
         TOWN_POST -> PostOfficePanel(g, now, onWrite)
         else -> Trips(g, now, onChange)
     }
@@ -149,46 +147,114 @@ internal fun DrawScope.drawTownBack(now: Long, px: Float, groundY: Float) {
     }
 }
 
+/** Supermarket: groceries (limited stock per day, any amount up to it), theme items, and yard decorations. */
 @Composable
 private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
+    var sub by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxWidth().pixelBorder()) {
         Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 28f)) {
             drawSupermarket(now, size.width / 64f)
         }
     }
     Spacer(Modifier.height(6.dp))
-    for (f in Food.entries.filter { it.kind == FoodKind.GROCERY }) {
-        val open = Meta.level(g) >= f.level
-        val uses = Recipe.entries.filter { f in it.needs }
-        val usesText = uses.joinToString(", ") { if (it in g.recipes) it.dish.label else "???" }
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf("Bahan", "Barang", "Halaman").forEachIndexed { i, label ->
+            PixelButton(label, if (sub == i) Pal.mint else Pal.grey, Modifier.weight(1f), textSize = 12, padH = 2.dp) {
+                Sound.play(Sfx.TAP); sub = i
+            }
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    when (sub) {
+        0 -> {
+            PixelText("Kulkas ${Engine.fridgeUsed(g)}/${Engine.fridgeCap(g)} · stok baru tiap hari", size = 12, color = Pal.mint)
+            for (f in Food.entries.filter { it.kind == FoodKind.GROCERY }) GroceryRow(g, f, now, onChange)
+        }
+        1 -> {
+            PixelText("3 barang tema tiap hari, lebih murah.", size = 12, color = Pal.mint)
+            Spacer(Modifier.height(4.dp))
+            val offers = Meta.offers(g, now)
+            if (offers.isEmpty()) PixelText("Semua barang tema sudah kamu punya!", size = 13, color = Color.White)
+            for (o in offers) OfferRow(g, o, now, onChange)
+        }
+        else -> {
+            PixelText("Hiasan untuk depan rumah.", size = 12, color = Pal.mint)
+            for (d in Decor.entries.filter { it.slot == DecorSlot.HALAMAN }) YardRow(g, d, now, onChange)
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+/** One grocery: stock left today, and a - / + picker to buy any amount up to it. */
+@Composable
+private fun GroceryRow(g: Game, f: Food, now: Long, onChange: () -> Unit) {
+    var want by remember(f) { mutableIntStateOf(1) }
+    val open = Meta.level(g) >= f.level
+    val left = Engine.stockLeft(g, f, now)
+    val qty = want.coerceIn(1, left.coerceAtLeast(1))
+    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel(if (open && left > 0) Pal.panel else Color(0xFFE4DCEB)).padding(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             FoodIcon(f, 30.dp, Modifier.padding(end = 6.dp))
             Column(Modifier.weight(1f)) {
-                PixelText("${f.label} - ${f.price} koin", size = 15)
-                if (!open) {
-                    PixelText("Buka di Level ${f.level}", size = 11, color = Color(0xFF7A6A8A))
-                } else {
-                    PixelText("Punya: ${g.pantry[f] ?: 0}" + if (f.edible) " · bisa dimakan" else "", size = 11, color = Color(0xFF7A6A8A))
-                    PixelText("Untuk: $usesText", size = 11, color = Color(0xFF5A6A4A))
-                }
+                PixelText("${f.label} · ${f.price} koin", size = 15)
+                PixelText(
+                    when {
+                        !open -> "Buka di Level ${f.level}"
+                        left <= 0 -> "Habis. Besok ada lagi."
+                        else -> "Stok $left/${f.stock} · punya ${g.pantry[f] ?: 0}"
+                    },
+                    size = 11, color = Color(0xFF7A6A8A),
+                )
             }
-            if (open) Column(horizontalAlignment = Alignment.End) {
-                PixelButton("Beli 1", Pal.mint, enabled = g.coins >= f.price) {
-                    Sound.play(if (Engine.buyGrocery(g, f, 1)) Sfx.BUY else Sfx.WRONG)
-                    onChange()
-                }
-                Spacer(Modifier.height(4.dp))
-                PixelButton("Beli 5", Pal.yellow, enabled = g.coins >= f.price * 5) {
-                    Sound.play(if (Engine.buyGrocery(g, f, 5)) Sfx.BUY else Sfx.WRONG)
+        }
+        if (open && left > 0) {
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PixelButton("-", Pal.grey, Modifier.width(52.dp), enabled = qty > 1, padH = 2.dp) { want = qty - 1 }
+                PixelText("$qty", size = 18, modifier = Modifier.width(36.dp), center = true)
+                PixelButton("+", Pal.grey, Modifier.width(52.dp), enabled = qty < left, padH = 2.dp) { want = qty + 1 }
+                PixelButton("Beli ${f.price * qty}", Pal.yellow, Modifier.weight(1f), enabled = g.coins >= f.price * qty, textSize = 12, padH = 2.dp) {
+                    if (Engine.buyGrocery(g, f, qty, now)) {
+                        Sound.play(Sfx.BUY)
+                        want = 1
+                    } else Sound.play(Sfx.WRONG)
                     onChange()
                 }
             }
         }
     }
-    Spacer(Modifier.height(16.dp))
+}
+
+/** One yard decoration with a picture of the front yard wearing it. */
+@Composable
+private fun YardRow(g: Game, d: Decor, now: Long, onChange: () -> Unit) {
+    val owned = d in g.ownedDecor
+    val placed = d in g.placedDecor
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel(if (placed) Color(0xFFFFF0B3) else Pal.panel).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(96.dp).pixelBorder()) {
+            Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 34f)) {
+                drawFrontYard(g, now, size.width / 64f, false, g.placedDecor + d)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            PixelText(d.label, size = 14)
+            PixelText(d.desc, size = 11, color = Color(0xFF7A6A8A))
+            if (!owned) PixelText("${d.price} koin", size = 13, color = Color(0xFFB0603C))
+        }
+        Spacer(Modifier.width(4.dp))
+        when {
+            !owned -> PixelButton("Beli", Pal.yellow, enabled = g.coins >= d.price, padH = 4.dp) {
+                Sound.play(if (Engine.buyDecor(g, d)) Sfx.BUY else Sfx.WRONG)
+                onChange()
+            }
+            placed -> PixelButton("Lepas", Pal.grey, padH = 4.dp) { Engine.unplace(g, d); Sound.play(Sfx.TAP); onChange() }
+            else -> PixelButton("Pasang", Pal.mint, padH = 4.dp) { Engine.place(g, d); Sound.play(Sfx.TAP); onChange() }
+        }
+    }
 }
 
 @Composable
@@ -507,38 +573,7 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
     Spacer(Modifier.height(16.dp))
 }
 
-/** The travelling merchant: here a few hours a day, sells 3 theme items a day cheaper, even ones not unlocked yet. */
-@Composable
-private fun Merchant(g: Game, now: Long, onChange: () -> Unit) {
-    val here = Meta.merchantHere(now)
-    Box(Modifier.fillMaxWidth().pixelBorder()) {
-        Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 26f)) {
-            drawMerchant(now, size.width / 64f, here)
-        }
-    }
-    Spacer(Modifier.height(6.dp))
-    Box(Modifier.fillMaxWidth().pixelPanel(Color(0xFFFFF0B3)).padding(8.dp)) {
-        Column {
-            PixelText("Pedagang Keliling", size = 15)
-            PixelText("Jual 3 barang tema tiap hari, 25% lebih murah.", size = 12, color = Color(0xFF7A6A8A))
-            PixelText("Barang yang di Dekorasi masih terkunci level pun bisa dibeli di sini.", size = 12, color = Color(0xFF7A6A8A))
-        }
-    }
-    Spacer(Modifier.height(6.dp))
-    if (!here) {
-        PixelText("Datang lagi dalam ${Engine.clock(Meta.merchantSeconds(now))}", size = 14, color = Pal.yellow)
-        Spacer(Modifier.height(16.dp))
-        return
-    }
-    PixelText("Pergi dalam ${Engine.clock(Meta.merchantSeconds(now))}", size = 14, color = Pal.yellow)
-    Spacer(Modifier.height(4.dp))
-    val offers = Meta.offers(g, now)
-    if (offers.isEmpty()) PixelText("Semua barang tema sudah kamu punya!", size = 13, color = Color.White)
-    for (o in offers) OfferRow(g, o, now, onChange)
-    Spacer(Modifier.height(16.dp))
-}
-
-/** One item of the merchant: a picture of it in use, what it is, the old and new price, and Beli. */
+/** One theme item in the supermarket: a picture of it in use, what it is, the old and new price, and Beli. */
 @Composable
 private fun OfferRow(g: Game, o: Offer, now: Long, onChange: () -> Unit) {
     val sold = Meta.soldToday(g, o, now)
@@ -601,111 +636,4 @@ private fun OfferRow(g: Game, o: Offer, now: Long, onChange: () -> Unit) {
             }
         }
     }
-}
-
-/** The merchant's cart on the road, with half-size pixels; a closed sign when he is away. */
-private fun DrawScope.drawMerchant(now: Long, px: Float, here: Boolean) {
-    drawTownBack(now, px, 18f)
-    val s = px / 2f
-    fun r(x: Number, y: Number, rw: Number, rh: Number, c: Color) =
-        drawRect(c, Offset(x.toFloat() * s, y.toFloat() * s), Size(rw.toFloat() * s + 0.4f, rh.toFloat() * s + 0.4f))
-    fun disc(cx: Float, cy: Float, rad: Int, c: Color) {
-        for (dy in -rad..rad) {
-            val half = kotlin.math.sqrt((rad * rad - dy * dy).toFloat())
-            r(cx - half, cy + dy, half * 2, 1, c)
-        }
-    }
-    val gy = 36
-    // road
-    r(0, gy, 128, 16, Color(0xFFD9C3A0))
-    r(0, gy, 128, 1, Color(0xFFE9D7B8))
-    for (x in 0 until 128 step 9) r(x + 3, gy + 6 + (x % 3) * 2, 3, 1, Color(0xFFC4AC86))
-
-    if (!here) {
-        // a little signpost
-        r(62, gy - 14, 2, 15, Color(0xFF6B4226))
-        r(44, gy - 24, 38, 12, Pal.outline)
-        r(45, gy - 23, 36, 10, Color(0xFFE8C987))
-        val cell = px * 0.4f
-        drawPixelText("TUTUP", 63 * s - PixelFont.lineWidth(5, cell) / 2, (gy - 21) * s, cell, Pal.ink)
-        // a few leaves blowing past
-        for (i in 0 until 3) {
-            val lx = ((now / 40 + i * 47) % 150) - 10
-            val ly = gy - 6 + 3 * kotlin.math.sin((now / 300.0) + i).toFloat()
-            r(lx, ly, 2, 1, Color(0xFF8BC34A))
-        }
-        return
-    }
-
-    val cx = 12
-    val cw = 52
-    val top = gy - 18
-    // canopy poles and a striped canopy with scallops
-    r(cx + 2, top - 12, 1.5f, 13, Color(0xFF6B4226))
-    r(cx + cw - 4, top - 12, 1.5f, 13, Color(0xFF6B4226))
-    for (k in 0 until 9) {
-        val c = if (k % 2 == 0) Color(0xFF9B7BFF) else Color.White
-        r(cx - 3 + k * 6.5f, top - 14, 6.5f, 5, c)
-        r(cx - 2 + k * 6.5f, top - 9, 4.5f, 1.5f, c)
-    }
-    r(cx - 3, top - 14.5f, 58.5f, 0.8f, Pal.outline)
-    // little goods hanging from the canopy, swinging
-    val hang = listOf(Color(0xFFFFD23F), Color(0xFFFF8FA3), Color(0xFF7FD4C1), Color(0xFF7FC8F8))
-    for (k in 0 until 4) {
-        val sw = (kotlin.math.sin(now / 500.0 + k) * 0.8).toFloat()
-        r(cx + 9 + k * 11 + sw, top - 8, 0.5f, 2.5f, Pal.outline)
-        r(cx + 7.5f + k * 11 + sw, top - 5.5f, 3.5f, 3, hang[k])
-    }
-    // boxes of goods on the cart
-    val box = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF9B7BFF), Color(0xFF7FC8F8))
-    for (k in 0 until 5) {
-        val y = top - 4 + (k % 2)
-        r(cx + 2 + k * 10, y, 7, 4 - (k % 2), Pal.outline)
-        r(cx + 2.5f + k * 10, y + 0.5f, 6, 3 - (k % 2), box[k])
-    }
-    // the cart
-    r(cx - 1, top - 1, cw + 2, 13, Pal.outline)
-    r(cx, top, cw, 11, Color(0xFFB97A4B))
-    r(cx, top, cw, 1.2f, Color(0xFFD9935A))
-    for (y in top + 3 until top + 11 step 3) r(cx, y, cw, 0.6f, Color(0xFF8B5E3C))
-    // price tag
-    r(cx + cw - 22, top + 2, 20, 8, Pal.outline)
-    r(cx + cw - 21.5f, top + 2.5f, 19, 7, Color(0xFFE84A5F))
-    val tagCell = px * 0.33f
-    drawPixelText("-25%", (cx + cw - 12) * s - PixelFont.lineWidth(4, tagCell) / 2, (top + 3.6f) * s, tagCell, Color.White)
-    // handle and wheels
-    r(cx + cw + 1, top + 4, 10, 1.2f, Color(0xFF6B4226))
-    for (wx in listOf(cx + 9, cx + cw - 9)) {
-        disc(wx.toFloat(), (gy - 3).toFloat(), 5, Pal.outline)
-        disc(wx.toFloat(), (gy - 3).toFloat(), 4, Color(0xFF8B5E3C))
-        r(wx - 4, gy - 3.3f, 8, 0.6f, Color(0xFF5A3E2B))
-        r(wx - 0.3f, gy - 7, 0.6f, 8, Color(0xFF5A3E2B))
-        disc(wx.toFloat(), (gy - 3).toFloat(), 1, Color(0xFFFFD23F))
-    }
-
-    // the merchant: hat, mustache, teal coat, waving
-    val mx = 86
-    val wave = ((now / 350) % 2).toInt()
-    r(mx + 2, gy - 8, 2, 8, Color(0xFF3B2A4A))
-    r(mx + 6, gy - 8, 2, 8, Color(0xFF3B2A4A))
-    r(mx, gy - 20, 10, 13, Pal.outline)
-    r(mx + 1, gy - 19, 8, 11, Color(0xFF4FA3A5))
-    r(mx + 1, gy - 12, 8, 1, Color(0xFFFFD23F))
-    r(mx + 10, gy - 19 - wave * 3, 2, 7, Pal.outline)
-    r(mx + 10.4f, gy - 18.6f - wave * 3, 1.2f, 6, Color(0xFF4FA3A5))
-    r(mx + 1, gy - 28, 8, 8, Pal.outline)
-    r(mx + 2, gy - 27, 6, 6, Color(0xFFFFE2B8))
-    r(mx + 3, gy - 25, 1, 1, Pal.outline)
-    r(mx + 6, gy - 25, 1, 1, Pal.outline)
-    r(mx + 3, gy - 23, 4, 1, Color(0xFF6B4226))
-    r(mx - 1, gy - 29, 12, 1.5f, Color(0xFF7A3E9A))
-    r(mx + 1, gy - 33, 8, 4, Color(0xFF9B7BFF))
-    r(mx + 1, gy - 30.5f, 8, 1, Color(0xFFFFD23F))
-    // speech bubble
-    val bob = if (((now / 600) % 2).toInt() == 0) 0f else 1f
-    r(mx + 13, gy - 34 + bob, 28, 10, Pal.outline)
-    r(mx + 13.5f, gy - 33.5f + bob, 27, 9, Color.White)
-    r(mx + 12, gy - 28 + bob, 2, 2, Color.White)
-    val bubbleCell = px * 0.33f
-    drawPixelText("MAMPIR!", (mx + 27) * s - PixelFont.lineWidth(7, bubbleCell) / 2, (gy - 32 + bob) * s, bubbleCell, Pal.ink)
 }

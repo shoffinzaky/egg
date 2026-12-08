@@ -128,10 +128,82 @@ internal object CropArt {
         "obbbbo",
         ".oooo.",
     )
+    val BAYAM = listOf(
+        "........",
+        ".g..g...",
+        "gGg.gGg.",
+        "gGgggGg.",
+        ".gGgGg..",
+        "..ggg...",
+        "...w....",
+        "...w....",
+    )
+    val CABAI = listOf(
+        "..g..g..",
+        "..g..g..",
+        ".orr.rr.",
+        ".rr.orr.",
+        ".rr..rr.",
+        "orr..rr.",
+        "rr..or..",
+        "r...r...",
+    )
+    val TERONG = listOf(
+        "...gg...",
+        "..gggg..",
+        "..oppo..",
+        ".opPppo.",
+        ".opPppo.",
+        ".oppppo.",
+        "..oppo..",
+        "...oo...",
+    )
+    val TIMUN = listOf(
+        "......g.",
+        ".....gg.",
+        "....occo",
+        "...occGo",
+        "..occco.",
+        ".occGo..",
+        "occco...",
+        ".oo.....",
+    )
+    val KUBIS = listOf(
+        "........",
+        "..oGGo..",
+        ".oGlGlo.",
+        "oGlGGlGo",
+        "oGGlGGGo",
+        "oGlGGlGo",
+        ".oGGGGo.",
+        "..oooo..",
+    )
+    val BUNCIS = listOf(
+        "..g.....",
+        "..gg.g..",
+        ".cG..gg.",
+        ".cG.cG..",
+        ".cG.cG..",
+        "..cGcG..",
+        "..cG.cG.",
+        "...c..c.",
+    )
+    val LABU = listOf(
+        "...gd...",
+        "....d...",
+        ".onnnno.",
+        "onNnnNno",
+        "onNnnNno",
+        "onNnnNno",
+        ".onnnno.",
+        "..oooo..",
+    )
     val PAL = mapOf(
         'g' to Color(0xFF3E9A52), 'd' to Color(0xFF6B4A2E), 'o' to Pal.outline,
         'k' to Color(0xFFF7A34B), 'y' to Color(0xFFFFD23F), 'r' to Color(0xFFE84A5F), 'w' to Color.White,
         'b' to Color(0xFFC9A86A),
+        'G' to Color(0xFF7FCB6A), 'l' to Color(0xFFC6EC9A), 'c' to Color(0xFF2E7D43),
+        'p' to Color(0xFF7A3E9A), 'P' to Color(0xFFB07ACB), 'n' to Color(0xFFE8812E), 'N' to Color(0xFFF7A34B),
     )
 
     fun grown(c: Crop) = when (c) {
@@ -140,6 +212,13 @@ internal object CropArt {
         Crop.STROBERI -> STROBERI
         Crop.TOMAT -> TOMAT
         Crop.KENTANG -> KENTANG
+        Crop.BAYAM -> BAYAM
+        Crop.TIMUN -> TIMUN
+        Crop.CABAI -> CABAI
+        Crop.BUNCIS -> BUNCIS
+        Crop.TERONG -> TERONG
+        Crop.KUBIS -> KUBIS
+        Crop.LABU -> LABU
     }
 }
 

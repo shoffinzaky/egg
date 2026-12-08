@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -130,7 +131,8 @@ fun PixelText(
         fontFamily = FontFamily.Monospace,
         fontWeight = FontWeight.Bold,
         textAlign = if (center) TextAlign.Center else null,
-        style = if (size >= 20) TextStyle(shadow = Shadow(Color(0xFF15101F), Offset(4f, 4f), 0f)) else TextStyle.Default,
+        // a drop shadow only for light titles on the dark backdrop; on a light panel it looked like doubled text
+        style = if (size >= 20 && color.luminance() > 0.5f) TextStyle(shadow = Shadow(Color(0xFF15101F), Offset(3f, 3f), 0f)) else TextStyle.Default,
     )
 }
 
@@ -235,7 +237,12 @@ fun PixelButton(
                     drawRect(Color(0xFFE84A5F), Offset(size.width - d - o + 4.dp.toPx(), o), Size(d - 4.dp.toPx(), d - 4.dp.toPx()))
                 }
             }
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled) {
+                // every button makes a sound: a tap, unless the action already played its own
+                val before = Sound.plays
+                onClick()
+                if (Sound.plays == before) Sound.play(Sfx.TAP)
+            }
             .padding(start = padH, end = padH, top = if (pressed) 14.dp else 12.dp, bottom = if (pressed) 10.dp else 12.dp),
         contentAlignment = Alignment.Center,
     ) {

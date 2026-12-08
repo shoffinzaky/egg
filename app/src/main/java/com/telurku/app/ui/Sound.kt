@@ -34,6 +34,9 @@ object Sound {
     private const val RATE = 22050
     @Volatile var effectsOn = true
     @Volatile var musicOn = true
+    /** Counts play() calls, so a button knows whether its action already made a sound. */
+    @Volatile var plays = 0
+    @Volatile private var latest = 0
 
     private val sfxExecutor = Executors.newSingleThreadExecutor()
     private var sfxTrack: AudioTrack? = null
@@ -86,12 +89,23 @@ object Sound {
         return out
     }
 
+    /**
+     * Plays an effect right away. A newer effect cuts off the one still playing, so fast taps
+     * never pile up into a late, muddled queue.
+     */
     fun play(s: Sfx) {
+        plays++
         if (!effectsOn) return
+        val id = ++latest
         sfxExecutor.execute {
             try {
+                if (id != latest) return@execute
                 val t = sfxTrack ?: newTrack().also { sfxTrack = it; it.play() }
+                t.pause()
+                t.flush()
+                t.play()
                 for ((f, ms) in s.notes) {
+                    if (id != latest) break
                     val pcm = tone(f, ms, 0.18)
                     t.write(pcm, 0, pcm.size)
                 }

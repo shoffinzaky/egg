@@ -288,9 +288,9 @@ private fun HomeScreen(
                 for (r in Room.entries) {
                     val badge = when (r) {
                         Room.KEBUN -> ripe || Social.inbox.any { it.arrived(now) }
-                        Room.KOTA -> sold || Meta.merchantHere(now)
+                        Room.KOTA -> sold
                         Room.MANDI -> g.clean < 40 && g.stage != Stage.TELUR
-                        Room.DAPUR -> g.wish != null
+                        Room.DAPUR -> g.wish != null || Engine.cookReady(g, now)
                         Room.KAMAR -> g.poops > 0 || g.sick || g.giftBox
                     }
                     PixelButton(r.label, if (room == r) r.color else Color(0xFF8A80A0), Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = badge && room != r) {

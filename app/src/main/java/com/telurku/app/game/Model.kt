@@ -22,6 +22,7 @@ enum class DecorSlot(val label: String) {
     KARPET("Karpet (pilih satu)"),
     PERABOT("Perabot kamar"),
     DAPUR("Hiasan dapur"),
+    HALAMAN("Hiasan halaman"),
 }
 
 /** Style sets in the shop. Each item is bought on its own; a full set gives a bonus. */
@@ -47,7 +48,7 @@ enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val des
     RAK_BUKU("Rak Buku", DecorSlot.PERABOT, 55, "Rak penuh buku cerita warna-warni."),
     LUKISAN("Lukisan Pantai", DecorSlot.PERABOT, 45, "Lukisan laut di dinding kamar."),
     AKUARIUM("Akuarium", DecorSlot.PERABOT, 90, "Ikan kecil berenang. Senang turun lebih lambat."),
-    KULKAS("Kulkas", DecorSlot.DAPUR, 60, "Kulkas besar di pojok dapur."),
+    KULKAS("Kulkas Besar", DecorSlot.DAPUR, 60, "Kulkas muat 10 lagi."),
     RAK_BUMBU("Rak Bumbu", DecorSlot.DAPUR, 35, "Toples bumbu warna-warni."),
     JAM_DINDING("Jam Dinding", DecorSlot.DAPUR, 40, "Jam bulat yang jarumnya bergerak."),
     LAMPU_GANTUNG("Lampu Gantung", DecorSlot.DAPUR, 50, "Lampu hangat di atas kompor."),
@@ -73,6 +74,14 @@ enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val des
     KARPET_BULAN("Karpet Bulan", DecorSlot.KARPET, 120, "Permukaan bulan berkawah.", Theme.ANGKASA),
     ROKET_MAINAN("Roket Gantung", DecorSlot.PERABOT, 160, "Roket kecil tergantung.", Theme.ANGKASA),
     LAMPU_PLANET("Lampu Planet", DecorSlot.DAPUR, 100, "Planet bercincin bercahaya.", Theme.ANGKASA),
+    // v9: front yard, sold at the supermarket
+    RUMAH_BURUNG("Rumah Burung", DecorSlot.HALAMAN, 45, "Burung kecil mampir."),
+    LAMPU_TAMAN("Lampu Taman", DecorSlot.HALAMAN, 50, "Menyala di malam hari."),
+    BANGKU_TAMAN("Bangku Taman", DecorSlot.HALAMAN, 55, "Tempat duduk santai."),
+    BUNGA_MATAHARI("Bunga Matahari", DecorSlot.HALAMAN, 40, "Bunga kuning tinggi."),
+    KOLAM_IKAN("Kolam Ikan", DecorSlot.HALAMAN, 90, "Ikan oranye berenang."),
+    AIR_MANCUR("Air Mancur", DecorSlot.HALAMAN, 110, "Air memancar terus."),
+    KINCIR("Kincir Angin", DecorSlot.HALAMAN, 35, "Berputar kena angin."),
 }
 
 enum class Weather(val label: String) { CERAH("Cerah"), BERAWAN("Berawan"), HUJAN("Hujan") }
@@ -134,6 +143,8 @@ enum class Food(
     val sell: Int = 0,
     val edible: Boolean = true,
     val level: Int = 1,
+    /** Supermarket: how many can be bought per day. */
+    val stock: Int = 0,
 ) {
     NASI("Nasi", FoodKind.FEED, 3, 25, 2, 1),
     BUAH("Buah", FoodKind.FEED, 5, 15, 4, 6),
@@ -147,14 +158,14 @@ enum class Food(
     TOMAT("Tomat", FoodKind.CROP, 0, 10, 6, 8, sell = 4),
     KENTANG("Kentang", FoodKind.CROP, sell = 5, edible = false),
 
-    TELUR("Telur", FoodKind.GROCERY, 4, sell = 2, edible = false),
-    SUSU("Susu", FoodKind.GROCERY, 5, 10, 10, 4, sell = 2),
-    TEPUNG("Tepung", FoodKind.GROCERY, 3, sell = 1, edible = false, level = 2),
-    GULA("Gula", FoodKind.GROCERY, 2, sell = 1, edible = false, level = 2),
-    KEJU("Keju", FoodKind.GROCERY, 8, 10, 12, 2, sell = 4, level = 3),
-    BAWANG("Bawang", FoodKind.GROCERY, 2, sell = 1, edible = false),
-    COKELAT("Cokelat", FoodKind.GROCERY, 6, 5, 20, -1, snack = true, sell = 3, level = 4),
-    MIE("Mie", FoodKind.GROCERY, 4, sell = 2, edible = false, level = 3),
+    TELUR("Telur", FoodKind.GROCERY, 4, sell = 2, edible = false, stock = 6),
+    SUSU("Susu", FoodKind.GROCERY, 5, 10, 10, 4, sell = 2, stock = 5),
+    TEPUNG("Tepung", FoodKind.GROCERY, 3, sell = 1, edible = false, level = 2, stock = 6),
+    GULA("Gula", FoodKind.GROCERY, 2, sell = 1, edible = false, level = 2, stock = 6),
+    KEJU("Keju", FoodKind.GROCERY, 8, 10, 12, 2, sell = 4, level = 3, stock = 3),
+    BAWANG("Bawang", FoodKind.GROCERY, 2, sell = 1, edible = false, stock = 8),
+    COKELAT("Cokelat", FoodKind.GROCERY, 6, 5, 20, -1, snack = true, sell = 3, level = 4, stock = 3),
+    MIE("Mie", FoodKind.GROCERY, 4, sell = 2, edible = false, level = 3, stock = 4),
 
     SUP_WORTEL("Sup Wortel", FoodKind.DISH, 0, 40, 12, 10, sell = 12),
     JAGUNG_BAKAR("Jagung Bakar", FoodKind.DISH, 0, 32, 16, 3, sell = 8),
@@ -172,7 +183,35 @@ enum class Food(
     SUSU_COKELAT("Susu Cokelat", FoodKind.DISH, 0, 10, 28, 3, snack = true, sell = 14),
     JUS_STROBERI("Jus Stroberi", FoodKind.DISH, 0, 8, 22, 6, sell = 10),
     BUBUR_JAGUNG("Bubur Jagung", FoodKind.DISH, 0, 40, 22, 6, sell = 18),
-    GOSONG("Masakan Gosong", FoodKind.FAIL, 0, 8, -5, 0, sell = 1);
+    GOSONG("Masakan Gosong", FoodKind.FAIL, 0, 8, -5, 0, sell = 1),
+
+    // v9: vegetables from the garden
+    BAYAM("Bayam", FoodKind.CROP, sell = 3, edible = false),
+    CABAI("Cabai", FoodKind.CROP, sell = 4, edible = false),
+    TERONG("Terong", FoodKind.CROP, sell = 5, edible = false),
+    TIMUN("Timun", FoodKind.CROP, 0, 8, 4, 8, sell = 3),
+    KUBIS("Kubis", FoodKind.CROP, sell = 4, edible = false),
+    BUNCIS("Buncis", FoodKind.CROP, sell = 3, edible = false),
+    LABU("Labu", FoodKind.CROP, sell = 7, edible = false),
+
+    // v9: supermarket only
+    AYAM("Ayam", FoodKind.GROCERY, 8, sell = 4, edible = false, level = 2, stock = 3),
+    UDANG("Udang", FoodKind.GROCERY, 9, sell = 4, edible = false, level = 3, stock = 3),
+    PISANG("Pisang", FoodKind.GROCERY, 4, 12, 8, 4, sell = 2, stock = 5),
+
+    // v9: new dishes (the last eight are secret recipes)
+    SAYUR_BAYAM("Sayur Bayam", FoodKind.DISH, 0, 38, 12, 14, sell = 14),
+    TERONG_BALADO("Terong Balado", FoodKind.DISH, 0, 40, 16, 8, sell = 16),
+    CAPCAY("Capcay", FoodKind.DISH, 0, 48, 18, 14, sell = 22),
+    ACAR_TIMUN("Acar Timun", FoodKind.DISH, 0, 15, 12, 10, sell = 10),
+    CHIKURO("Chikuro", FoodKind.DISH, 0, 55, 35, 4, sell = 34),
+    ES_PISANG_IJO("Es Pisang Ijo", FoodKind.DISH, 0, 25, 40, 4, snack = true, sell = 30),
+    DIMSUM("Dimsum", FoodKind.DISH, 0, 50, 32, 6, sell = 36),
+    MARTABAK("Martabak Manis", FoodKind.DISH, 0, 45, 40, 0, snack = true, sell = 34),
+    TAKOYAKI("Takoyaki", FoodKind.DISH, 0, 42, 30, 5, sell = 30),
+    MOCHI("Mochi Stroberi", FoodKind.DISH, 0, 15, 38, 3, snack = true, sell = 24),
+    KOLAK_LABU("Kolak Labu", FoodKind.DISH, 0, 35, 30, 8, sell = 26),
+    GADO_GADO("Gado-gado", FoodKind.DISH, 0, 55, 25, 16, sell = 32);
 
     /** Paid with coins at feeding time when there is none in the pantry. */
     val buyable: Boolean get() = kind == FoodKind.FEED
@@ -184,7 +223,7 @@ enum class Food(
  * A recipe: exactly these ingredients in the pot. [starter] recipes are in the menu book from
  * the start; the others are found by trying ingredients in the pot.
  */
-enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val starter: Boolean, val hint: String) {
+enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val starter: Boolean, val hint: String, val secret: Boolean = false) {
     SUP_WORTEL(Food.SUP_WORTEL, mapOf(Food.WORTEL to 2, Food.BAWANG to 1), true, "Sayur oranye dan bumbu."),
     JAGUNG_BAKAR(Food.JAGUNG_BAKAR, mapOf(Food.JAGUNG to 1), true, "Cukup satu bahan dari kebun."),
     TELUR_DADAR(Food.TELUR_DADAR, mapOf(Food.TELUR to 1, Food.BAWANG to 1), true, "Telur dan bumbu."),
@@ -201,6 +240,18 @@ enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val starter: Boolea
     SUSU_COKELAT(Food.SUSU_COKELAT, mapOf(Food.SUSU to 1, Food.COKELAT to 1), false, "Minuman dari dua bahan supermarket."),
     JUS_STROBERI(Food.JUS_STROBERI, mapOf(Food.STROBERI to 1, Food.GULA to 1), false, "Satu buah merah dan pemanis."),
     BUBUR_JAGUNG(Food.BUBUR_JAGUNG, mapOf(Food.JAGUNG to 1, Food.SUSU to 1, Food.GULA to 1), false, "Jagung dimasak dengan susu dan pemanis."),
+    SAYUR_BAYAM(Food.SAYUR_BAYAM, mapOf(Food.BAYAM to 1, Food.JAGUNG to 1, Food.BAWANG to 1), false, "Daun hijau, jagung, bumbu."),
+    TERONG_BALADO(Food.TERONG_BALADO, mapOf(Food.TERONG to 1, Food.CABAI to 1, Food.BAWANG to 1), false, "Sayur ungu yang pedas."),
+    CAPCAY(Food.CAPCAY, mapOf(Food.KUBIS to 1, Food.WORTEL to 1, Food.BUNCIS to 1, Food.BAWANG to 1), false, "Tiga sayur kebun dan bumbu."),
+    ACAR_TIMUN(Food.ACAR_TIMUN, mapOf(Food.TIMUN to 1, Food.WORTEL to 1, Food.GULA to 1), false, "Sayur hijau, oranye, manis."),
+    CHIKURO(Food.CHIKURO, mapOf(Food.AYAM to 1, Food.TEPUNG to 1, Food.BUNCIS to 1), false, "Ayam digulung, ada sayur hijau.", true),
+    ES_PISANG_IJO(Food.ES_PISANG_IJO, mapOf(Food.PISANG to 1, Food.TEPUNG to 1, Food.SUSU to 1, Food.GULA to 1), false, "Buah kuning dibungkus adonan.", true),
+    DIMSUM(Food.DIMSUM, mapOf(Food.AYAM to 1, Food.UDANG to 1, Food.TEPUNG to 1, Food.WORTEL to 1), false, "Ayam, udang, kulit, sayur oranye.", true),
+    MARTABAK(Food.MARTABAK, mapOf(Food.TEPUNG to 1, Food.TELUR to 1, Food.COKELAT to 1, Food.KEJU to 1), false, "Adonan, cokelat, dan keju.", true),
+    TAKOYAKI(Food.TAKOYAKI, mapOf(Food.TEPUNG to 1, Food.TELUR to 1, Food.UDANG to 1), false, "Bola adonan isi laut.", true),
+    MOCHI(Food.MOCHI, mapOf(Food.TEPUNG to 1, Food.GULA to 1, Food.STROBERI to 1), false, "Kenyal, manis, buah merah.", true),
+    KOLAK_LABU(Food.KOLAK_LABU, mapOf(Food.LABU to 1, Food.PISANG to 1, Food.GULA to 1), false, "Labu, pisang, manis.", true),
+    GADO_GADO(Food.GADO_GADO, mapOf(Food.KUBIS to 1, Food.TIMUN to 1, Food.KENTANG to 1, Food.TELUR to 1), false, "Tiga sayur dan telur.", true),
 }
 
 /** Garden crops: seed price, growing time in game minutes, harvest amount. */
@@ -210,6 +261,13 @@ enum class Crop(val label: String, val seedPrice: Int, val growMinutes: Int, val
     STROBERI("Stroberi", 10, 90, 3, Food.STROBERI),
     TOMAT("Tomat", 4, 30, 2, Food.TOMAT, 2),
     KENTANG("Kentang", 7, 60, 3, Food.KENTANG, 3),
+    BAYAM("Bayam", 3, 25, 3, Food.BAYAM),
+    TIMUN("Timun", 4, 30, 3, Food.TIMUN),
+    CABAI("Cabai", 4, 35, 3, Food.CABAI, 2),
+    BUNCIS("Buncis", 4, 40, 3, Food.BUNCIS, 2),
+    TERONG("Terong", 5, 50, 2, Food.TERONG, 2),
+    KUBIS("Kubis", 6, 60, 2, Food.KUBIS, 3),
+    LABU("Labu", 9, 100, 2, Food.LABU, 4),
 }
 
 /** One garden plot. [grown] counts game minutes of growth; watering makes it grow 1.5x faster. */
@@ -467,6 +525,17 @@ class Game {
     var merchantDay: Int = 0                 // day (yyyymmdd) of merchantSold
     val merchantSold: MutableSet<String> = mutableSetOf()
     var lastLevelUp: Int = 0                 // shown once by the UI, not saved
+
+    // v9: fridge, cooking that takes time, supermarket stock
+    var fridgeLevel: Int = 0
+    var cookFood: Food? = null               // what will come out of the pot
+    var cookCount: Int = 0
+    var cookRecipe: Recipe? = null           // null = it comes out burnt
+    var cookMixed: Boolean = false           // made in Racik: the result is a surprise until done
+    var cookEndsAt: Long = 0
+    var cookLength: Long = 0
+    var superDay: Int = 0                    // day (yyyymmdd) of superBought
+    val superBought: MutableMap<Food, Int> = mutableMapOf()
 
     var soundOn: Boolean = true
     var musicOn: Boolean = true

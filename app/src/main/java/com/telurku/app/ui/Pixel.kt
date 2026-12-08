@@ -166,6 +166,28 @@ object Sprites {
         Food.JUS_STROBERI -> Dish.JUICE to Dish.PAL
         Food.BUBUR_JAGUNG -> Dish.PORRIDGE to Dish.PAL
         Food.GOSONG -> Dish.BURNT to Dish.PAL
+        Food.BAYAM -> CropArt.BAYAM to CropArt.PAL
+        Food.CABAI -> CropArt.CABAI to CropArt.PAL
+        Food.TERONG -> CropArt.TERONG to CropArt.PAL
+        Food.TIMUN -> CropArt.TIMUN to CropArt.PAL
+        Food.KUBIS -> CropArt.KUBIS to CropArt.PAL
+        Food.BUNCIS -> CropArt.BUNCIS to CropArt.PAL
+        Food.LABU -> CropArt.LABU to CropArt.PAL
+        Food.AYAM -> Dish.CHICKEN to Dish.PAL
+        Food.UDANG -> Dish.SHRIMP to Dish.PAL
+        Food.PISANG -> Dish.BANANA to Dish.PAL
+        Food.CHIKURO -> Dish.CHIKURO to Dish.PAL
+        Food.ES_PISANG_IJO -> Dish.PISANG_IJO to Dish.PAL
+        Food.DIMSUM -> Dish.DIMSUM to Dish.PAL
+        Food.MARTABAK -> Dish.MARTABAK to Dish.PAL
+        Food.TAKOYAKI -> Dish.TAKOYAKI to Dish.PAL
+        Food.MOCHI -> Dish.MOCHI to Dish.PAL
+        Food.KOLAK_LABU -> Dish.KOLAK to Dish.PAL
+        Food.GADO_GADO -> Dish.GADO to Dish.PAL
+        Food.SAYUR_BAYAM -> Dish.SPINACH to Dish.PAL
+        Food.TERONG_BALADO -> Dish.BALADO to Dish.PAL
+        Food.CAPCAY -> Dish.CAPCAY to Dish.PAL
+        Food.ACAR_TIMUN -> Dish.PICKLE to Dish.PAL
     }
 
     val LETTER = listOf(
@@ -751,6 +773,120 @@ object Dish {
         "owwwwo",
         ".owwo.",
     )
+    val CHICKEN = listOf(
+        "..tt..",
+        ".tbbt.",
+        ".tbbt.",
+        "..tb..",
+        "...ow.",
+        "....ww",
+    )
+    val SHRIMP = listOf(
+        ".kkkk.",
+        "kwkkkk",
+        "....kk",
+        "...kk.",
+        "..kk..",
+        "kk....",
+    )
+    val BANANA = listOf(
+        "....yd",
+        "...yy.",
+        "..yyy.",
+        ".yyy..",
+        "yyy...",
+        "od....",
+    )
+    val CHIKURO = listOf(
+        "..q..q..",
+        ".kkkkkk.",
+        "kktkktkk",
+        "ktkktkkt",
+        ".kkkkkk.",
+        "owwwwwwo",
+        ".oooooo.",
+    )
+    val PISANG_IJO = listOf(
+        "..gg..",
+        ".gyyg.",
+        ".gggg.",
+        "qqwwqq",
+        "owwqwo",
+        ".oooo.",
+    )
+    val DIMSUM = listOf(
+        "..s..s..",
+        ".ww..ww.",
+        "wwkwwwkw",
+        "bbbbbbbb",
+        "bdbdbdbd",
+        ".bbbbbb.",
+    )
+    val MARTABAK = listOf(
+        "tttttt",
+        "tcycyt",
+        "tttttt",
+        "tcycyt",
+        "tttttt",
+        "owwwwo",
+    )
+    val TAKOYAKI = listOf(
+        ".g..g..",
+        ".dd.dd.",
+        "dtdddtd",
+        "dddqddd",
+        "owwwwwo",
+        ".ooooo.",
+    )
+    val MOCHI = listOf(
+        "..rg..",
+        ".wrrw.",
+        "wwwwww",
+        "wwwwww",
+        ".wwww.",
+        "owwwwo",
+    )
+    val KOLAK = listOf(
+        ".s..s.",
+        "..s...",
+        "okdykd",
+        "owwwwo",
+        ".owwo.",
+    )
+    val GADO = listOf(
+        ".gwg...",
+        "gtgwgkg",
+        "ddddtdd",
+        "owwwwwo",
+        ".ooooo.",
+    )
+    val SPINACH = listOf(
+        ".s..s.",
+        "..s...",
+        "oggygo",
+        "owwwwo",
+        ".owwo.",
+    )
+    val BALADO = listOf(
+        ".mmr..",
+        ".mmrm.",
+        "mrmmrm",
+        "owwwwo",
+        ".oooo.",
+    )
+    val CAPCAY = listOf(
+        ".gkg..",
+        "gwkgtg",
+        "owwwwo",
+        ".oooo.",
+    )
+    val PICKLE = listOf(
+        ".oooo.",
+        "ogkgko",
+        "okgkgo",
+        "ogkgko",
+        ".oooo.",
+    )
     val BURNT = listOf(
         ".s.s..",
         "..s...",
@@ -765,6 +901,6 @@ object Dish {
         'b' to Color(0xFFB0703C), 'r' to Color(0xFFE84A5F), 'p' to Color(0xFFFFB6C9),
         'q' to Color(0xFFFF8FA3), 'g' to Color(0xFF6BCB77), 'n' to Color(0xFF7FC8F8),
         't' to Color(0xFFE6B870), 'v' to Color(0xFFD9A8D9), 'c' to Color(0xFF6B3E26),
-        'x' to Color(0xFF2A1E33),
+        'x' to Color(0xFF2A1E33), 'm' to Color(0xFF7A3E9A),
     )
 }

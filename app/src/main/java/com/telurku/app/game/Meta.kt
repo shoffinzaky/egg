@@ -180,7 +180,6 @@ object Meta {
     }
 
     fun buyOffer(g: Game, o: Offer): Boolean {
-        if (!merchantHere()) { g.message = "Pedagang sudah pergi."; return false }
         if (owns(g, o)) return false
         if (g.coins < o.price) { g.message = "Koinnya kurang. ${o.label} harganya ${o.price} koin."; return false }
         g.coins -= o.price
@@ -193,7 +192,7 @@ object Meta {
         give(g, o)
         o.decor?.let { Engine.place(g, it) }
         addXp(g, 3)
-        g.message = "${o.label} dibeli dari pedagang keliling!"
+        g.message = "${o.label} dibeli di Supermarket!"
         return true
     }
 

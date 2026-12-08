@@ -39,6 +39,13 @@ object Engine {
     const val WISH_COINS = 15
     const val MISSION_BONUS = 25
 
+    /** Fridge room per upgrade level, and the price of the next level. */
+    val FRIDGE_SIZES = listOf(30, 45, 60, 80, 100)
+    val FRIDGE_PRICES = listOf(60, 120, 200, 300)
+    const val BIG_FRIDGE_BONUS = 10
+    /** A known recipe makes this many portions. */
+    const val PORTIONS = 2
+
     private val NAMES = listOf(
         "Mochi", "Bakpao", "Cimol", "Klepon", "Onde", "Tahu", "Kerupuk", "Serabi",
         "Cilok", "Dodol", "Lemper", "Getuk", "Kue Lumpur", "Bolu", "Wajik", "Combro",
@@ -652,20 +659,85 @@ object Engine {
 
     fun hasIngredients(g: Game, needs: Map<Food, Int>): Boolean = needs.all { (f, n) -> (g.pantry[f] ?: 0) >= n }
 
-    fun canCook(g: Game, r: Recipe): Boolean = r in g.recipes && hasIngredients(g, r.needs)
+    fun canCook(g: Game, r: Recipe): Boolean = r in g.recipes && hasIngredients(g, r.needs) && g.cookFood == null
 
-    /** Cooks a recipe from the menu book. */
+    // ---------- fridge ----------
+
+    fun fridgeCap(g: Game): Int =
+        FRIDGE_SIZES[g.fridgeLevel.coerceIn(0, FRIDGE_SIZES.size - 1)] + if (Decor.KULKAS in g.placedDecor) BIG_FRIDGE_BONUS else 0
+
+    fun fridgeUsed(g: Game): Int = g.pantry.values.sum()
+
+    fun fridgeSpace(g: Game): Int = (fridgeCap(g) - fridgeUsed(g)).coerceAtLeast(0)
+
+    /** Price of the next fridge upgrade, or 0 when it is the biggest. */
+    fun fridgeUpgradePrice(g: Game): Int = FRIDGE_PRICES.getOrElse(g.fridgeLevel) { 0 }
+
+    fun upgradeFridge(g: Game): Boolean {
+        val price = fridgeUpgradePrice(g)
+        if (price <= 0) return false
+        if (g.coins < price) { g.message = "Koin kurang. Perlu $price koin."; return false }
+        g.coins -= price
+        g.fridgeLevel++
+        Meta.addXp(g, 3)
+        g.message = "Kulkas lebih besar! Muat ${fridgeCap(g)}."
+        return true
+    }
+
+    /** Throws one of [f] away to make room. */
+    fun discard(g: Game, f: Food): Boolean {
+        if ((g.pantry[f] ?: 0) <= 0) return false
+        take(g, f, 1)
+        g.message = "1 ${f.label} dibuang."
+        return true
+    }
+
+    // ---------- cooking (takes 1-3 real minutes) ----------
+
+    /** Real cooking time: more ingredients, longer. */
+    fun cookMillis(g: Game, ingredients: Int): Long {
+        val sec = when {
+            ingredients <= 1 -> 60
+            ingredients == 2 -> 90
+            ingredients == 3 -> 120
+            else -> 180
+        }
+        val factor = if (g.fastMode) FAST_FACTOR else 1
+        return sec * 1000L / factor
+    }
+
+    fun cooking(g: Game): Boolean = g.cookFood != null
+
+    fun cookReady(g: Game, now: Long = System.currentTimeMillis()): Boolean = g.cookFood != null && now >= g.cookEndsAt
+
+    fun cookSecondsLeft(g: Game, now: Long = System.currentTimeMillis()): Long =
+        if (g.cookFood == null) 0 else ((g.cookEndsAt - now + 999) / 1000).coerceAtLeast(0)
+
+    fun cookProgress(g: Game, now: Long = System.currentTimeMillis()): Float {
+        if (g.cookFood == null || g.cookLength <= 0) return 0f
+        return (1f - (g.cookEndsAt - now).toFloat() / g.cookLength).coerceIn(0f, 1f)
+    }
+
+    private fun putInPot(g: Game, counts: Map<Food, Int>, r: Recipe?, mixed: Boolean) {
+        for ((f, n) in counts) take(g, f, n)
+        g.cookRecipe = r
+        g.cookFood = r?.dish ?: Food.GOSONG
+        g.cookCount = if (r != null) PORTIONS else 1
+        g.cookMixed = mixed
+        g.cookLength = cookMillis(g, counts.values.sum())
+        g.cookEndsAt = System.currentTimeMillis() + g.cookLength
+    }
+
+    /** Starts cooking a recipe from the menu book. */
     fun cook(g: Game, r: Recipe): Boolean {
+        if (g.cookFood != null) { g.message = "Panci masih dipakai."; return false }
         if (r !in g.recipes) { g.message = "Resep ${r.dish.label} belum ditemukan."; return false }
         if (!hasIngredients(g, r.needs)) {
-            g.message = "Bahannya belum cukup untuk ${r.dish.label}."
+            g.message = "Bahan ${r.dish.label} kurang."
             return false
         }
-        for ((f, n) in r.needs) take(g, f, n)
-        give(g, r.dish, 1)
-        g.cooks++
-        Meta.addXp(g, 4)
-        g.message = "${r.dish.label} matang! Tersimpan di dapur."
+        putInPot(g, r.needs, r, false)
+        g.message = "${r.dish.label} dimasak. Tunggu ${clock(g.cookLength / 1000)}."
         return true
     }
 
@@ -675,40 +747,73 @@ object Engine {
         return Recipe.entries.firstOrNull { it.needs == counts }
     }
 
-    /**
-     * Cooks whatever is in the pot. Returns the dish made (GOSONG when nothing matches)
-     * and whether a new recipe was discovered.
-     */
-    fun experiment(g: Game, pot: List<Food>): Pair<Food, Boolean>? {
-        if (pot.isEmpty()) return null
+    /** Puts a free mix in the pot. What comes out is a surprise (burnt when nothing matches). */
+    fun experiment(g: Game, pot: List<Food>): Boolean {
+        if (pot.isEmpty()) return false
+        if (g.cookFood != null) { g.message = "Panci masih dipakai."; return false }
         val counts = pot.groupingBy { it }.eachCount()
-        if (!hasIngredients(g, counts)) { g.message = "Bahannya kurang."; return null }
-        for ((f, n) in counts) take(g, f, n)
-        g.cooks++
-        val r = match(pot)
-        if (r == null) {
-            give(g, Food.GOSONG, 1)
-            g.message = "Ups, jadinya Masakan Gosong. Coba campuran lain!"
-            return Food.GOSONG to false
-        }
-        give(g, r.dish, 1)
-        val isNew = g.recipes.add(r)
-        Meta.addXp(g, if (isNew) 15 else 4)
-        g.message = if (isNew) "Resep baru ditemukan: ${r.dish.label}! Tercatat di Buku Menu."
-        else "${r.dish.label} matang!"
-        return r.dish to isNew
+        if (!hasIngredients(g, counts)) { g.message = "Bahannya kurang."; return false }
+        putInPot(g, counts, match(pot), true)
+        g.message = "Diracik... tunggu ${clock(g.cookLength / 1000)}."
+        return true
     }
 
-    fun buyGrocery(g: Game, f: Food, n: Int): Boolean {
+    /** What came out of the pot. [isNew]: a recipe found for the first time. */
+    data class CookResult(val food: Food, val count: Int, val isNew: Boolean, val secret: Boolean)
+
+    /** Takes the finished food out of the pot into the fridge. */
+    fun collectCook(g: Game, now: Long = System.currentTimeMillis()): CookResult? {
+        val f = g.cookFood ?: return null
+        if (now < g.cookEndsAt) return null
+        val n = g.cookCount.coerceAtLeast(1)
+        if (fridgeSpace(g) < n) { g.message = "Kulkas penuh. Buang atau jual dulu."; return null }
+        val r = g.cookRecipe
+        give(g, f, n)
+        g.cookFood = null
+        g.cookRecipe = null
+        g.cookCount = 0
+        g.cookMixed = false
+        g.cookEndsAt = 0
+        g.cookLength = 0
+        g.cooks++
+        val isNew = r != null && g.recipes.add(r)
+        Meta.addXp(g, if (isNew) 15 else 4)
+        g.message = when {
+            r == null -> "Ups, gosong. Coba campuran lain!"
+            isNew -> "Resep baru: ${f.label}! +$n porsi"
+            else -> "$n ${f.label} masuk kulkas."
+        }
+        return CookResult(f, n, isNew, r?.secret == true)
+    }
+
+    // ---------- supermarket ----------
+
+    private fun superKey(now: Long): Int = dayKey(now)
+
+    /** How many of [f] the supermarket still has today. */
+    fun stockLeft(g: Game, f: Food, now: Long = System.currentTimeMillis()): Int {
+        val bought = if (g.superDay == superKey(now)) g.superBought[f] ?: 0 else 0
+        return (f.stock - bought).coerceAtLeast(0)
+    }
+
+    fun buyGrocery(g: Game, f: Food, n: Int, now: Long = System.currentTimeMillis()): Boolean {
         val cost = f.price * n
         if (n <= 0 || f.price <= 0) return false
         if (Meta.level(g) < f.level) { g.message = "${f.label} terbuka di Level ${f.level}."; return false }
-        if (g.coins < cost) { g.message = "Koinnya kurang. $n ${f.label} harganya $cost koin."; return false }
+        if (n > stockLeft(g, f, now)) { g.message = "Stok ${f.label} habis. Datang besok."; return false }
+        if (n > fridgeSpace(g)) { g.message = "Kulkas penuh. Sisa tempat ${fridgeSpace(g)}."; return false }
+        if (g.coins < cost) { g.message = "Koin kurang. $n ${f.label} = $cost koin."; return false }
+        val day = superKey(now)
+        if (g.superDay != day) {
+            g.superDay = day
+            g.superBought.clear()
+        }
+        g.superBought[f] = (g.superBought[f] ?: 0) + n
         g.coins -= cost
         give(g, f, n)
         g.groceries += n
         Meta.addXp(g, 1)
-        g.message = "Beli $n ${f.label}. Tersimpan di dapur."
+        g.message = "Beli $n ${f.label}. Masuk kulkas."
         return true
     }
 
@@ -790,13 +895,14 @@ object Engine {
         val p = g.plots.getOrNull(index) ?: return false
         val crop = p.crop ?: return false
         if (!p.ready) return false
+        if (fridgeSpace(g) < crop.harvest) { g.message = "Kulkas penuh. Buang atau jual dulu."; return false }
         g.pantry[crop.food] = (g.pantry[crop.food] ?: 0) + crop.harvest
         g.harvests++
         Meta.addXp(g, 3)
         p.crop = null
         p.grown = 0.0
         p.watered = false
-        g.message = "Panen ${crop.harvest} ${crop.label}! Tersimpan di dapur."
+        g.message = "Panen ${crop.harvest} ${crop.label}! Masuk kulkas."
         return true
     }
 

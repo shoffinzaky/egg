@@ -73,7 +73,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
     }
 
     /**
-     * Good news (harvest, sale, trip back, gift box, merchant). Each event is sent once:
+     * Good news (harvest, sale, trip back, gift box, cooking done). Each event is sent once:
      * the keys of current events are remembered, and a key can fire again only after it went away.
      */
     private fun sendEvents(ctx: Context, g: Game, wasOut: Boolean, tripEnd: Long) {
@@ -88,9 +88,8 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
             if (c != null && g.plots[i].ready) events["harvest:$i:${c.name}"] = "${c.label} siap dipanen!"
         }
         if (g.giftBox) events["gift"] = "Ada kotak misterius di depan pintu!"
-        if (Meta.merchantHere(now)) {
-            val c = Calendar.getInstance()
-            events["merchant:${c.get(Calendar.YEAR)}:${c.get(Calendar.DAY_OF_YEAR)}"] = "Pedagang keliling datang ke Kota!"
+        g.cookFood?.let { f ->
+            if (now >= g.cookEndsAt) events["cook:${g.cookEndsAt}"] = if (g.cookMixed) "Racikan di dapur sudah matang!" else "${f.label} sudah matang!"
         }
         friendEvents(now, events)
 

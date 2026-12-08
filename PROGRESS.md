@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-07 (v5)
+**Last updated:** 2026-12-08 (v0.9)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -60,6 +60,12 @@
 - Kebun: Wortel 2 jam/2 buah (benih 3), Jagung 4 jam/3 (6), Stroberi 6 jam/3 (10). Siram atau hujan = 1,5x.
 - Jalan-jalan: Pantai 30 mnt/energi 15, Hutan 60/25, Gunung 120/35 (15% harta langka). Selama pergi: lapar 3,5/jam saja.
 - Wujud dewasa: Gembul kalau kue ≥ 8 dan > 60% jumlah nasi; Bintang kalau (kesalahan + 3×kabur) ≤ 3.
+- v9 masak: waktu nyata 1 bahan 1:00, 2 bahan 1:30, 3 bahan 2:00, 4 bahan 3:00 (mode cepat /60). Resep jadi **2 porsi**, gosong 1.
+  Hasil tetap di panci sampai diambil (perlu tempat di kulkas). Satu panci sekaligus.
+- v9 kulkas: muat 30 → 45 → 60 → 80 → 100 (perbesar 60/120/200/300 koin); dekorasi Kulkas Besar +10.
+  Panen, belanja, dan ambil masakan ditolak kalau kulkas penuh. Hadiah (jalan-jalan, kotak, surat) tetap masuk walau penuh.
+- v9 supermarket: stok per hari per bahan (Telur 6, Susu 5, Tepung 6, Gula 6, Keju 3, Bawang 8, Cokelat 3, Mie 4,
+  Ayam 3, Udang 3, Pisang 5), isi ulang tiap ganti tanggal. Jumlah beli bebas 1..sisa stok.
 
 ## Status
 
@@ -128,6 +134,14 @@
 | 62 | v8.1: Kirim surat hanya di Kota > **Kantor Pos** (dikunci saat pet pergi): pilih teman → tulis di kertas bergaris + tempel stiker → pilih perangko bergambar (Telur/Bunga 5 koin 4-8 jam, Gunung 10 koin 2-4 jam, Kilat 20 koin 1 jam) + hadiah → animasi kertas dilipat, masuk amplop, perangko, stempel "TOK!", dibawa merpati | done (belum diuji) | `PostOfficePanel`, `WriteLetterScreen`, `SendingLetter`; surat menyimpan field `stamp` |
 | 63 | v8.1: Animasi buka surat (amplop bergoyang, segel hati lepas, tutup terbuka, kertas keluar, koin/kilau) + tampilan baca seperti surat asli (kertas bergaris, garis margin, lipatan, perangko + cap pos, stiker, "Salam sayang" + gambar pet) | done (belum diuji) | `OpeningLetter`, `LetterView` |
 | 64 | v8.1: Menu Teman hanya urusan teman (kode, tambah, daftar, hapus/blokir) | done (belum diuji) | `ui/Friends.kt` |
+| 65 | v9 (masukan pengguna 2026-12-08): 7 sayuran kebun (Bayam, Timun, Cabai, Buncis, Terong, Kubis, Labu), bahan supermarket Ayam/Udang/Pisang, 12 resep baru: 4 biasa + 8 **Resep Rahasia** (Chikuro, Es Pisang Ijo, Dimsum, Martabak Manis, Takoyaki, Mochi Stroberi, Kolak Labu, Gado-gado) | done (belum diuji) | `Recipe.secret`. Gambar sayur di `CropArt` (Garden.kt), masakan di `Dish` (Pixel.kt). |
+| 66 | v9: masak butuh 1-3 menit nyata, hasil 2 porsi, tombol/ketuk panci untuk ambil, tanda di tombol Dapur, notifikasi "sudah matang" | done (belum diuji) | `Engine.cook/experiment/collectCook`, simpanan `cookFood..cookLength` |
+| 67 | v9: Kulkas (tab di Dapur, ketuk kulkas di gambar): kapasitas, perbesar, Makan, Buang | done (belum diuji) | `Engine.fridgeCap/upgradeFridge/discard`, `FridgeTab` |
+| 68 | v9: animasi "foto" tiap masak resep rahasia (tudung saji turun, dibuka, kilat kamera CEKREK!, bingkai polaroid + nama) | done (belum diuji) | `ui/Showcase.kt` |
+| 69 | v9: Pedagang digabung ke Supermarket (tab Bahan / Barang / Halaman). Stok harian terbatas, pilih jumlah dengan - / +. 7 hiasan halaman (Rumah Burung, Lampu Taman, Bangku, Bunga Matahari, Kolam Ikan, Air Mancur, Kincir) tampil di Depan Rumah | done (belum diuji) | `Town.kt` `GroceryRow`, `YardRow`; `Post.kt` `drawYardDecor`. Notifikasi pedagang dihapus. |
+| 70 | v9: perbaikan ketuk pup/kado (detektor ketuk tidak lagi dipasang ulang tiap 60 ms; area ketuk lebih besar; kilau saat pup dibersihkan) | done (belum diuji) | `PetScene` pakai `rememberUpdatedState` + `pointerInput(Unit)` |
+| 71 | v9: tulisan judul dobel di layar game selesai (bayangan hanya untuk judul terang) | done (belum diuji) | `PixelText` |
+| 72 | v9: semua tombol berbunyi (otomatis "tap" kalau aksinya tidak berbunyi); efek baru memotong efek lama supaya tidak telat/menumpuk | done (belum diuji) | `PixelButton`, `Sound.play` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

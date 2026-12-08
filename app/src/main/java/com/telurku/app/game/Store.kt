@@ -56,7 +56,7 @@ object Store {
     }
 
     private fun toJson(g: Game): JSONObject = JSONObject().apply {
-        put("version", 7)
+        put("version", 9)
         put("name", g.name)
         put("species", g.species.name)
         put("trait", g.trait.name)
@@ -160,6 +160,15 @@ object Store {
         put("bestRush", g.bestRush)
         put("merchantDay", g.merchantDay)
         put("merchantSold", JSONArray(g.merchantSold.toList()))
+        put("fridgeLevel", g.fridgeLevel)
+        put("cookFood", g.cookFood?.name ?: "")
+        put("cookCount", g.cookCount)
+        put("cookRecipe", g.cookRecipe?.name ?: "")
+        put("cookMixed", g.cookMixed)
+        put("cookEndsAt", g.cookEndsAt)
+        put("cookLength", g.cookLength)
+        put("superDay", g.superDay)
+        put("superBought", JSONObject().apply { g.superBought.forEach { (f, n) -> put(f.name, n) } })
         put("album", JSONArray().apply {
             g.album.forEach { ph ->
                 put(JSONObject().apply {
@@ -314,6 +323,20 @@ object Store {
         bestRush = o.optInt("bestRush", 0)
         merchantDay = o.optInt("merchantDay", 0)
         o.optJSONArray("merchantSold")?.let { arr -> for (i in 0 until arr.length()) merchantSold.add(arr.optString(i)) }
+        fridgeLevel = o.optInt("fridgeLevel", 0).coerceIn(0, Engine.FRIDGE_SIZES.size - 1)
+        cookFood = enumOrNull<Food>(o.optString("cookFood", ""))
+        cookCount = o.optInt("cookCount", 0)
+        cookRecipe = enumOrNull<Recipe>(o.optString("cookRecipe", ""))
+        cookMixed = o.optBoolean("cookMixed", false)
+        cookEndsAt = o.optLong("cookEndsAt", 0L)
+        cookLength = o.optLong("cookLength", 0L)
+        superDay = o.optInt("superDay", 0)
+        o.optJSONObject("superBought")?.let { obj ->
+            for (f in Food.entries) {
+                val n = obj.optInt(f.name, 0)
+                if (n > 0) superBought[f] = n
+            }
+        }
         o.optJSONArray("album")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val ph = arr.optJSONObject(i) ?: continue
