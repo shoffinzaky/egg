@@ -172,11 +172,12 @@ object Meta {
         g.merchantDay == today(now) && offerKey(o) in g.merchantSold
 
     /** Today's three offers: theme items the player does not own yet (even locked ones), plus those bought today. */
-    fun offers(g: Game, now: Long = System.currentTimeMillis()): List<Offer> {
-        val rnd = Random(today(now).toLong() * 13 + 1)
-        val all = (Accessory.entries.filter { it.theme != null }.map { Offer(it, null) } +
-            Decor.entries.filter { it.theme != null }.map { Offer(null, it) }).shuffled(rnd)
-        return all.filter { o -> !owns(g, o) || soldToday(g, o, now) }.take(3)
+    /** Today's theme items in the Supermarket: [clothes] true for accessories, false for decor. */
+    fun offers(g: Game, clothes: Boolean, now: Long = System.currentTimeMillis()): List<Offer> {
+        val rnd = Random(today(now).toLong() * 13 + if (clothes) 1 else 2)
+        val all = if (clothes) Accessory.entries.filter { it.theme != null }.map { Offer(it, null) }
+        else Decor.entries.filter { it.theme != null }.map { Offer(null, it) }
+        return all.shuffled(rnd).filter { o -> !owns(g, o) || soldToday(g, o, now) }.take(3)
     }
 
     fun buyOffer(g: Game, o: Offer): Boolean {

@@ -1047,6 +1047,12 @@ object Engine {
                 Achievement.BERUNTUN_7 -> g.streak >= 7
                 Achievement.NELAYAN -> g.bestFish >= 10
                 Achievement.KOKI_KILAT -> g.bestRush >= 8
+                Achievement.BACA_1 -> g.booksRead.size >= 1
+                Achievement.BACA_5 -> g.booksRead.size >= 5
+                Achievement.BACA_10 -> g.booksRead.size >= 10
+                Achievement.BACA_SEMUA -> g.booksRead.size == Book.entries.size
+                Achievement.KUIS_SEMPURNA -> g.quizPerfect.isNotEmpty()
+                Achievement.KUIS_10 -> g.quizPerfect.size >= 10
             }
             if (done) {
                 g.unlocked.add(a)

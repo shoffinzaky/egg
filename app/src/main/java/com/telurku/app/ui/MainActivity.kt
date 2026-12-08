@@ -53,7 +53,7 @@ import com.telurku.app.net.Social
 import com.telurku.app.notify.Reminders
 import kotlinx.coroutines.delay
 
-private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, FISH, RUSH, TRACK, KOLEKSI, SHOP, MORE, PRESTASI, MISI, TEMAN, SURAT, TULIS }
+private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, FISH, RUSH, TRACK, KOLEKSI, SHOP, MORE, PRESTASI, MISI, TEMAN, SURAT, TULIS, PUSTAKA }
 
 class MainActivity : ComponentActivity() {
 
@@ -200,6 +200,7 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
             Screen.TEMAN -> FriendsScreen(g, onChange) { screen = Screen.HOME }
             Screen.SURAT -> MailboxScreen(g, onChange) { screen = Screen.HOME }
             Screen.TULIS -> WriteLetterScreen(g, onChange) { screen = Screen.HOME }
+            Screen.PUSTAKA -> LibraryScreen(g, onChange) { screen = Screen.HOME }
         }
         if (g.lastLevelUp > 0) {
             val lv = g.lastLevelUp
@@ -472,12 +473,14 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
                 }
             }
             Spacer(Modifier.height(8.dp))
+            if (g.sick) {
+                PixelButton("Obat", Pal.green, Modifier.fillMaxWidth(), badge = true) { act({ Engine.medicine(g) }, Sfx.MEDICINE) }
+                Spacer(Modifier.height(8.dp))
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (g.sick) {
-                    PixelButton("Obat", Pal.green, Modifier.weight(1f), badge = true) { act({ Engine.medicine(g) }, Sfx.MEDICINE) }
-                }
-                PixelButton("Dekorasi", Pal.mint, Modifier.weight(1f), enabled = !away) { Sound.play(Sfx.TAP); go(Screen.SHOP, 0) }
-                PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.KOLEKSI, 0) }
+                PixelButton("Dekorasi", Pal.mint, Modifier.weight(1f), enabled = !away, padH = 2.dp) { Sound.play(Sfx.TAP); go(Screen.SHOP, 0) }
+                PixelButton("Buku", Pal.orange, Modifier.weight(1f), padH = 2.dp) { Sound.play(Sfx.TAP); go(Screen.PUSTAKA, 0) }
+                PixelButton("Koleksi", Pal.purple, Modifier.weight(1f), padH = 2.dp) { Sound.play(Sfx.TAP); go(Screen.KOLEKSI, 0) }
             }
         }
     }

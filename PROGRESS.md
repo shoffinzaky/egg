@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-08 (v0.9)
+**Last updated:** 2026-12-08 (v0.10)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -143,6 +143,9 @@
 | 71 | v9: tulisan judul dobel di layar game selesai (bayangan hanya untuk judul terang) | done (belum diuji) | `PixelText` |
 | 72 | v9: semua tombol berbunyi (otomatis "tap" kalau aksinya tidak berbunyi); efek baru memotong efek lama supaya tidak telat/menumpuk | done (belum diuji) | `PixelButton`, `Sound.play` |
 | 73 | v9.1 (masukan pengguna 2026-12-08: notifikasi telat/kurang): alarm tepat waktu untuk kabar yang waktunya diketahui (surat tiba, masakan matang, panen, barang laku, pet pulang, kotak kejutan, perkiraan lapar/sedih/pup/kotor, keinginan), cek rutin 15 menit (dulu 30), satu notifikasi per kabar (tidak saling menimpa), kabar baru: keinginan pet, perlu mandi, ulang tahun. Tidak ada notifikasi saat game sedang dibuka. | done (belum diuji) | `notify/Reminders.kt` (`AlarmManager.setAndAllowWhileIdle`, tanpa izin khusus; alarm hanya memicu `CareWorker` yang memeriksa keadaan sebenarnya). Dipasang di `MainActivity.onPause` dan setelah tiap cek. Kalau internet mati, surat yang sudah diberitahukan tidak diulang. |
+| 74 | v10 (permintaan pengguna 2026-12-08): perpustakaan. 20 buku (12 legenda, 4 fabel, 4 cerita Pulau Cangkang) ditulis ulang dengan kata-kata sendiri, 7-8 halaman pendek + kuis 3 soal. Sampul pixel 24x32 (judul huruf pixel + gambar 16 px). Dibeli di Supermarket tab Buku, dibaca di Kamar > Buku: layar penuh kertas bergaris, geser kiri/kanan (HorizontalPager) + tombol < >, pet ikut membaca di pojok, pembatas halaman tersimpan. Hadiah selesai pertama: 10 + 5/jawaban benar koin, 15 XP, pet senang. Prestasi: BACA_1/5/10/SEMUA, KUIS_SEMPURNA, KUIS_10. | done (belum diuji) | `game/Books.kt` (`Book`, `BookText`, `Reading`), `ui/Library.kt`. Simpanan versi 10: `booksOwned`, `booksRead`, `quizPerfect`, `bookmarks`, `readTimes`. Banyuwangi & Mandalika dibuat versi lembut untuk anak. |
+| 75 | v10: Supermarket 4 tab (2x2): Makanan, Dekorasi (barang tema dekor + hiasan halaman), Baju (barang tema aksesori), Buku | done (belum diuji) | `Meta.offers(g, clothes)` sekarang 3 per jenis |
+| 76 | v10: tombol Kamar: Dekorasi / Buku / Koleksi; Obat (saat sakit) pindah ke baris sendiri | done (belum diuji) | `Screen.PUSTAKA` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

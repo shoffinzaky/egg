@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
+import com.telurku.app.game.Book
 import com.telurku.app.game.Decor
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Food
@@ -157,10 +158,15 @@ private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
         }
     }
     Spacer(Modifier.height(6.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOf("Bahan", "Barang", "Halaman").forEachIndexed { i, label ->
-            PixelButton(label, if (sub == i) Pal.mint else Pal.grey, Modifier.weight(1f), textSize = 12, padH = 2.dp) {
-                Sound.play(Sfx.TAP); sub = i
+    // 2 x 2 tabs: four buttons in one row are too narrow on small phones
+    listOf(listOf("Makanan", "Dekorasi"), listOf("Baju", "Buku")).forEachIndexed { r, labels ->
+        if (r > 0) Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            labels.forEachIndexed { c, label ->
+                val i = r * 2 + c
+                PixelButton(label, if (sub == i) Pal.mint else Pal.grey, Modifier.weight(1f), textSize = 12, padH = 2.dp) {
+                    Sound.play(Sfx.TAP); sub = i
+                }
             }
         }
     }
@@ -171,15 +177,21 @@ private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
             for (f in Food.entries.filter { it.kind == FoodKind.GROCERY }) GroceryRow(g, f, now, onChange)
         }
         1 -> {
-            PixelText("3 barang tema tiap hari, lebih murah.", size = 12, color = Pal.mint)
-            Spacer(Modifier.height(4.dp))
-            val offers = Meta.offers(g, now)
-            if (offers.isEmpty()) PixelText("Semua barang tema sudah kamu punya!", size = 13, color = Color.White)
+            PixelText("Barang tema hari ini (lebih murah)", size = 12, color = Pal.mint)
+            for (o in Meta.offers(g, clothes = false, now = now)) OfferRow(g, o, now, onChange)
+            Spacer(Modifier.height(6.dp))
+            PixelText("Hiasan halaman depan", size = 12, color = Pal.mint)
+            for (d in Decor.entries.filter { it.slot == DecorSlot.HALAMAN }) YardRow(g, d, now, onChange)
+        }
+        2 -> {
+            PixelText("Baju tema hari ini (lebih murah)", size = 12, color = Pal.mint)
+            val offers = Meta.offers(g, clothes = true, now = now)
+            if (offers.isEmpty()) PixelText("Semua baju tema sudah kamu punya!", size = 13, color = Color.White)
             for (o in offers) OfferRow(g, o, now, onChange)
         }
         else -> {
-            PixelText("Hiasan untuk depan rumah.", size = 12, color = Pal.mint)
-            for (d in Decor.entries.filter { it.slot == DecorSlot.HALAMAN }) YardRow(g, d, now, onChange)
+            PixelText("Punya ${g.booksOwned.size}/${Book.entries.size} · baca di Kamar > Buku", size = 12, color = Pal.mint)
+            for (b in Book.entries) BookShopRow(g, b, onChange)
         }
     }
     Spacer(Modifier.height(16.dp))

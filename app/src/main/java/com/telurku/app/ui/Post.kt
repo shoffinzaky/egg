@@ -144,8 +144,8 @@ internal val STAMP_KINDS = listOf(
 
 internal fun stampOf(key: String) = STAMP_KINDS.firstOrNull { it.key == key } ?: STAMP_KINDS[0]
 
-private val PAPER = Color(0xFFFFFBEF)
-private val PAPER_LINE = Color(0xFFCFE0F2)
+internal val PAPER = Color(0xFFFFFBEF)
+internal val PAPER_LINE = Color(0xFFCFE0F2)
 private val INK_RED = Color(0xFFC0392B)
 private val SOFT = Color(0xFF7A6A8A)
 
@@ -734,7 +734,7 @@ private fun DrawScope.drawOpening(t: Long, l: Letter) {
 }
 
 /** Ruled lines under text with a line height of [lineSp]. */
-private fun Modifier.ruled(lineSp: Int = 23): Modifier = this.drawBehind {
+internal fun Modifier.ruled(lineSp: Int = 23): Modifier = this.drawBehind {
     val lh = lineSp.sp.toPx()
     var y = lh - 3.dp.toPx()
     while (y < size.height) {

@@ -56,7 +56,7 @@ object Store {
     }
 
     private fun toJson(g: Game): JSONObject = JSONObject().apply {
-        put("version", 9)
+        put("version", 10)
         put("name", g.name)
         put("species", g.species.name)
         put("trait", g.trait.name)
@@ -169,6 +169,11 @@ object Store {
         put("cookLength", g.cookLength)
         put("superDay", g.superDay)
         put("superBought", JSONObject().apply { g.superBought.forEach { (f, n) -> put(f.name, n) } })
+        put("booksOwned", JSONArray(g.booksOwned.map { it.name }))
+        put("booksRead", JSONArray(g.booksRead.map { it.name }))
+        put("quizPerfect", JSONArray(g.quizPerfect.map { it.name }))
+        put("bookmarks", JSONObject().apply { g.bookmarks.forEach { (b, p) -> put(b.name, p) } })
+        put("readTimes", g.readTimes)
         put("album", JSONArray().apply {
             g.album.forEach { ph ->
                 put(JSONObject().apply {
@@ -337,6 +342,16 @@ object Store {
                 if (n > 0) superBought[f] = n
             }
         }
+        readSet(o, "booksOwned", booksOwned)
+        readSet(o, "booksRead", booksRead)
+        readSet(o, "quizPerfect", quizPerfect)
+        o.optJSONObject("bookmarks")?.let { obj ->
+            for (b in Book.entries) {
+                val p = obj.optInt(b.name, 0)
+                if (p > 0) bookmarks[b] = p
+            }
+        }
+        readTimes = o.optInt("readTimes", booksRead.size)
         o.optJSONArray("album")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val ph = arr.optJSONObject(i) ?: continue

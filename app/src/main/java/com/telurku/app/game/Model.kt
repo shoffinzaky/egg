@@ -355,6 +355,12 @@ enum class Achievement(val label: String, val desc: String, val reward: Int) {
     KOKI_KILAT("Koki Kilat", "Layani 8 pelanggan di Masak Kilat.", 40),
     BELANJA_20("Pelanggan Setia", "Beli 20 bahan di Supermarket.", 20),
     KEINGINAN_5("Pengertian", "Penuhi 5 keinginan pet.", 40),
+    BACA_1("Pembaca Pemula", "Selesaikan 1 buku.", 15),
+    BACA_5("Kutu Buku", "Selesaikan 5 buku.", 50),
+    BACA_10("Pustakawan", "Selesaikan 10 buku.", 80),
+    BACA_SEMUA("Perpustakaan Lengkap", "Selesaikan semua buku.", 200),
+    KUIS_SEMPURNA("Pintar Sekali", "Jawab kuis buku benar semua.", 20),
+    KUIS_10("Juara Kuis", "Kuis sempurna di 10 buku.", 100),
 }
 
 /** Wearable items. Bought once, kept across generations. [hat] items sit on the head. */
@@ -536,6 +542,13 @@ class Game {
     var cookLength: Long = 0
     var superDay: Int = 0                    // day (yyyymmdd) of superBought
     val superBought: MutableMap<Food, Int> = mutableMapOf()
+
+    // v10: library
+    val booksOwned: MutableSet<Book> = mutableSetOf()
+    val booksRead: MutableSet<Book> = mutableSetOf()
+    val quizPerfect: MutableSet<Book> = mutableSetOf()
+    val bookmarks: MutableMap<Book, Int> = mutableMapOf()   // page to open the book at
+    var readTimes: Int = 0
 
     var soundOn: Boolean = true
     var musicOn: Boolean = true
