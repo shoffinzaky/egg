@@ -148,6 +148,7 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 16 | a93823a | sukses | **v0.9** (resep rahasia, sayuran, kulkas, masak 1-3 menit, stok supermarket + hiasan halaman, animasi foto makanan, perbaikan ketuk/teks/bunyi). APK 2,18 MB (ukuran hampir sama dengan build 15; kompilasi Kotlin tetap berjalan penuh, 46 task). Lolos pada percobaan pertama. |
 | 15 | 9b286f6 | sukses | **v0.8.1** (Halaman + kotak surat bergoyang, Kantor Pos di Kota, perangko bergambar, stempel, animasi kirim & buka surat, tampilan surat). APK 2,18 MB. Lolos pada percobaan pertama. |
 | 14 | 3357dca | sukses | **v0.8** (Teman: kode pemain, daftar teman, Kantor Pos surat + stiker + perangko, notifikasi surat). APK 2,15 MB (naik karena Firebase). Lolos pada percobaan pertama. |
 | 13 | e388de2 | sukses | **v0.7.3** (Butik dihapus, belanja lewat Dekorasi; tembok dapur; nasi 3 koin). APK 1,17 MB. Lolos pada percobaan pertama. |
