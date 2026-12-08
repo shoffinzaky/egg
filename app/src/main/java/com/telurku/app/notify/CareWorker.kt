@@ -32,8 +32,10 @@ import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 /**
- * Every 30 minutes: run the pet's clock on a copy of the save (the save itself
- * is left alone) and send one notification when the pet needs something.
+ * Every 15 minutes, and at the moments [Reminders] set alarms for: run the pet's clock on a copy
+ * of the save (the save itself is left alone) and send a notification for each piece of news and
+ * when the pet needs something. While the game is open on screen nothing is sent (the player
+ * sees it there), but the news still counts as seen.
  */
 class CareWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
 
@@ -43,6 +45,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
         val wasOut = g.exploring != null
         val tripEnd = g.tripEndsAt
         Engine.advance(g)
+        Reminders.schedule(ctx, g)
         sendEvents(ctx, g, wasOut, tripEnd)
 
         val (key, text) = when {
@@ -55,6 +58,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
             g.poops >= 3 && !g.asleep -> "dirty" to "Kamar ${g.name} kotor sekali..."
             g.happy < 25 && !g.asleep -> "lonely" to "${g.name} kesepian. Ajak main, yuk!"
             g.energy < 15 && !g.asleep -> "sleepy" to "${g.name} ngantuk berat."
+            g.clean < 30 && !g.asleep -> "bath" to "${g.name} perlu mandi."
             else -> {
                 prefs(ctx).edit().remove(KEY_LAST).apply()
                 return Result.success()
@@ -65,6 +69,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
         val sameAsBefore = p.getString(KEY_LAST, null) == key
         val recently = System.currentTimeMillis() - p.getLong(KEY_TIME, 0) < 3 * 60 * 60 * 1000L
         if (sameAsBefore && recently) return Result.success()
+        if (MainActivity.resumed) return Result.success()
 
         if (sendNotification(ctx, text, 1)) {
             p.edit().putString(KEY_LAST, key).putLong(KEY_TIME, System.currentTimeMillis()).apply()
@@ -81,32 +86,45 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
         val events = linkedMapOf<String, String>()
         if (wasOut && g.exploring == null) events["back:$tripEnd"] = "${g.name} sudah pulang bawa oleh-oleh!"
         g.stall.forEachIndexed { i, s ->
-            if (s.sold(now)) events["sold:$i:${s.sellAt}"] = "${s.food?.label} laku! Ambil koinnya di Pasar."
+            if (s.sold(now)) events["sold:$i:${s.sellAt}"] = "${s.food?.label} laku! Ambil koinnya di Kota > Toko."
         }
         (0 until g.plotsOwned).forEach { i ->
             val c = g.plots[i].crop
             if (c != null && g.plots[i].ready) events["harvest:$i:${c.name}"] = "${c.label} siap dipanen!"
         }
         if (g.giftBox) events["gift"] = "Ada kotak misterius di depan pintu!"
+        g.wish?.let { w -> if (!g.asleep && g.exploring == null) events["wish:${w.name}:${g.wishesDone}"] = "${g.name} kepingin ${w.label}!" }
+        if (Meta.isBirthday(g)) events["birthday:${g.generation}"] = "Hari ini ulang tahun ${g.name}!"
         g.cookFood?.let { f ->
             if (now >= g.cookEndsAt) events["cook:${g.cookEndsAt}"] = if (g.cookMixed) "Racikan di dapur sudah matang!" else "${f.label} sudah matang!"
         }
-        friendEvents(now, events)
+        val online = friendEvents(now, events)
 
         val p = prefs(ctx)
         val seen = p.getStringSet(KEY_EVENTS, emptySet()) ?: emptySet()
-        val fresh = events.filterKeys { it !in seen }.values.toList()
-        if (fresh.isNotEmpty()) {
-            val text = if (fresh.size == 1) fresh[0] else fresh.take(2).joinToString(" ") + if (fresh.size > 2) " (+${fresh.size - 2})" else ""
-            if (!sendNotification(ctx, text, 2)) return
+        val fresh = events.filterKeys { it !in seen }
+        if (fresh.isNotEmpty() && !MainActivity.resumed) {
+            // one notification per piece of news, so a later one never hides an earlier one
+            val list = fresh.entries.toList()
+            val shown = if (list.size > 4) list.take(3) else list
+            for ((key, text) in shown) {
+                if (!sendNotification(ctx, text, 1000 + (key.hashCode() and 0x7FFF))) return
+            }
+            if (list.size > 4) sendNotification(ctx, "Dan ${list.size - 3} kabar lain. Buka egg, yuk!", 999)
         }
-        p.edit().putStringSet(KEY_EVENTS, HashSet(events.keys)).apply()
+        // without internet the letters could not be checked: keep remembering the ones already told
+        val keep = if (online) emptySet() else seen.filter { it.startsWith("mail:") || it.startsWith("req:") }
+        p.edit().putStringSet(KEY_EVENTS, HashSet(events.keys + keep)).apply()
     }
 
-    /** Letters that arrived and new friend requests (only when the player has signed in before). */
-    private fun friendEvents(now: Long, events: MutableMap<String, String>) {
-        val uid = (try { FirebaseAuth.getInstance().currentUser?.uid } catch (e: Exception) { null }) ?: return
-        val db = try { FirebaseDatabase.getInstance() } catch (e: Exception) { return }
+    /**
+     * Letters that arrived and new friend requests (only when the player has signed in before).
+     * Returns false when the server could not be reached.
+     */
+    private fun friendEvents(now: Long, events: MutableMap<String, String>): Boolean {
+        val uid = (try { FirebaseAuth.getInstance().currentUser?.uid } catch (e: Exception) { null }) ?: return true
+        val db = try { FirebaseDatabase.getInstance() } catch (e: Exception) { return false }
+        var ok = false
         try {
             db.goOnline()
             runBlocking {
@@ -127,12 +145,14 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
                         val name = r.child("name").value?.toString().orEmpty().ifEmpty { "Seseorang" }
                         events["req:$id"] = "$name ingin berteman!"
                     }
+                    ok = true
                 }
             }
         } catch (e: Exception) {
         } finally {
             if (!MainActivity.resumed) db.goOffline()
         }
+        return ok
     }
 
     companion object {
@@ -146,12 +166,13 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
         fun setup(ctx: Context) {
             if (Build.VERSION.SDK_INT >= 26) {
                 val ch = NotificationChannel(CHANNEL, "Kabar pet", NotificationManager.IMPORTANCE_DEFAULT)
-                ch.description = "Pet butuh sesuatu, panen siap, barang laku, pet pulang"
+                ch.description = "Pet butuh sesuatu, surat, masakan matang, panen, barang laku, pet pulang"
                 ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(ch)
             }
-            val req = PeriodicWorkRequestBuilder<CareWorker>(30, TimeUnit.MINUTES).build()
+            // 15 minutes is the shortest Android allows; UPDATE replaces the old 30-minute schedule
+            val req = PeriodicWorkRequestBuilder<CareWorker>(15, TimeUnit.MINUTES).build()
             WorkManager.getInstance(ctx)
-                .enqueueUniquePeriodicWork("care", ExistingPeriodicWorkPolicy.KEEP, req)
+                .enqueueUniquePeriodicWork("care", ExistingPeriodicWorkPolicy.UPDATE, req)
         }
 
         private fun sendNotification(ctx: Context, text: String, id: Int): Boolean {

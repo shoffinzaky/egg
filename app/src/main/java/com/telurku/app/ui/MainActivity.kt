@@ -50,6 +50,7 @@ import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
 import com.telurku.app.game.Meta
 import com.telurku.app.net.Social
+import com.telurku.app.notify.Reminders
 import kotlinx.coroutines.delay
 
 private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, FISH, RUSH, TRACK, KOLEKSI, SHOP, MORE, PRESTASI, MISI, TEMAN, SURAT, TULIS }
@@ -92,6 +93,8 @@ class MainActivity : ComponentActivity() {
         super.onPause()
         resumed = false
         Store.save(this, game)
+        // alarms for news whose time is known (letters, cooking, harvest, sales, trip, hunger)
+        Reminders.schedule(applicationContext, game)
         Sound.stopMusic()
         Social.pause()
     }
