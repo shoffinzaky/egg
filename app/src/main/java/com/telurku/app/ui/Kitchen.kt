@@ -33,11 +33,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.telurku.app.game.Crop
 import com.telurku.app.game.Decor
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Food
 import com.telurku.app.game.FoodKind
 import com.telurku.app.game.Game
+import com.telurku.app.game.Meta
 import com.telurku.app.game.Recipe
 import com.telurku.app.game.Stage
 import java.util.Calendar
@@ -68,6 +70,8 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
     var popFood by remember { mutableStateOf<Food?>(null) }
     var popNew by remember { mutableStateOf(false) }
     var show by remember { mutableStateOf<Engine.CookResult?>(null) }
+    var ateFood by remember { mutableStateOf<Food?>(null) }
+    var ateAt by remember { mutableLongStateOf(0L) }
     val cooking = Engine.cooking(g)
     val ready = Engine.cookReady(g, now)
 
@@ -89,7 +93,7 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
     // keyed once; always calls the newest state (the screen redraws every 60 ms)
     val sceneTap by rememberUpdatedState<(Float) -> Unit>({ x ->
         when {
-            x < 11f -> { Sound.play(Sfx.TAP); tab = 2 }
+            x < 11f -> { Sound.play(Sfx.TAP); tab = TAB_FRIDGE }
             x in 20f..42f && Engine.cookReady(g) -> collect()
             else -> Unit
         }
@@ -107,8 +111,9 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
             val px = size.width / KIT_W
             drawKitchen(g.placedDecor, now, px, Engine.fridgeUsed(g) / Engine.fridgeCap(g).toFloat())
             val t = if (cooking && !ready) Engine.cookProgress(g, now) else -1f
-            drawStovePot(now, px, if (tab == 1 && !cooking) pot else emptyList(), t, ready)
+            drawStovePot(now, px, if (tab == 2 && !cooking) pot else emptyList(), t, ready)
             popFood?.let { if (now - popAt < 2_500) drawDishPop(it, popNew, now - popAt, px) }
+            ateFood?.let { if (now - ateAt < 1_600) drawDishPop(it, false, now - ateAt, px, cx = 52f) }
             drawKitchenPet(g, now, px, cooking && !ready)
         }
     }
@@ -125,7 +130,17 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
                 },
                 size = 13,
             )
-            if (f != null && !ready) ProgressBar(Engine.cookProgress(g, now), Pal.orange)
+            if (f != null && !ready) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { ProgressBar(Engine.cookProgress(g, now), Pal.orange) }
+                    Spacer(Modifier.width(6.dp))
+                    PixelButton("Batal", Pal.grey, textSize = 12, padH = 4.dp) {
+                        Engine.advance(g)
+                        Sound.play(if (Engine.cancelCook(g)) Sfx.TAP else Sfx.WRONG)
+                        onChange()
+                    }
+                }
+            }
             if (ready) {
                 Spacer(Modifier.height(4.dp))
                 PixelButton(
@@ -137,24 +152,37 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
     }
     Spacer(Modifier.height(6.dp))
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        val tabs = listOf("Masak", "Racik", "Kulkas", "Menu")
-        tabs.forEachIndexed { i, label ->
-            PixelButton(label, if (tab == i) Pal.yellow else Pal.grey, Modifier.weight(1f), textSize = 12, padH = 2.dp) {
-                Sound.play(Sfx.TAP)
-                tab = i
+    // 2 rows of 3 tabs
+    listOf("Makan", "Masak", "Racik", "Kulkas", "Menu", "Bahan").chunked(3).forEachIndexed { r, labels ->
+        if (r > 0) Spacer(Modifier.height(4.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            labels.forEachIndexed { c, label ->
+                val i = r * 3 + c
+                PixelButton(label, if (tab == i) Pal.yellow else Pal.grey, Modifier.weight(1f), textSize = 12, padH = 2.dp) {
+                    Sound.play(Sfx.TAP)
+                    tab = i
+                }
             }
         }
     }
     Spacer(Modifier.height(6.dp))
 
     when (tab) {
-        0 -> CookTab(g, cooking) { r ->
+        0 -> EatTab(g) { f ->
+            Engine.advance(g)
+            if (Engine.feed(g, f)) {
+                Sound.play(Sfx.EAT)
+                ateFood = f
+                ateAt = System.currentTimeMillis()
+            } else Sound.play(Sfx.WRONG)
+            onChange()
+        }
+        1 -> CookTab(g, cooking) { r ->
             Engine.advance(g)
             Sound.play(if (Engine.cook(g, r)) Sfx.PLANT else Sfx.WRONG)
             onChange()
         }
-        1 -> MixTab(g, pot, cooking) {
+        2 -> MixTab(g, pot, cooking) {
             Engine.advance(g)
             if (Engine.experiment(g, pot.toList())) {
                 pot.clear()
@@ -162,12 +190,129 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
             } else Sound.play(Sfx.WRONG)
             onChange()
         }
-        2 -> FridgeTab(g, onChange)
-        else -> MenuBook(g)
+        TAB_FRIDGE -> FridgeTab(g, onChange)
+        4 -> MenuBook(g)
+        else -> IngredientTab(g)
     }
 
     show?.let { res -> FoodShowcase(res.food, res.isNew, res.count) { show = null } }
 }
+
+private const val TAB_FRIDGE = 3
+
+/** Feeding happens in the kitchen: every food the pet can eat now, with the stock in the fridge. */
+@Composable
+private fun EatTab(g: Game, onEat: (Food) -> Unit) {
+    val canEat = g.stage != Stage.TELUR && g.exploring == null && !g.runaway && !g.retired && !g.asleep
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PixelText("Kenyang ${g.hunger.toInt()}%", size = 14, color = Pal.yellow, modifier = Modifier.width(130.dp))
+        Box(Modifier.weight(1f)) { ProgressBar((g.hunger / 100).toFloat(), Pal.orange) }
+    }
+    g.wish?.let { PixelText("Ingin: ${it.label} (+${Engine.WISH_COINS} koin)", size = 12, color = Pal.mint) }
+    when {
+        g.stage == Stage.TELUR -> PixelText("Telur belum bisa makan.", size = 13, color = Color.White)
+        g.exploring != null -> PixelText("${g.name} sedang jalan-jalan.", size = 13, color = Color.White)
+        g.asleep -> PixelText("${g.name} sedang tidur.", size = 13, color = Color.White)
+    }
+    Spacer(Modifier.height(6.dp))
+    for (rowFoods in feedable(g).chunked(3)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (f in rowFoods) {
+                val have = g.pantry[f] ?: 0
+                val color = when {
+                    g.wish == f -> Pal.yellow
+                    have > 0 -> Pal.green
+                    f.snack -> Pal.pink
+                    else -> Pal.mint
+                }
+                val can = canEat && (have > 0 || g.coins >= f.price)
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .pixelPanel(if (can) color else Color(0xFFE4DCEB))
+                        .clickable(enabled = can) { onEat(f) }
+                        .padding(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    FoodIcon(f, 30.dp)
+                    PixelText(f.label, size = 12, center = true)
+                    PixelText(
+                        when {
+                            have > 0 -> "stok $have"
+                            f.price == 0 -> "gratis"
+                            else -> "${f.price} koin"
+                        },
+                        size = 11, color = Pal.ink, center = true,
+                    )
+                }
+            }
+            repeat(3 - rowFoods.size) { Spacer(Modifier.weight(1f)) }
+        }
+        Spacer(Modifier.height(6.dp))
+    }
+    Spacer(Modifier.height(16.dp))
+}
+
+/** Every ingredient in the game and where it comes from, so a recipe can be guessed. Tap one for its recipes. */
+@Composable
+private fun IngredientTab(g: Game) {
+    var info by remember { mutableStateOf<Food?>(null) }
+    val lv = Meta.level(g)
+    for ((title, kind) in listOf("Dari Kebun" to FoodKind.CROP, "Dari Supermarket" to FoodKind.GROCERY)) {
+        PixelText(title, size = 15, color = Pal.yellow)
+        Spacer(Modifier.height(4.dp))
+        val items = Food.entries.filter { it.kind == kind }
+        for (rowItems in items.chunked(4)) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (f in rowItems) {
+                    val need = openLevel(f)
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .pixelPanel(if (lv >= need) Pal.panel else Color(0xFFE4DCEB))
+                            .clickable { Sound.play(Sfx.TAP); info = f }
+                            .padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        FoodIcon(f, 28.dp)
+                        PixelText(f.label, size = 11, center = true)
+                        PixelText(
+                            if (lv >= need) "x${g.pantry[f] ?: 0}" else "Lv $need",
+                            size = 11, color = Color(0xFF7A6A8A), center = true,
+                        )
+                    }
+                }
+                repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+    PixelText("Ketuk bahan: lihat resepnya.", size = 12, color = Pal.grey)
+    Spacer(Modifier.height(16.dp))
+    info?.let { f ->
+        val uses = Recipe.entries.filter { f in it.needs }
+        val lines = mutableListOf(if (f.kind == FoodKind.CROP) "Tanam di Kebun." else "Beli di Supermarket.")
+        if (uses.isEmpty()) {
+            lines.add("Belum dipakai di resep.")
+        } else {
+            lines.add("Dipakai di ${uses.size} resep:")
+            for (r in uses) {
+                lines.add(
+                    when {
+                        r in g.recipes -> "- ${r.dish.label}"
+                        r.secret -> "- ??? (rahasia)"
+                        else -> "- ???"
+                    }
+                )
+            }
+        }
+        InfoDialog(f.label, lines) { info = null }
+    }
+}
+
+/** The player level at which an ingredient can first be grown or bought. */
+private fun openLevel(f: Food): Int =
+    if (f.kind == FoodKind.CROP) Crop.entries.firstOrNull { it.food == f }?.level ?: 1 else f.level
 
 @Composable
 private fun CookTab(g: Game, cooking: Boolean, onCook: (Recipe) -> Unit) {
@@ -369,8 +514,15 @@ private fun RecipeRow(g: Game, r: Recipe) {
                 PixelText(r.needs.entries.joinToString(" + ") { (f, n) -> "$n ${f.label}" }, size = 11, color = Color(0xFF7A6A8A))
                 PixelText("Kenyang +${d.hunger}  Senang +${d.happy}  Jual ${d.sell}", size = 11, color = Color(0xFF3E9A52))
             } else {
-                PixelText("??? (${r.needs.values.sum()} bahan)", size = 15)
-                PixelText(r.hint, size = 11, color = Color(0xFF5A4A6A))
+                PixelText(if (r.secret) "??? (rahasia)" else "???", size = 15)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    for ((f, n) in r.needs) {
+                        FoodIcon(f, 20.dp)
+                        PixelText("${n}x ", size = 11, color = Color(0xFF5A4A6A))
+                    }
+                }
+                PixelText(r.needs.entries.joinToString(" + ") { (f, n) -> "$n ${f.label}" }, size = 11, color = Color(0xFF5A4A6A))
+                PixelText("Racik bahan ini untuk membukanya.", size = 11, color = Color(0xFF7A6A8A))
             }
         }
     }
@@ -610,7 +762,7 @@ fun DrawScope.drawStovePot(now: Long, px: Float, contents: List<Food>, t: Float,
 }
 
 /** The finished dish jumps out of the pot; a new recipe gets a sparkly burst. */
-private fun DrawScope.drawDishPop(dish: Food, isNew: Boolean, sinceDone: Long, px: Float) {
+private fun DrawScope.drawDishPop(dish: Food, isNew: Boolean, sinceDone: Long, px: Float, cx: Float = 31.5f) {
     if (sinceDone < 0) return
     val t = (sinceDone / 500f).coerceAtMost(1f)
     val y = 12f - 8f * (1 - (1 - t) * (1 - t))
@@ -622,21 +774,21 @@ private fun DrawScope.drawDishPop(dish: Food, isNew: Boolean, sinceDone: Long, p
             val r = 5f + 2f * sin(sinceDone / 150.0 + k).toFloat()
             drawRect(
                 if (k % 2 == 0) Pal.yellow else Color.White,
-                Offset((31.5f + cos(a).toFloat() * r) * px, (y + 2 + sin(a).toFloat() * r) * px),
+                Offset((cx + cos(a).toFloat() * r) * px, (y + 2 + sin(a).toFloat() * r) * px),
                 Size(px * 0.8f, px * 0.8f),
             )
         }
     }
-    drawSprite(art, pal, (31.5f - w / 2f) * px, y * px, px)
+    drawSprite(art, pal, (cx - w / 2f) * px, y * px, px)
     if (isNew) {
         val cell = px * 0.4f
         val text = "BARU!"
         val tw = PixelFont.lineWidth(text.length, cell)
-        drawRect(Pal.outline, Offset(32 * px - tw / 2 - cell * 2, (y - 5) * px - cell), Size(tw + cell * 4, cell * 10))
-        drawRect(Pal.yellow, Offset(32 * px - tw / 2 - cell, (y - 5) * px), Size(tw + cell * 2, cell * 8))
-        drawPixelText(text, 32 * px - tw / 2, (y - 5) * px + cell, cell, Pal.ink)
+        drawRect(Pal.outline, Offset((cx + 0.5f) * px - tw / 2 - cell * 2, (y - 5) * px - cell), Size(tw + cell * 4, cell * 10))
+        drawRect(Pal.yellow, Offset((cx + 0.5f) * px - tw / 2 - cell, (y - 5) * px), Size(tw + cell * 2, cell * 8))
+        drawPixelText(text, (cx + 0.5f) * px - tw / 2, (y - 5) * px + cell, cell, Pal.ink)
     } else {
-        drawHeart(38 * px, (y - 3) * px, px * 0.8f)
+        drawHeart((cx + 6.5f) * px, (y - 3) * px, px * 0.8f)
     }
 }
 

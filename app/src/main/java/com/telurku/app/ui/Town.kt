@@ -177,17 +177,18 @@ private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
             for (f in Food.entries.filter { it.kind == FoodKind.GROCERY }) GroceryRow(g, f, now, onChange)
         }
         1 -> {
-            PixelText("Barang tema hari ini (lebih murah)", size = 12, color = Pal.mint)
-            for (o in Meta.offers(g, clothes = false, now = now)) OfferRow(g, o, now, onChange)
+            val offers = Meta.offers(g, clothes = false, now = now)
+            if (offers.isNotEmpty()) PixelText("Diskon hari ini", size = 14, color = Pal.yellow)
+            for (o in offers) OfferRow(g, o, now, onChange)
             Spacer(Modifier.height(6.dp))
-            PixelText("Hiasan halaman depan", size = 12, color = Pal.mint)
-            for (d in Decor.entries.filter { it.slot == DecorSlot.HALAMAN }) YardRow(g, d, now, onChange)
+            DecorShop(g, onChange)
         }
         2 -> {
-            PixelText("Baju tema hari ini (lebih murah)", size = 12, color = Pal.mint)
             val offers = Meta.offers(g, clothes = true, now = now)
-            if (offers.isEmpty()) PixelText("Semua baju tema sudah kamu punya!", size = 13, color = Color.White)
+            if (offers.isNotEmpty()) PixelText("Diskon hari ini", size = 14, color = Pal.yellow)
             for (o in offers) OfferRow(g, o, now, onChange)
+            Spacer(Modifier.height(6.dp))
+            AccessoryShop(g, onChange)
         }
         else -> {
             PixelText("Punya ${g.booksOwned.size}/${Book.entries.size} · baca di Kamar > Buku", size = 12, color = Pal.mint)
@@ -238,37 +239,6 @@ private fun GroceryRow(g: Game, f: Food, now: Long, onChange: () -> Unit) {
 }
 
 /** One yard decoration with a picture of the front yard wearing it. */
-@Composable
-private fun YardRow(g: Game, d: Decor, now: Long, onChange: () -> Unit) {
-    val owned = d in g.ownedDecor
-    val placed = d in g.placedDecor
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel(if (placed) Color(0xFFFFF0B3) else Pal.panel).padding(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(96.dp).pixelBorder()) {
-            Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 34f)) {
-                drawFrontYard(g, now, size.width / 64f, false, g.placedDecor + d)
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            PixelText(d.label, size = 14)
-            PixelText(d.desc, size = 11, color = Color(0xFF7A6A8A))
-            if (!owned) PixelText("${d.price} koin", size = 13, color = Color(0xFFB0603C))
-        }
-        Spacer(Modifier.width(4.dp))
-        when {
-            !owned -> PixelButton("Beli", Pal.yellow, enabled = g.coins >= d.price, padH = 4.dp) {
-                Sound.play(if (Engine.buyDecor(g, d)) Sfx.BUY else Sfx.WRONG)
-                onChange()
-            }
-            placed -> PixelButton("Lepas", Pal.grey, padH = 4.dp) { Engine.unplace(g, d); Sound.play(Sfx.TAP); onChange() }
-            else -> PixelButton("Pasang", Pal.mint, padH = 4.dp) { Engine.place(g, d); Sound.play(Sfx.TAP); onChange() }
-        }
-    }
-}
-
 @Composable
 private fun Market(g: Game, now: Long, onChange: () -> Unit) {
     var picking by remember { mutableIntStateOf(-1) }
@@ -637,7 +607,7 @@ private fun OfferRow(g: Game, o: Offer, now: Long, onChange: () -> Unit) {
             } else {
                 PixelText("Biasa ${o.basePrice} koin", size = 11, color = Color(0xFF9A8AAA))
                 PixelText("Sekarang ${o.price} koin", size = 14, color = Color(0xFFB0603C))
-                if (!Meta.themeOpen(g, theme)) PixelText("Di Dekorasi: Level ${theme?.level}", size = 11, color = Color(0xFFC0406A))
+                if (!Meta.themeOpen(g, theme)) PixelText("Terbuka di Level ${theme?.level}", size = 11, color = Color(0xFFC0406A))
             }
         }
         if (!sold) {

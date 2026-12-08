@@ -167,6 +167,7 @@ object Store {
         put("cookMixed", g.cookMixed)
         put("cookEndsAt", g.cookEndsAt)
         put("cookLength", g.cookLength)
+        put("cookUsed", JSONObject().apply { g.cookUsed.forEach { (f, n) -> put(f.name, n) } })
         put("superDay", g.superDay)
         put("superBought", JSONObject().apply { g.superBought.forEach { (f, n) -> put(f.name, n) } })
         put("booksOwned", JSONArray(g.booksOwned.map { it.name }))
@@ -335,6 +336,12 @@ object Store {
         cookMixed = o.optBoolean("cookMixed", false)
         cookEndsAt = o.optLong("cookEndsAt", 0L)
         cookLength = o.optLong("cookLength", 0L)
+        o.optJSONObject("cookUsed")?.let { obj ->
+            for (f in Food.entries) {
+                val n = obj.optInt(f.name, 0)
+                if (n > 0) cookUsed[f] = n
+            }
+        }
         superDay = o.optInt("superDay", 0)
         o.optJSONObject("superBought")?.let { obj ->
             for (f in Food.entries) {

@@ -197,7 +197,7 @@ object Engine {
             if (!g.sick && g.health < 40) {
                 g.sick = true
                 g.careMistakes++
-                g.message = "${g.name} sakit! Beri obat."
+                g.message = "${g.name} sakit! Beri obat di Mandi."
             }
 
             stepWish(g)
@@ -720,6 +720,8 @@ object Engine {
 
     private fun putInPot(g: Game, counts: Map<Food, Int>, r: Recipe?, mixed: Boolean) {
         for ((f, n) in counts) take(g, f, n)
+        g.cookUsed.clear()
+        g.cookUsed.putAll(counts)
         g.cookRecipe = r
         g.cookFood = r?.dish ?: Food.GOSONG
         g.cookCount = if (r != null) PORTIONS else 1
@@ -758,6 +760,27 @@ object Engine {
         return true
     }
 
+    /** Stops the cooking before it is done: the ingredients go back into the fridge. */
+    fun cancelCook(g: Game, now: Long = System.currentTimeMillis()): Boolean {
+        if (g.cookFood == null || now >= g.cookEndsAt) return false
+        // saves from before v10 did not keep the pot; a recipe still says what went in
+        val back = g.cookUsed.ifEmpty { g.cookRecipe?.needs ?: emptyMap() }
+        for ((f, n) in back) give(g, f, n)
+        clearPot(g)
+        g.message = if (back.isEmpty()) "Masak dibatalkan." else "Masak dibatalkan. Bahan kembali ke kulkas."
+        return true
+    }
+
+    private fun clearPot(g: Game) {
+        g.cookFood = null
+        g.cookRecipe = null
+        g.cookCount = 0
+        g.cookMixed = false
+        g.cookEndsAt = 0
+        g.cookLength = 0
+        g.cookUsed.clear()
+    }
+
     /** What came out of the pot. [isNew]: a recipe found for the first time. */
     data class CookResult(val food: Food, val count: Int, val isNew: Boolean, val secret: Boolean)
 
@@ -769,12 +792,7 @@ object Engine {
         if (fridgeSpace(g) < n) { g.message = "Kulkas penuh. Buang atau jual dulu."; return null }
         val r = g.cookRecipe
         give(g, f, n)
-        g.cookFood = null
-        g.cookRecipe = null
-        g.cookCount = 0
-        g.cookMixed = false
-        g.cookEndsAt = 0
-        g.cookLength = 0
+        clearPot(g)
         g.cooks++
         val isNew = r != null && g.recipes.add(r)
         Meta.addXp(g, if (isNew) 15 else 4)

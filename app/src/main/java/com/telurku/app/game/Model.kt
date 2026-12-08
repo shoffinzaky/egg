@@ -540,6 +540,7 @@ class Game {
     var cookMixed: Boolean = false           // made in Racik: the result is a surprise until done
     var cookEndsAt: Long = 0
     var cookLength: Long = 0
+    val cookUsed: MutableMap<Food, Int> = mutableMapOf()   // what went into the pot, given back on cancel
     var superDay: Int = 0                    // day (yyyymmdd) of superBought
     val superBought: MutableMap<Food, Int> = mutableMapOf()
 

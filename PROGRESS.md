@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-08 (v0.10)
+**Last updated:** 2026-12-08 (v0.10.1)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -146,12 +146,17 @@
 | 74 | v10 (permintaan pengguna 2026-12-08): perpustakaan. 20 buku (12 legenda, 4 fabel, 4 cerita Pulau Cangkang) ditulis ulang dengan kata-kata sendiri, 7-8 halaman pendek + kuis 3 soal. Sampul pixel 24x32 (judul huruf pixel + gambar 16 px). Dibeli di Supermarket tab Buku, dibaca di Kamar > Buku: layar penuh kertas bergaris, geser kiri/kanan (HorizontalPager) + tombol < >, pet ikut membaca di pojok, pembatas halaman tersimpan. Hadiah selesai pertama: 10 + 5/jawaban benar koin, 15 XP, pet senang. Prestasi: BACA_1/5/10/SEMUA, KUIS_SEMPURNA, KUIS_10. | done (belum diuji) | `game/Books.kt` (`Book`, `BookText`, `Reading`), `ui/Library.kt`. Simpanan versi 10: `booksOwned`, `booksRead`, `quizPerfect`, `bookmarks`, `readTimes`. Banyuwangi & Mandalika dibuat versi lembut untuk anak. |
 | 75 | v10: Supermarket 4 tab (2x2): Makanan, Dekorasi (barang tema dekor + hiasan halaman), Baju (barang tema aksesori), Buku | done (belum diuji) | `Meta.offers(g, clothes)` sekarang 3 per jenis |
 | 76 | v10: tombol Kamar: Dekorasi / Buku / Koleksi; Obat (saat sakit) pindah ke baris sendiri | done (belum diuji) | `Screen.PUSTAKA` |
+| 77 | v10.1 (masukan pengguna 2026-12-08): tiap ruangan punya tugasnya sendiri. Kamar: Main, Tidur, Buku, Koleksi. Makan pindah ke Dapur (tab Makan: semua makanan + stok, ikon). Obat pindah ke Mandi. Dekorasi dan Aksesori dibeli/dipasang di Supermarket (tab Dekorasi: Kamar/Dapur/Halaman dengan pratinjau + diskon tema hari ini; tab Baju: aksesori dengan pratinjau pet + diskon). Lencana ruangan ikut pindah (Dapur saat lapar, Mandi saat sakit). | done (belum diuji) | `DecorScreen` dihapus, `DecorShop`/`AccessoryShop` jadi internal; `Screen.SHOP` dihapus |
+| 78 | v10.1: masak bisa dibatalkan; bahan kembali ke kulkas | done (belum diuji) | `Engine.cancelCook`, simpanan `cookUsed` (simpanan lama: pakai resep) |
+| 79 | v10.1: Dapur tab Bahan: semua bahan (Kebun / Supermarket), stok atau level buka; ketuk bahan = daftar resep yang memakainya (yang belum ketemu tampil ???) | done (belum diuji) | `IngredientTab` |
+| 80 | v10.1: Buku Menu: resep yang belum ketemu (termasuk rahasia) menampilkan bahannya + jumlah, nama makanan tetap ??? (usul pengguna) | done (belum diuji) | `RecipeRow` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 18 | 219bb47 | sukses | **v0.10** (perpustakaan 20 buku + sampul pixel + kuis, Supermarket 4 tab). APK 2,28 MB. Lolos pada percobaan pertama. |
 | 17 | 3025aab | sukses | **v0.9.1** (notifikasi tepat waktu lewat alarm, cek 15 menit, satu notifikasi per kabar, kabar keinginan/mandi/ulang tahun). APK 2,20 MB. Lolos pada percobaan pertama. |
 | 16 | a93823a | sukses | **v0.9** (resep rahasia, sayuran, kulkas, masak 1-3 menit, stok supermarket + hiasan halaman, animasi foto makanan, perbaikan ketuk/teks/bunyi). APK 2,18 MB (ukuran hampir sama dengan build 15; kompilasi Kotlin tetap berjalan penuh, 46 task). Lolos pada percobaan pertama. |
 | 15 | 9b286f6 | sukses | **v0.8.1** (Halaman + kotak surat bergoyang, Kantor Pos di Kota, perangko bergambar, stempel, animasi kirim & buka surat, tampilan surat). APK 2,18 MB. Lolos pada percobaan pertama. |

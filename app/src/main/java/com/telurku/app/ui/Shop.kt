@@ -50,34 +50,6 @@ import com.telurku.app.game.Meta
 import com.telurku.app.game.Theme
 
 /** Dekorasi (from the bedroom): decorations for the rooms, and accessories/outfits for the pet. Grouped by theme. */
-@Composable
-fun DecorScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
-    BackHandler { onBack() }
-    var tab by remember { mutableStateOf(0) }   // 0 rooms, 1 accessories
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(12.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PixelText("DEKORASI", size = 22, color = Pal.yellow, modifier = Modifier.weight(1f))
-                PixelText("${g.coins} koin", size = 16, color = Pal.yellow)
-            }
-            if (g.message.isNotBlank()) PixelText(g.message, size = 13, color = Color.White)
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PixelButton("Ruangan", if (tab == 0) Pal.mint else Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); tab = 0 }
-                PixelButton("Aksesori", if (tab == 1) Pal.mint else Pal.grey, Modifier.weight(1f)) { Sound.play(Sfx.TAP); tab = 1 }
-            }
-            Spacer(Modifier.height(8.dp))
-            if (tab == 0) DecorShop(g, onChange) else AccessoryShop(g, onChange)
-        }
-        BackBar(onBack)
-    }
-}
-
 /** The bottom "Kembali" bar used by full screens. */
 @Composable
 fun BackBar(onBack: () -> Unit) {
@@ -114,7 +86,7 @@ private fun ThemeHeader(g: Game, t: Theme?) {
 }
 
 @Composable
-private fun AccessoryShop(g: Game, onChange: () -> Unit) {
+internal fun AccessoryShop(g: Game, onChange: () -> Unit) {
     var trying by remember { mutableStateOf<Accessory?>(null) }
     val tried = trying
     val head = if (tried != null && !tried.outfit) tried else g.equipped
@@ -196,9 +168,9 @@ private fun AccessoryShop(g: Game, onChange: () -> Unit) {
 
 /** Decorations: try any of them on the room first ("Coba"), then buy the ones you like. */
 @Composable
-private fun DecorShop(g: Game, onChange: () -> Unit) {
+internal fun DecorShop(g: Game, onChange: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var room by remember { mutableStateOf(0) }       // 0 bedroom, 1 kitchen
+    var room by remember { mutableStateOf(0) }       // 0 bedroom, 1 kitchen, 2 front yard
     var trying by remember { mutableStateOf<Decor?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -216,16 +188,19 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         PixelButton("Kamar", if (room == 0) Pal.mint else Pal.grey, Modifier.weight(1f)) { room = 0; trying = null }
         PixelButton("Dapur", if (room == 1) Pal.mint else Pal.grey, Modifier.weight(1f)) { room = 1; trying = null }
+        PixelButton("Halaman", if (room == 2) Pal.mint else Pal.grey, Modifier.weight(1f), padH = 2.dp) { room = 2; trying = null }
     }
     Spacer(Modifier.height(6.dp))
     Box(Modifier.fillMaxWidth().pixelBorder()) {
-        if (room == 0) {
-            PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), placed = shown)
-        } else {
-            Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
+        when (room) {
+            0 -> PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), placed = shown)
+            1 -> Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
                 val px = size.width / KIT_W
                 drawKitchen(shown, now, px)
                 drawStovePot(now, px, emptyList(), -1f)
+            }
+            else -> Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 34f)) {
+                drawFrontYard(g, now, size.width / 64f, false, shown)
             }
         }
     }
@@ -234,7 +209,11 @@ private fun DecorShop(g: Game, onChange: () -> Unit) {
         PixelText("Mencoba: ${it.label}", size = 13, color = Pal.yellow)
     }
 
-    val slots = if (room == 0) listOf(DecorSlot.DINDING, DecorSlot.KARPET, DecorSlot.PERABOT) else listOf(DecorSlot.DAPUR)
+    val slots = when (room) {
+        0 -> listOf(DecorSlot.DINDING, DecorSlot.KARPET, DecorSlot.PERABOT)
+        1 -> listOf(DecorSlot.DAPUR)
+        else -> listOf(DecorSlot.HALAMAN)
+    }
     val groups: List<Theme?> = listOf<Theme?>(null) + Theme.entries
     for (t in groups) {
         val items = Decor.entries.filter { it.theme == t && it.slot in slots }

@@ -168,7 +168,7 @@ fun BathPanel(g: Game, now: Long, onChange: () -> Unit) {
     Box(Modifier.fillMaxWidth().pixelPanel().padding(6.dp)) {
         PixelText(
             when (step) {
-                BathStep.IDLE -> "Bersih: ${g.clean.toInt()}%. " + if (g.clean < 60) "Sudah waktunya mandi!" else "Masih cukup bersih."
+                BathStep.IDLE -> if (g.sick) "${g.name} sakit! Beri obat dulu." else "Bersih: ${g.clean.toInt()}%. " + if (g.clean < 60) "Sudah waktunya mandi!" else "Masih cukup bersih."
                 BathStep.SOAP -> step.hint + " (${(bubbles.size * 100 / SOAP_GOAL).coerceAtMost(100)}%)"
                 BathStep.RINSE -> step.hint
                 BathStep.DRY -> step.hint + " (${(dried * 100).toInt().coerceAtMost(100)}%)"
@@ -192,6 +192,14 @@ fun BathPanel(g: Game, now: Long, onChange: () -> Unit) {
             else -> PixelButton("Berhenti", Pal.grey, Modifier.weight(1f)) {
                 bubbles.clear()
                 step = BathStep.IDLE
+            }
+        }
+        // the medicine box lives in the bathroom cabinet
+        if (g.sick && (step == BathStep.IDLE || step == BathStep.DONE)) {
+            PixelButton("Obat", Pal.green, Modifier.weight(1f), badge = true) {
+                Engine.advance(g)
+                Sound.play(if (Engine.medicine(g)) Sfx.MEDICINE else Sfx.WRONG)
+                onChange()
             }
         }
     }
