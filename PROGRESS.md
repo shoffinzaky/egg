@@ -165,6 +165,8 @@
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 24 | a7c1eae | sukses | **v0.13** (masukan panjang 2026-12-09: resep 2 langkah, masakan Nusantara + fakta unik, gambar makanan detail, rumah & lagu tema, 3 tema baru, keakraban teman, pesan krem, buku bergambar). APK 2,37 MB. |
+| 23 | 9e95ea8 | gagal | v0.13: `import com.telurku.app.game.Facts` lupa di Kitchen.kt. Satu-satunya error. |
 | 22 | 0e4c684 | sukses | **v0.12** (main ke rumah teman: pet pergi 1 jam, muncul di kamar teman, pulang bawa oleh-oleh + foto). APK 2,29 MB. Lolos pada percobaan pertama. |
 | 21 | d1e9b57 | sukses | **v0.11** (musim hujan/kemarau + sayur musiman, 3 buku Pilih Cerita). APK 2,29 MB. Lolos pada percobaan pertama. |
 | 20 | 0cacb53 | sukses | **v0.10.2** (animasi foto resep rahasia dari atas: meja kotak-kotak, layar kamera dengan fokus, polaroid). APK 2,28 MB. Lolos pada percobaan pertama. |
