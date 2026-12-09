@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Game
+import com.telurku.app.game.NotifyKind
 import com.telurku.app.game.Stage
 import com.telurku.app.net.Social
 
@@ -30,26 +31,33 @@ object Reminders {
         val out = mutableListOf<Long>()
         val factor = if (g.fastMode) Engine.FAST_FACTOR else 1
         fun inGameMinutes(min: Double) = now + (min * 60_000.0 / factor).toLong()
+        // v14: no alarm for kinds the player switched off
+        fun on(k: NotifyKind) = k !in g.notifyOff
 
-        g.cookFood?.let { out.add(g.cookEndsAt) }
-        if (g.exploring != null) out.add(g.tripEndsAt)
-        g.stall.forEach { if (it.food != null) out.add(it.sellAt) }
-        for (i in 0 until g.plotsOwned) {
-            val p = g.plots[i]
-            if (p.crop != null && !p.ready) out.add(now + Engine.plotSecondsLeft(g, p, now) * 1000)
+        if (on(NotifyKind.MASAK)) g.cookFood?.let { out.add(g.cookEndsAt) }
+        if (on(NotifyKind.KABAR) && g.exploring != null) out.add(g.tripEndsAt)
+        if (on(NotifyKind.KABAR)) g.stall.forEach { if (it.food != null) out.add(it.sellAt) }
+        if (on(NotifyKind.KEBUN)) {
+            for (i in 0 until g.plotsOwned) {
+                val p = g.plots[i]
+                if (p.crop != null && !p.ready) out.add(now + Engine.plotSecondsLeft(g, p, now) * 1000)
+            }
         }
-        for (m in Social.inbox) out.add(m.arriveAt)
+        if (on(NotifyKind.SURAT)) {
+            for (m in Social.inbox) out.add(m.arriveAt)
+        }
 
         // the pet's needs only change while it is home and awake
         val home = g.exploring == null && !g.asleep && !g.runaway && !g.retired && g.stage != Stage.TELUR
         if (home) {
             val t = g.trait
-            if (g.hunger > 25) out.add(inGameMinutes((g.hunger - 25) / (7 * t.hungerRate) * 60))
-            if (g.happy > 25) out.add(inGameMinutes((g.happy - 25) / (5 * t.happyRate) * 60))
-            if (g.poops < 3) out.add(inGameMinutes(((3 - g.poops) * 240 - g.poopTimer).toDouble()))
-            if (g.clean > 30) out.add(inGameMinutes((g.clean - 30) / (3 * t.cleanRate + 4 * g.poops) * 60))
-            if (!g.giftBox) out.add(inGameMinutes(g.giftTimer.toDouble()))
-            if (g.wish == null) out.add(inGameMinutes(g.wishCooldown.toDouble()))
+            val care = on(NotifyKind.RAWAT)
+            if (care && g.hunger > 25) out.add(inGameMinutes((g.hunger - 25) / (7 * t.hungerRate) * 60))
+            if (care && g.happy > 25) out.add(inGameMinutes((g.happy - 25) / (5 * t.happyRate) * 60))
+            if (care && g.poops < 3) out.add(inGameMinutes(((3 - g.poops) * 240 - g.poopTimer).toDouble()))
+            if (care && g.clean > 30) out.add(inGameMinutes((g.clean - 30) / (3 * t.cleanRate + 4 * g.poops) * 60))
+            if (on(NotifyKind.KABAR) && !g.giftBox) out.add(inGameMinutes(g.giftTimer.toDouble()))
+            if (care && g.wish == null) out.add(inGameMinutes(g.wishCooldown.toDouble()))
         }
         return out.filter { it > now && it < now + HORIZON_MS }.sorted()
     }

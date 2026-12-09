@@ -44,6 +44,13 @@
           ".validate": "newData.child('text').isString() && newData.child('text').val().length <= 300 && newData.child('delay').isNumber() && newData.child('delay').val() <= 720"
         }
       }
+    },
+    "backups": {
+      "$key": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid) && newData.child('uid').val() === auth.uid",
+        ".validate": "$key.length >= 8 && $key.length <= 16 && newData.hasChildren(['uid', 'at', 'save']) && newData.child('at').isNumber() && newData.child('save').isString() && newData.child('save').val().length < 200000"
+      }
     }
   }
 }

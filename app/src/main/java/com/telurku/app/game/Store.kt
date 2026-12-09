@@ -55,8 +55,14 @@ object Store {
         for (i in 0 until arr.length()) enumOrNull<T>(arr.optString(i))?.let { into.add(it) }
     }
 
+    /** The whole save as text (cloud backup). */
+    fun exportJson(g: Game): String = toJson(g).toString()
+
+    /** A save read back from [exportJson]; null when it is not a valid save. */
+    fun importJson(raw: String): Game? = parse(raw)
+
     private fun toJson(g: Game): JSONObject = JSONObject().apply {
-        put("version", 11)
+        put("version", 12)
         put("name", g.name)
         put("species", g.species.name)
         put("trait", g.trait.name)
@@ -188,6 +194,19 @@ object Store {
         put("visitHearts", g.visitHearts)
         put("twoStepCooks", g.twoStepCooks)
         put("bestHearts", g.bestHearts)
+        put("riddle", g.riddle?.name ?: "")
+        put("riddleDay", g.riddleDay)
+        put("riddleHints", g.riddleHints)
+        put("riddleDone", g.riddleDone)
+        put("riddlesSolved", g.riddlesSolved)
+        put("tasteKnown", JSONArray(g.tasteKnown.map { it.name }))
+        put("cookedDishes", JSONArray(g.cookedDishes.map { it.name }))
+        put("foodQuizDay", g.foodQuizDay)
+        put("foodQuizzes", g.foodQuizzes)
+        put("seenNews", g.seenNews)
+        put("notifyOff", JSONArray(g.notifyOff.map { it.name }))
+        put("backupKey", g.backupKey)
+        put("backupAt", g.backupAt)
         put("guestsSeen", JSONArray(g.guestsSeen.toList().takeLast(40)))
         put("album", JSONArray().apply {
             g.album.forEach { ph ->
@@ -388,6 +407,21 @@ object Store {
         visitHearts = o.optInt("visitHearts", 0)
         twoStepCooks = o.optInt("twoStepCooks", 0)
         bestHearts = o.optInt("bestHearts", 0)
+        riddle = enumOrNull<Food>(o.optString("riddle"))
+        riddleDay = o.optInt("riddleDay", 0)
+        riddleHints = o.optInt("riddleHints", 0)
+        riddleDone = o.optBoolean("riddleDone", false)
+        riddlesSolved = o.optInt("riddlesSolved", 0)
+        readSet(o, "tasteKnown", tasteKnown)
+        if (o.has("cookedDishes")) readSet(o, "cookedDishes", cookedDishes)
+        else recipes.filter { !it.starter }.forEach { cookedDishes.add(it.dish) }   // older saves: found recipes were cooked
+        foodQuizDay = o.optInt("foodQuizDay", 0)
+        foodQuizzes = o.optInt("foodQuizzes", 0)
+        seenNews = o.optString("seenNews", "")
+        readSet(o, "notifyOff", notifyOff)
+        backupKey = o.optString("backupKey", "")
+        backupAt = o.optLong("backupAt", 0L)
+        fastMode = false                     // v14: test mode was removed from Settings
         o.optJSONArray("guestsSeen")?.let { arr -> for (i in 0 until arr.length()) guestsSeen.add(arr.optString(i)) }
         o.optJSONArray("album")?.let { arr ->
             for (i in 0 until arr.length()) {

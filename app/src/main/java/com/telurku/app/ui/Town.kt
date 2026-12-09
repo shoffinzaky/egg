@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.telurku.app.game.Book
 import com.telurku.app.game.Decor
 import com.telurku.app.game.Engine
+import com.telurku.app.game.Feature
 import com.telurku.app.game.Food
 import com.telurku.app.game.FoodKind
 import com.telurku.app.game.Game
@@ -54,26 +55,51 @@ const val TOWN_TOKO = 1
 const val TOWN_TRIPS = 2
 const val TOWN_MERCHANT = 3
 const val TOWN_POST = 4
+const val TOWN_FRIENDS = 5
 
 /** Outside: Toko (your stall), Supermarket (groceries, theme items, yard decorations), Post Office, and trips. */
 @Composable
-fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) -> Unit, onWrite: () -> Unit) {
+fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) -> Unit, onWrite: () -> Unit, onFriends: () -> Unit) {
     val away = g.exploring != null
     // the travelling merchant now lives inside the supermarket
-    val picked = if (tab == TOWN_MERCHANT) TOWN_SUPER else tab
+    val lockedTab = when (tab) {
+        TOWN_TOKO -> !Meta.open(g, Feature.TOKO)
+        TOWN_TRIPS -> !Meta.open(g, Feature.JALAN)
+        TOWN_POST -> !Meta.open(g, Feature.TEMAN)
+        else -> false
+    }
+    val picked = if (tab == TOWN_MERCHANT || tab == TOWN_FRIENDS || lockedTab) TOWN_SUPER else tab
     val shown = if (away) TOWN_TRIPS else picked
     val tabs = listOf(
-        TOWN_TOKO to "Toko", TOWN_SUPER to "Supermarket",
-        TOWN_POST to "Kantor Pos", TOWN_TRIPS to "Jalan2",
+        TOWN_SUPER to "Supermarket", TOWN_TOKO to "Toko", TOWN_TRIPS to "Jalan2",
+        TOWN_POST to "Kantor Pos", TOWN_FRIENDS to "Teman",
     )
-    for (row in tabs.chunked(2)) {
+    fun need(i: Int): Feature? = when (i) {
+        TOWN_TOKO -> Feature.TOKO
+        TOWN_TRIPS -> Feature.JALAN
+        TOWN_POST, TOWN_FRIENDS -> Feature.TEMAN
+        else -> null
+    }
+    for (row in tabs.chunked(3)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for ((i, label) in row) {
+                val f = need(i)
+                val open = f == null || Meta.open(g, f)
                 PixelButton(
-                    label, if (shown == i) Pal.yellow else Pal.grey, Modifier.weight(1f),
-                    enabled = !away || i == TOWN_TRIPS, textSize = 12,
-                ) { Sound.play(Sfx.TAP); setTab(i) }
+                    if (open) label else "$label
+Lv ${f?.level}",
+                    if (shown == i) Pal.yellow else if (open) Pal.grey else Color(0xFF8A80A0), Modifier.weight(1f),
+                    enabled = !away || i == TOWN_TRIPS, textSize = 11, padH = 2.dp,
+                    badge = i == TOWN_FRIENDS && open && com.telurku.app.net.Social.requests.isNotEmpty(),
+                ) {
+                    when {
+                        !open && f != null -> { Sound.play(Sfx.WRONG); Toast.show(Meta.lockedText(f)) }
+                        i == TOWN_FRIENDS -> { Sound.play(Sfx.TAP); onFriends() }
+                        else -> { Sound.play(Sfx.TAP); setTab(i) }
+                    }
+                }
             }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
         Spacer(Modifier.height(6.dp))
     }
@@ -170,8 +196,19 @@ private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             labels.forEachIndexed { c, label ->
                 val i = r * 2 + c
-                PixelButton(label, if (sub == i) Pal.mint else Pal.grey, Modifier.weight(1f), textSize = 12, padH = 2.dp) {
-                    Sound.play(Sfx.TAP); sub = i
+                val need = when (i) {
+                    1, 2 -> Feature.GAYA
+                    3 -> Feature.BUKU
+                    else -> null
+                }
+                val open = need == null || Meta.open(g, need)
+                PixelButton(
+                    if (open) label else "$label · Lv ${need?.level}",
+                    if (sub == i) Pal.mint else if (open) Pal.grey else Color(0xFF8A80A0),
+                    Modifier.weight(1f), textSize = 12, padH = 2.dp,
+                ) {
+                    if (open) { Sound.play(Sfx.TAP); sub = i }
+                    else if (need != null) { Sound.play(Sfx.WRONG); Toast.show(Meta.lockedText(need)) }
                 }
             }
         }
@@ -563,7 +600,7 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
             }
         }
     }
-    FriendVisits(g, now, onChange)
+    if (Meta.open(g, Feature.TEMAN)) FriendVisits(g, now, onChange)
     Spacer(Modifier.height(16.dp))
 }
 

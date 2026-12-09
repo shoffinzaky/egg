@@ -20,6 +20,7 @@ import com.telurku.app.R
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Game
 import com.telurku.app.game.Meta
+import com.telurku.app.game.NotifyKind
 import com.telurku.app.game.Stage
 import com.telurku.app.game.Store
 import com.telurku.app.ui.MainActivity
@@ -49,6 +50,7 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
         sendEvents(ctx, g, wasOut, tripEnd)
 
         val (key, text) = when {
+            // v14: each alert belongs to one [NotifyKind]; see [kindOf]
             g.retired -> "retired" to "${g.name} siap bertualang. Ucapkan selamat jalan!"
             g.runaway -> "runaway" to "${g.name} kabur! Ada surat di kamar..."
             g.stage == Stage.TELUR -> return Result.success()
@@ -64,6 +66,9 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
                 return Result.success()
             }
         }
+
+        // v14: the player switched this kind off
+        if (kindOf(key) in g.notifyOff) return Result.success()
 
         val p = prefs(ctx)
         val sameAsBefore = p.getString(KEY_LAST, null) == key
@@ -102,7 +107,8 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
 
         val p = prefs(ctx)
         val seen = p.getStringSet(KEY_EVENTS, emptySet()) ?: emptySet()
-        val fresh = events.filterKeys { it !in seen }
+        // kinds switched off still count as seen, so turning them on later does not flood old news
+        val fresh = events.filterKeys { it !in seen && kindOf(it) !in g.notifyOff }
         if (fresh.isNotEmpty() && !MainActivity.resumed) {
             // one notification per piece of news, so a later one never hides an earlier one
             val list = fresh.entries.toList()
@@ -163,6 +169,18 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
         private const val KEY_EVENTS = "events_seen"
         private const val KEY_LAST = "last_alert"
         private const val KEY_TIME = "last_alert_time"
+
+        /**
+         * v14: which switch (Pengaturan > Notifikasi) an alert or event key belongs to.
+         * Keys are "name" or "name:...". Anything unknown counts as other news.
+         */
+        fun kindOf(key: String): NotifyKind = when (key.substringBefore(':')) {
+            "runaway", "sick", "hungry", "dirty", "lonely", "sleepy", "bath", "wish" -> NotifyKind.RAWAT
+            "cook" -> NotifyKind.MASAK
+            "harvest" -> NotifyKind.KEBUN
+            "mail", "req", "visit" -> NotifyKind.SURAT
+            else -> NotifyKind.KABAR   // retired, back, sold, gift, birthday, merchant...
+        }
 
         private fun prefs(ctx: Context) = ctx.getSharedPreferences("telurku_notify", Context.MODE_PRIVATE)
 

@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-09 (v0.13)
+**Last updated:** 2026-12-09 (v0.14)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -20,6 +20,12 @@
 5. Laptop pengguna tidak punya Java/Android SDK/`gh`; jangan mengandalkan build lokal.
 
 ## Konsep (disepakati dengan pengguna)
+
+**Arah sejak v14 (2026-12-09, pilihan "B, Seimbang"):** campuran Pou + Hay Day, tapi pet adalah pusatnya.
+Kebun, dapur, dan toko ada untuk memenuhi keinginan pet. Inti permainan: memasak kreatif sambil belajar
+kuliner Nusantara. Tiga pilar: **Mikir, Senang, Info baru**. Fitur dibuka bertahap per level pemain.
+Keinginan harian selalu jelas; teka-teki hanya bonus, tidak pernah menghalangi. Fakta harus akurat.
+Skala kecil, Firebase tetap dipakai, update kecil sesuai keinginan pengguna.
 
 - Pet virtual pixel berwarna, sejenis Tamagotchi tapi karakter dan nama sendiri.
 - Hewan acak per telur dengan kelangkaan. Versi 1: kucing (biasa), rubah (jarang), naga kecil (langka).
@@ -159,6 +165,7 @@
 | 83 | v11: 3 buku Pilih Cerita (Misteri Gua Kristal 4 akhir, Pasar Malam Bulan Purnama 4 akhir, Perahu Kertas Kepi 4 akhir): pembaca memilih jalan cerita lewat tombol; halaman bisa digeser; akhir berbeda. Hadiah: akhir pertama +20 koin, akhir baru +10 koin. Rak menampilkan "Akhir x/4". Prestasi AKHIR_SEMUA. | done (belum diuji) | `game/BookPaths.kt` (`StoryNode`, `BookPaths.follow`), `Reading.reachEnding`, `BranchReader`; simpanan `endings` ("BUKU:id") |
 | 84 | v12 (permintaan pengguna 2026-12-08, "Cara 1"): main ke rumah teman. Kota > Jalan2 > bagian "Rumah Teman": tombol Main per teman (perlu internet). Pet pergi 1 jam (energi -10), 1x per teman per hari. Selama itu pet muncul di kamar teman (melompat, ada hati) dan teman dapat kabar "Pet X mampir ke rumahmu!" + senang +10 + foto Album. Di Jalan2 terlihat kamar teman: dua pet main lempar bola. Pulang: 5-15 koin, 1 oleh-oleh (kue/es krim/cokelat/puding/kue cokelat), senang +10 ekstra, foto Album. Kedua pemain harus pakai versi baru (versi lama melihatnya sebagai surat kosong). | done (belum diuji) | `Place.RUMAH_TEMAN`, `Engine.canVisit/startVisit/welcomeGuest`, `Social.sendVisit/guests/endVisit`, `drawVisit`, `drawGuest`, `FriendVisits`; dikirim lewat `mail/{uid}` dengan anak `visit` (aturan server tidak berubah); simpanan `visitName/visitCode/visitDay/visitedToday/visits/guestsSeen` |
 | 85 | v13 (masukan pengguna 2026-12-09, daftar panjang): pet pergi = tidak bisa masak; kabar header dihapus, ganti pesan krem di tengah yang muncul sebentar (`Toast`); buku lebih kecil di tengah + isi lebih banyak/bergambar; surat di tengah layar saat dibaca; tamu teman memblokir pergi/berkunjung (profil server `awayUntil/hostUntil`), main ke teman 3x/hari; masak 1 porsi, panen 2; resep 2 langkah (bahan olahan Nasi, Roti, Bumbu Halus, Santan, Kaldu) + sandwich/burger/dll; 5 sayur baru, 9 bahan supermarket baru; 14 resep rahasia Nusantara (rendang, soto, sate, tumpeng, dll) dengan Fakta unik di animasi foto; gambar makanan lebih detail (`FoodArt`, `FoodArtB`); harga diseimbangkan; keakraban berhati + gelar; header baru (nama, tahap "Anak Kucing", ikon koin, bar level); judul EGG dihapus; nama di polaroid lebih kecil; musim di Halaman; rumah tema di Depan Rumah (slot RUMAH, 8 rumah); 3 tema baru (Nusantara, Bawah Laut, Negeri Permen); tema lengkap = prestasi + lagu tema (pilih di Pengaturan > Lagu). | done (belum diuji) | `Facts.kt`, `ThemeArt.kt`, `FoodArt*.kt`, `Toast/ToastHost/CoinText` (Widgets), `Sound.setMusic/preview`, `Engine.cookAway/hosting/visitsLeft`, `Social.visitBlocked`, `SocialStore.hearts/title`; simpanan versi 11: `hostUntil, visitCount, music, visitHearts, twoStepCooks, bestHearts` |
+| 86 | v14 (arah baru, 2026-12-09): menu ringkas 4 tombol (Rumah = Kamar/Dapur/Mandi bisa digeser, Halaman, Kota, Tugas) + tombol Atur di header; kunci fitur per level (`Feature`: Racik & Jalan2 Lv2, Toko & Buku Lv3, Dekorasi/Baju & Teka-teki Lv4, Teman & Surat Lv5; game Kartu Lv2, Susun Balok Lv3, Kepiting Lv4) dengan gembok + pesan "terbuka di Level X", bar level menampilkan "Berikutnya", layar naik level menjelaskan fitur baru; Tugas = keinginan + Teka-teki Rasa (petunjuk 5 koin, hadiah 40) + misi + prestasi; selera pet per jenis (suka +10 senang, tidak suka -5) + kartu pet (ketuk pet); masakan sendiri +5 senang & XP 5; panel "Hari ini"; pop-up "Apa yang baru"; Buku Resep + Peta Nusantara + Kuis Rasa di Dapur; notifikasi per jenis; cadangan cloud dengan kode pulih; kartu Tentang (IG @zaaaakyyyy, Kirim Saran = DM); mode cepat dihapus; fakta dicek ulang. | done (belum diuji) | `Feature`, `NotifyKind`, `Meta.open/nextUnlock/featuresAt`, `Engine.taste/refreshRiddle/buyClue`, `ui/Tasks.kt`, `ui/About.kt`, `ui/RecipeBook.kt`, `ui/SettingsExtra.kt`, `net/Backup.kt`, `Facts.clues/region`; simpanan versi 12. **Aturan Firebase baru (`backups`) harus ditempel pengguna.** |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

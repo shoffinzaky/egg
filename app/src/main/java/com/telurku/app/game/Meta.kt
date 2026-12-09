@@ -22,6 +22,9 @@ object Meta {
     const val BIRTHDAY_MIN = 7L * 24 * 60
     const val FISH_LEVEL = 2
     const val RUSH_LEVEL = 3
+    const val CARDS_LEVEL = 2
+    const val BLOCKS_LEVEL = 3
+    const val CRAB_LEVEL = 4
     private const val MERCHANT_HOURS = 3
 
     // ---------- level ----------
@@ -61,9 +64,35 @@ object Meta {
         }
     }
 
+    // ---------- features opened by level ----------
+
+    fun open(g: Game, f: Feature): Boolean = level(g) >= f.level
+
+    /** Toast text for a locked feature. */
+    fun lockedText(f: Feature): String = "${f.label} terbuka di Level ${f.level}."
+
+    /** Mini-games that open later: name to level. */
+    val gameLevels: List<Pair<String, Int>> = listOf(
+        "Kartu Kembar" to CARDS_LEVEL, "Mancing" to FISH_LEVEL,
+        "Susun Balok" to BLOCKS_LEVEL, "Masak Kilat" to RUSH_LEVEL, "Ketuk Kepiting" to CRAB_LEVEL,
+    )
+
+    /** The next big thing to open (feature, game or theme) and its level; null when all is open. */
+    fun nextUnlock(g: Game): Pair<String, Int>? {
+        val lv = level(g)
+        val all = Feature.entries.map { it.label to it.level } + gameLevels +
+            Theme.entries.map { "Tema ${it.label}" to it.level }
+        return all.filter { it.second > lv }.minByOrNull { it.second }
+    }
+
+    /** Features (with a one-line how-to) that open at exactly [level]. */
+    fun featuresAt(level: Int): List<Feature> = Feature.entries.filter { it.level == level }
+
     /** Short list of what opens at [level]. */
     fun unlocksAt(level: Int): List<String> {
         val out = mutableListOf<String>()
+        gameLevels.filter { it.second == level && it.first != "Mancing" && it.first != "Masak Kilat" }
+            .forEach { out.add("Game ${it.first}") }
         Crop.entries.filter { it.level == level }.forEach { out.add("Benih ${it.label}") }
         Food.entries.filter { it.kind == FoodKind.GROCERY && it.level == level }.forEach { out.add(it.label) }
         Theme.entries.filter { it.level == level }.forEach { out.add("Tema ${it.label}") }

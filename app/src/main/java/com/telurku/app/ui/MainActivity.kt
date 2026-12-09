@@ -51,6 +51,13 @@ import com.telurku.app.game.Store
 import com.telurku.app.game.Meta
 import com.telurku.app.net.Social
 import com.telurku.app.notify.Reminders
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import com.telurku.app.game.Feature
+import com.telurku.app.net.Backup
 import kotlinx.coroutines.delay
 
 private enum class Screen { HOME, CATCH, GUESS, JUMP, BLOCKS, CARDS, CRAB, FISH, RUSH, TRACK, KOLEKSI, MORE, PRESTASI, MISI, TEMAN, SURAT, TULIS, PUSTAKA }
@@ -74,7 +81,7 @@ class MainActivity : ComponentActivity() {
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
-            TelurkuUi(game, onChange = { changed() })
+            TelurkuUi(game, onChange = { changed() }, onRestore = { restore(it) })
         }
     }
 
@@ -90,6 +97,8 @@ class MainActivity : ComponentActivity() {
         if (game.musicOn) Sound.startMusic()
         Social.resume()
         Social.start(applicationContext, game)
+        // cloud backup at most once an hour, while online (the database goes offline on pause)
+        Backup.maybeUpload(applicationContext, game) { Store.save(this, game) }
     }
 
     override fun onPause() {
@@ -100,6 +109,19 @@ class MainActivity : ComponentActivity() {
         Reminders.schedule(applicationContext, game)
         Sound.stopMusic()
         Social.pause()
+    }
+
+    /** Replaces the whole game with one restored from the cloud backup. */
+    private fun restore(g: Game) {
+        Engine.advance(g)
+        g.seenNews = NEWS_KEY
+        game = g
+        lastSeq = g.messageSeq
+        Sound.setMusic(g.music)
+        Store.save(this, g)
+        Social.start(applicationContext, g)
+        Toast.show("Data berhasil dipulihkan!")
+        changed()
     }
 
     /** Called after the game object was changed in place: check goals, save and redraw. */
@@ -127,13 +149,33 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** The four places of the bottom bar. */
+private enum class Tab(val label: String, val color: Color) {
+    RUMAH("Rumah", Pal.pink),
+    HALAMAN("Halaman", Pal.green),
+    KOTA("Kota", Pal.yellow),
+    TUGAS("Tugas", Pal.orange),
+}
+
+/** The three rooms of the house: swipe or tap to move between them. */
+private enum class Room(val label: String) {
+    KAMAR("Kamar"),
+    DAPUR("Dapur"),
+    MANDI("Mandi"),
+}
+
 @Composable
-private fun TelurkuUi(g: Game, onChange: () -> Unit) {
+private fun TelurkuUi(g: Game, onChange: () -> Unit, onRestore: (Game) -> Unit) {
     var screen by remember { mutableStateOf(Screen.HOME) }
+    var tab by remember { mutableStateOf(Tab.RUMAH) }
     var room by remember { mutableStateOf(Room.KAMAR) }
-    var townTab by remember { mutableStateOf(TOWN_TOKO) }
-    BackHandler(enabled = screen != Screen.HOME || room != Room.KAMAR) {
-        if (screen != Screen.HOME) screen = Screen.HOME else room = Room.KAMAR
+    var townTab by remember { mutableStateOf(TOWN_SUPER) }
+    BackHandler(enabled = screen != Screen.HOME || tab != Tab.RUMAH || room != Room.KAMAR) {
+        when {
+            screen != Screen.HOME -> screen = Screen.HOME
+            tab != Tab.RUMAH -> tab = Tab.RUMAH
+            else -> room = Room.KAMAR
+        }
     }
 
     Box(
@@ -143,7 +185,9 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
             .safeDrawingPadding()
     ) {
         when (screen) {
-            Screen.HOME -> HomeScreen(g, room, { room = it }, townTab, { townTab = it }, onChange) { s, _ -> screen = s }
+            Screen.HOME -> HomeScreen(
+                g, tab, { tab = it }, room, { room = it }, townTab, { townTab = it }, onChange,
+            ) { s -> screen = s }
             Screen.CATCH -> CatchGame(g) { caught ->
                 Engine.advance(g)
                 Engine.finishCatch(g, caught)
@@ -192,7 +236,10 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
                 onChange()
                 screen = Screen.HOME
             }
-            Screen.MORE -> MoreScreen(g, onChange) { screen = Screen.HOME }
+            Screen.MORE -> MoreScreen(g, onChange, onRestore = { restored ->
+                screen = Screen.HOME
+                onRestore(restored)
+            }) { screen = Screen.HOME }
             Screen.TRACK -> TrackGame(
                 g,
                 onFound = {
@@ -211,28 +258,39 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
             Screen.PUSTAKA -> LibraryScreen(g, onChange) { screen = Screen.HOME }
         }
         ToastHost(Modifier.align(Alignment.Center))
-        if (g.lastLevelUp > 0) {
-            val lv = g.lastLevelUp
-            InfoDialog(
-                "Naik ke Level $lv!",
-                listOf("+${Meta.levelReward(lv)} koin") + Meta.unlocksAt(lv).map { "Baru: $it" },
-            ) {
+        when {
+            g.lastLevelUp > 0 -> LevelUpDialog(g.lastLevelUp) {
                 g.lastLevelUp = 0
+                onChange()
+            }
+            g.seenNews != NEWS_KEY -> WhatsNewDialog {
+                g.seenNews = NEWS_KEY
                 onChange()
             }
         }
     }
 }
 
+/** "Naik ke Level N!": coins, then every feature that just opened with one line on how to use it. */
+@Composable
+private fun LevelUpDialog(lv: Int, onClose: () -> Unit) {
+    val lines = mutableListOf("+${Meta.levelReward(lv)} koin")
+    Meta.featuresAt(lv).forEach { lines.add("Baru terbuka: ${it.label}. ${it.desc}") }
+    Meta.unlocksAt(lv).forEach { lines.add("Baru: $it") }
+    InfoDialog("Naik ke Level $lv!", lines, onClose)
+}
+
 @Composable
 private fun HomeScreen(
     g: Game,
+    tab: Tab,
+    setTab: (Tab) -> Unit,
     room: Room,
     setRoom: (Room) -> Unit,
     townTab: Int,
     setTownTab: (Int) -> Unit,
     onChange: () -> Unit,
-    go: (Screen, Int) -> Unit,
+    go: (Screen) -> Unit,
 ) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -262,7 +320,7 @@ private fun HomeScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        // header: pet, one short line (day and weather, or the trip countdown), coins, level bar
+        // header: pet, one short line, coins and settings, then the level bar with the next unlock
         Column(Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -270,68 +328,144 @@ private fun HomeScreen(
                     PixelText(subLine(g, now), size = 12, color = if (g.exploring != null) Pal.yellow else Pal.mint)
                 }
                 CoinText(g.coins, size = 17)
+                Spacer(Modifier.width(8.dp))
+                PixelButton("Atur", Pal.grey, textSize = 11, padH = 4.dp) { Sound.play(Sfx.TAP); go(Screen.MORE) }
             }
             Spacer(Modifier.height(6.dp))
             LevelBar(g)
         }
 
+        // the house: three rooms side by side, swipe left or right to move
+        var drag by remember { mutableFloatStateOf(0f) }
+        // the detector is set up once, so it reads the current room through these
+        val roomNow by rememberUpdatedState(room)
+        val setRoomNow by rememberUpdatedState(setRoom)
+        val swipe = if (tab != Tab.RUMAH) Modifier else Modifier.pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragStart = { drag = 0f },
+                onHorizontalDrag = { _, d -> drag += d },
+                onDragEnd = {
+                    val step = when {
+                        drag < -140f -> 1
+                        drag > 140f -> -1
+                        else -> 0
+                    }
+                    drag = 0f
+                    if (step != 0) {
+                        val next = (roomNow.ordinal + step).coerceIn(0, Room.entries.size - 1)
+                        if (next != roomNow.ordinal) { Sound.play(Sfx.TAP); setRoomNow(Room.entries[next]) }
+                    }
+                },
+            )
+        }
+        if (tab == Tab.RUMAH) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                for (r in Room.entries) {
+                    val badge = when (r) {
+                        Room.KAMAR -> g.poops > 0 || g.giftBox
+                        Room.DAPUR -> g.wish != null || Engine.cookReady(g, now) ||
+                            (g.hunger < 40 && g.stage != Stage.TELUR && g.exploring == null)
+                        Room.MANDI -> (g.clean < 40 || g.sick) && g.stage != Stage.TELUR
+                    }
+                    PixelButton(
+                        r.label, if (room == r) Pal.pink else Color(0xFF8A80A0), Modifier.weight(1f),
+                        textSize = 11, padH = 2.dp, badge = badge && room != r,
+                    ) { Sound.play(Sfx.TAP); setRoom(r) }
+                }
+            }
+        }
+
         Column(
             Modifier
                 .weight(1f)
+                .then(swipe)
                 .verticalScroll(rememberScrollState())
                 .padding(12.dp)
         ) {
-            when (room) {
-                Room.KAMAR -> BedroomPanel(g, now, onChange, go)
-                Room.DAPUR -> KitchenPanel(g, now, onChange)
-                Room.MANDI -> BathPanel(g, now, onChange)
-                Room.KEBUN -> GardenPanel(g, now, onChange) { go(Screen.SURAT, 0) }
-                Room.KOTA -> TownPanel(g, now, onChange, townTab, setTownTab) { go(Screen.TULIS, 0) }
+            when (tab) {
+                Tab.RUMAH -> when (room) {
+                    Room.KAMAR -> BedroomPanel(g, now, onChange, go, setTab, setRoom)
+                    Room.DAPUR -> KitchenPanel(g, now, onChange)
+                    Room.MANDI -> BathPanel(g, now, onChange)
+                }
+                Tab.HALAMAN -> GardenPanel(g, now, onChange) { go(Screen.SURAT) }
+                Tab.KOTA -> TownPanel(g, now, onChange, townTab, setTownTab, { go(Screen.TULIS) }, { go(Screen.TEMAN) })
+                Tab.TUGAS -> TasksPanel(g, onChange) { go(Screen.PRESTASI) }
             }
             Spacer(Modifier.height(12.dp))
         }
 
-        // bottom bar: rooms, then the menu
-        Column(Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 8.dp, vertical = 6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val ripe = (0 until g.plotsOwned).any { g.plots[it].ready }
-                val sold = g.stall.any { it.sold(now) }
-                for (r in Room.entries) {
-                    val badge = when (r) {
-                        Room.KEBUN -> ripe || Social.inbox.any { it.arrived(now) }
-                        Room.KOTA -> sold
-                        Room.MANDI -> (g.clean < 40 || g.sick) && g.stage != Stage.TELUR
-                        Room.DAPUR -> g.wish != null || Engine.cookReady(g, now) || (g.hunger < 40 && g.stage != Stage.TELUR && g.exploring == null)
-                        Room.KAMAR -> g.poops > 0 || g.giftBox
-                    }
-                    PixelButton(r.label, if (room == r) r.color else Color(0xFF8A80A0), Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = badge && room != r) {
-                        Sound.play(Sfx.TAP)
-                        setRoom(r)
-                    }
+        // bottom bar: four places
+        Row(
+            Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            val ripe = (0 until g.plotsOwned).any { g.plots[it].ready }
+            val sold = g.stall.any { it.sold(now) }
+            for (t in Tab.entries) {
+                val badge = when (t) {
+                    Tab.RUMAH -> g.poops > 0 || g.giftBox || (g.clean < 40 || g.sick) && g.stage != Stage.TELUR ||
+                        Engine.cookReady(g, now) || (g.hunger < 40 && g.stage != Stage.TELUR && g.exploring == null)
+                    Tab.HALAMAN -> ripe || Social.inbox.any { it.arrived(now) }
+                    Tab.KOTA -> sold || Social.requests.isNotEmpty()
+                    Tab.TUGAS -> Engine.missionsWaiting(g) > 0 || Engine.claimable(g) > 0
                 }
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                PixelButton("Misi", Pal.orange, Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = Engine.missionsWaiting(g) > 0) {
-                    Sound.play(Sfx.TAP); go(Screen.MISI, 0)
+                PixelButton(
+                    t.label, if (tab == t) t.color else Color(0xFF8A80A0), Modifier.weight(1f),
+                    textSize = 12, padH = 2.dp, badge = badge && tab != t,
+                ) {
+                    Sound.play(Sfx.TAP)
+                    setTab(t)
                 }
-                PixelButton("Prestasi", Pal.yellow, Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = Engine.claimable(g) > 0) {
-                    Sound.play(Sfx.TAP); go(Screen.PRESTASI, 0)
-                }
-                val social = Social.requests.isNotEmpty()
-                PixelButton("Teman", Pal.mint, Modifier.weight(1f), textSize = 11, padH = 2.dp, badge = social) {
-                    Sound.play(Sfx.TAP); go(Screen.TEMAN, 0)
-                }
-                PixelButton("Pengaturan", Pal.grey, Modifier.weight(1f), textSize = 11, padH = 2.dp) { Sound.play(Sfx.TAP); go(Screen.MORE, 0) }
             }
         }
     }
 }
 
+/** Up to three things worth doing now, each one tap away. */
 @Composable
-private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, Int) -> Unit) {
+private fun TodayPanel(g: Game, now: Long, go: (Screen) -> Unit, setTab: (Tab) -> Unit, setRoom: (Room) -> Unit) {
+    if (g.stage == Stage.TELUR || g.runaway || g.retired) return
+    val items = mutableListOf<Pair<String, () -> Unit>>()
+    val toKitchen = { setTab(Tab.RUMAH); setRoom(Room.DAPUR) }
+    if (g.sick) items.add("${g.name} sakit: obat di Mandi" to { setTab(Tab.RUMAH); setRoom(Room.MANDI) })
+    if (Engine.cookReady(g, now)) items.add("Masakan sudah matang" to toKitchen)
+    g.wish?.let { items.add("Ingin ${it.label}" to toKitchen) }
+    if ((0 until g.plotsOwned).any { g.plots[it].ready }) items.add("Kebun siap panen" to { setTab(Tab.HALAMAN) })
+    if (Social.inbox.any { it.arrived(now) }) items.add("Ada surat datang" to { go(Screen.SURAT) })
+    if (g.riddle != null && !g.riddleDone) items.add("Teka-teki Rasa menunggu" to { setTab(Tab.TUGAS) })
+    if (Engine.missionsWaiting(g) > 0) items.add("Hadiah misi siap" to { setTab(Tab.TUGAS) })
+    if (items.isEmpty()) return
+    Column(Modifier.fillMaxWidth().pixelPanel(Color(0xFFFFF0B3)).padding(6.dp)) {
+        PixelText("Hari ini", size = 13, color = Color(0xFF7A6A8A))
+        for ((text, action) in items.take(3)) {
+            Row(
+                Modifier.fillMaxWidth().clickable { Sound.play(Sfx.TAP); action() }.padding(vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PixelText("• $text", size = 14, modifier = Modifier.weight(1f))
+                PixelText(">", size = 14, color = Color(0xFF7A6A8A))
+            }
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+}
+
+@Composable
+private fun BedroomPanel(
+    g: Game,
+    now: Long,
+    onChange: () -> Unit,
+    go: (Screen) -> Unit,
+    setTab: (Tab) -> Unit,
+    setRoom: (Room) -> Unit,
+) {
     var picking by remember { mutableStateOf(false) }
     var giftText by remember { mutableStateOf("") }
+    var card by remember { mutableStateOf(false) }
 
     fun act(block: () -> Boolean, sfx: Sfx) {
         Engine.advance(g)
@@ -352,9 +486,11 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
                 Sound.play(Sfx.ACHIEVE)
                 onChange()
             },
+            onPet = { if (g.stage != Stage.TELUR) { Sound.play(Sfx.TAP); card = true } },
         )
     }
     if (giftText.isNotEmpty()) InfoDialog("Kejutan!", listOf(giftText)) { giftText = "" }
+    if (card) PetCardDialog(g, onCollection = { go(Screen.KOLEKSI) }) { card = false }
     Spacer(Modifier.height(6.dp))
 
     val hint = when {
@@ -362,29 +498,32 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
         g.exploring != null -> "Kamar sepi. Lihat ${g.name} di Kota > Jalan2."
         g.giftBox -> "Ada kotak di pintu. Ketuk!"
         g.poops > 0 && !g.asleep -> "Ketuk pup untuk membersihkan."
-        g.sick -> "${g.name} sakit. Obat ada di Mandi."
         g.stage != Stage.TELUR && g.hunger < 40 && !g.asleep -> "${g.name} lapar. Beri makan di Dapur."
         else -> ""
     }
     // tips pop up for a moment as the cream notice, only when they change
     LaunchedEffect(hint) { if (hint.isNotEmpty()) Toast.show(hint) }
 
+    TodayPanel(g, now, go, setTab, setRoom)
+
     if (g.stage != Stage.TELUR && !g.runaway && !g.retired) {
-        PixelText(if (g.sick) "SAKIT" else "Status", size = 14, color = if (g.sick) Pal.pink else Pal.yellow)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PixelText(if (g.sick) "SAKIT" else "Status", size = 14, color = if (g.sick) Pal.pink else Pal.yellow, modifier = Modifier.weight(1f))
+            PixelText("Ketuk pet = kartu pet", size = 11, color = Pal.grey)
+        }
         StatBar("Kenyang", g.hunger, Pal.orange)
         StatBar("Senang", g.happy, Pal.pink)
         StatBar("Energi", g.energy, Pal.yellow)
         StatBar("Bersih", g.clean, Pal.blue)
         StatBar("Sehat", g.health, Pal.green)
-        g.wish?.let { PixelText("Ingin: ${it.label}", size = 12, color = Pal.mint) }
         Spacer(Modifier.height(8.dp))
     }
 
     when {
         g.runaway -> {
-            PixelButton("Cari jejak ${g.name}", Pal.yellow, Modifier.fillMaxWidth()) { go(Screen.TRACK, 0) }
+            PixelButton("Cari jejak ${g.name}", Pal.yellow, Modifier.fillMaxWidth()) { go(Screen.TRACK) }
             Spacer(Modifier.height(8.dp))
-            PixelButton("Koleksi", Pal.purple, Modifier.fillMaxWidth()) { go(Screen.KOLEKSI, 0) }
+            PixelButton("Koleksi", Pal.purple, Modifier.fillMaxWidth()) { go(Screen.KOLEKSI) }
         }
         g.retired -> {
             PixelButton("Terima telur baru", Pal.yellow, Modifier.fillMaxWidth()) {
@@ -392,34 +531,41 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
                 onChange()
             }
             Spacer(Modifier.height(8.dp))
-            PixelButton("Koleksi", Pal.purple, Modifier.fillMaxWidth()) { go(Screen.KOLEKSI, 0) }
+            PixelButton("Koleksi", Pal.purple, Modifier.fillMaxWidth()) { go(Screen.KOLEKSI) }
         }
         picking -> {
             PixelText("Main apa?", size = 14, color = Color.White)
             Spacer(Modifier.height(6.dp))
             val lv = Meta.level(g)
             val games = listOf(
-                Triple("Tangkap\nBuah", Pal.orange, Screen.CATCH),
-                Triple("Tebak\nArah", Pal.blue, Screen.GUESS),
-                Triple("Lompat\nBatu", Pal.green, Screen.JUMP),
-                Triple("Susun\nBalok", Pal.purple, Screen.BLOCKS),
-                Triple("Kartu\nKembar", Pal.yellow, Screen.CARDS),
-                Triple("Ketuk\nKepiting", Pal.pink, Screen.CRAB),
-                Triple(if (lv >= Meta.FISH_LEVEL) "Mancing\n " else "Mancing\nLv ${Meta.FISH_LEVEL}", Pal.blue, Screen.FISH),
-                Triple(if (lv >= Meta.RUSH_LEVEL) "Masak\nKilat" else "Masak\nLv ${Meta.RUSH_LEVEL}", Pal.orange, Screen.RUSH),
+                Triple("Tangkap\nBuah", 1, Screen.CATCH),
+                Triple("Tebak\nArah", 1, Screen.GUESS),
+                Triple("Lompat\nBatu", 1, Screen.JUMP),
+                Triple("Kartu\nKembar", Meta.CARDS_LEVEL, Screen.CARDS),
+                Triple("Mancing\n ", Meta.FISH_LEVEL, Screen.FISH),
+                Triple("Susun\nBalok", Meta.BLOCKS_LEVEL, Screen.BLOCKS),
+                Triple("Masak\nKilat", Meta.RUSH_LEVEL, Screen.RUSH),
+                Triple("Ketuk\nKepiting", Meta.CRAB_LEVEL, Screen.CRAB),
             )
-            for (rowGames in games.chunked(3)) {
+            val colors = listOf(Pal.orange, Pal.blue, Pal.green, Pal.yellow, Pal.blue, Pal.purple, Pal.orange, Pal.pink)
+            games.chunked(3).forEachIndexed { r, rowGames ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for ((label, color, screen) in rowGames) {
-                        val open = when (screen) {
-                            Screen.FISH -> lv >= Meta.FISH_LEVEL
-                            Screen.RUSH -> lv >= Meta.RUSH_LEVEL
-                            else -> true
-                        }
-                        PixelButton(label, color, Modifier.weight(1f), enabled = open) {
-                            picking = false
-                            Sound.play(Sfx.TAP)
-                            go(screen, 0)
+                    rowGames.forEachIndexed { c, (label, need, screen) ->
+                        val open = lv >= need
+                        val name = label.substringBefore('\n')
+                        PixelButton(
+                            if (open) label else "$name\nLv $need",
+                            if (open) colors[r * 3 + c] else Color(0xFF8A80A0),
+                            Modifier.weight(1f),
+                        ) {
+                            if (open) {
+                                picking = false
+                                Sound.play(Sfx.TAP)
+                                go(screen)
+                            } else {
+                                Sound.play(Sfx.WRONG)
+                                Toast.show("$name terbuka di Level $need.")
+                            }
                         }
                     }
                     repeat(3 - rowGames.size) { Spacer(Modifier.weight(1f)) }
@@ -439,22 +585,17 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
                 PixelButton(if (g.asleep) "Bangun" else "Tidur", Pal.yellow, Modifier.weight(1f), enabled = !egg && !away) {
                     act({ Engine.toggleSleep(g) }, if (g.asleep) Sfx.WAKE else Sfx.SLEEP)
                 }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PixelButton("Buku", Pal.orange, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.PUSTAKA, 0) }
-                PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { Sound.play(Sfx.TAP); go(Screen.KOLEKSI, 0) }
+                val books = Meta.open(g, Feature.BUKU)
+                PixelButton(
+                    if (books) "Buku" else "Buku\nLv ${Feature.BUKU.level}",
+                    if (books) Pal.orange else Color(0xFF8A80A0), Modifier.weight(1f),
+                ) {
+                    if (books) { Sound.play(Sfx.TAP); go(Screen.PUSTAKA) }
+                    else { Sound.play(Sfx.WRONG); Toast.show(Meta.lockedText(Feature.BUKU)) }
+                }
             }
         }
     }
-}
-
-private enum class Room(val label: String, val color: Color) {
-    KAMAR("Kamar", Pal.pink),
-    DAPUR("Dapur", Pal.orange),
-    MANDI("Mandi", Pal.blue),
-    KEBUN("Halaman", Pal.green),
-    KOTA("Kota", Pal.yellow),
 }
 
 private fun titleLine(g: Game): String = when {
@@ -482,14 +623,13 @@ fun petKind(g: Game): String {
 
 /** One short line: kind, day and weather; during a trip the only countdown in the app. */
 private fun subLine(g: Game, now: Long): String {
-    val fast = if (g.fastMode) " · CEPAT" else ""
-    if (g.stage == Stage.TELUR) return "Segera menetas$fast"
+    if (g.stage == Stage.TELUR) return "Segera menetas"
     if (g.exploring != null) return "Di ${Engine.placeText(g)} · ${Engine.clock(Engine.tripSecondsLeft(g, now))}"
     val day = g.ageMinutes / (24 * 60) + 1
-    return "${petKind(g)} · Hari $day · ${Engine.weatherAt(now).label}$fast"
+    return "${petKind(g)} · Hari $day · ${Engine.weatherAt(now).label}"
 }
 
-/** "Lv 3" badge, a block bar to the next level, and the XP still needed. */
+/** "Lv 3" badge, a block bar to the next level, the XP still needed, and what opens next. */
 @Composable
 private fun LevelBar(g: Game) {
     val lv = Meta.level(g)
@@ -512,6 +652,10 @@ private fun LevelBar(g: Game) {
         }
         Spacer(Modifier.width(6.dp))
         PixelText(if (lv >= Meta.MAX_LEVEL) "MAX" else "${Meta.xpToNext(g)} XP", size = 11, color = Pal.grey)
+    }
+    Meta.nextUnlock(g)?.let { (name, need) ->
+        Spacer(Modifier.height(2.dp))
+        PixelText("Berikutnya: $name · Lv $need", size = 11, color = Pal.grey)
     }
 }
 

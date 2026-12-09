@@ -276,9 +276,9 @@ internal fun DecorShop(g: Game, onChange: () -> Unit) {
     Spacer(Modifier.height(16.dp))
 }
 
-/** Pet name, sound and fast test mode. */
+/** Pet name, sound, songs, notifications, cloud backup and the About card. */
 @Composable
-fun MoreScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
+fun MoreScreen(g: Game, onChange: () -> Unit, onRestore: (Game) -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
     var newName by remember { mutableStateOf(g.name) }
     var info by remember { mutableStateOf("") }
@@ -390,19 +390,16 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(18.dp))
-        PixelText("MODE CEPAT (UJI COBA)", size = 17, color = Pal.yellow)
-        PixelText("1 menit = 1 jam di game. Status juga turun lebih cepat.", size = 12, color = Pal.grey)
         Spacer(Modifier.height(6.dp))
-        PixelButton(
-            if (g.fastMode) "Mode cepat: NYALA (matikan)" else "Mode cepat: MATI (nyalakan)",
-            if (g.fastMode) Pal.pink else Pal.grey,
-            Modifier.fillMaxWidth(),
-        ) {
-            Engine.advance(g)
-            g.fastMode = !g.fastMode
-            g.message = if (g.fastMode) "Mode cepat menyala: waktu berjalan 60x." else "Mode cepat dimatikan."
-            onChange()
-        }
+        NotifySettings(g, onChange)
+
+        Spacer(Modifier.height(18.dp))
+        BackupSettings(g, onChange, onRestore)
+
+        Spacer(Modifier.height(18.dp))
+        PixelText("TENTANG", size = 17, color = Pal.yellow)
+        Spacer(Modifier.height(6.dp))
+        AboutCard()
         Spacer(Modifier.height(16.dp))
     }
     BackBar(onBack)

@@ -37,6 +37,7 @@ import com.telurku.app.game.Crop
 import com.telurku.app.game.Decor
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Facts
+import com.telurku.app.game.Feature
 import com.telurku.app.game.Food
 import com.telurku.app.game.FoodKind
 import com.telurku.app.game.Game
@@ -154,15 +155,38 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
     }
     Spacer(Modifier.height(6.dp))
 
-    // 2 rows of 3 tabs
+    // 2 rows of 3 tabs; Racik (free mixing) opens at a level, the rest from the start
+    val racikOpen = Meta.open(g, Feature.RACIK)
+    val bookBadge = foodQuizWaiting(g)
     listOf("Makan", "Masak", "Racik", "Kulkas", "Menu", "Bahan").chunked(3).forEachIndexed { r, labels ->
         if (r > 0) Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             labels.forEachIndexed { c, label ->
                 val i = r * 3 + c
-                PixelButton(label, if (tab == i) Pal.yellow else Pal.grey, Modifier.weight(1f), textSize = 12, padH = 2.dp) {
-                    Sound.play(Sfx.TAP)
-                    tab = i
+                val locked = i == TAB_MIX && !racikOpen
+                Box(Modifier.weight(1f)) {
+                    PixelButton(
+                        if (locked) "$label Lv ${Feature.RACIK.level}" else label,
+                        when {
+                            locked -> Color(0xFFCFC6DA)
+                            tab == i -> Pal.yellow
+                            else -> Pal.grey
+                        },
+                        Modifier.fillMaxWidth(), textSize = 12, padH = 2.dp, badge = i == 4 && bookBadge && tab != 4,
+                    ) {
+                        if (locked) {
+                            Sound.play(Sfx.WRONG)
+                            Toast.show(Meta.lockedText(Feature.RACIK))
+                        } else {
+                            Sound.play(Sfx.TAP)
+                            tab = i
+                        }
+                    }
+                    if (locked) {
+                        Canvas(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(12.dp)) {
+                            drawSprite(LOCK_ART, LOCK_PAL, 0f, 0f, size.width / 7f)
+                        }
+                    }
                 }
             }
         }
@@ -184,23 +208,40 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
             Sound.play(if (Engine.cook(g, r)) Sfx.PLANT else Sfx.WRONG)
             onChange()
         }
-        2 -> MixTab(g, pot, cooking) {
-            Engine.advance(g)
-            if (Engine.experiment(g, pot.toList())) {
-                pot.clear()
-                Sound.play(Sfx.PLANT)
-            } else Sound.play(Sfx.WRONG)
-            onChange()
+        TAB_MIX -> if (racikOpen) {
+            MixTab(g, pot, cooking) {
+                Engine.advance(g)
+                if (Engine.experiment(g, pot.toList())) {
+                    pot.clear()
+                    Sound.play(Sfx.PLANT)
+                } else Sound.play(Sfx.WRONG)
+                onChange()
+            }
+        } else {
+            PixelText(Meta.lockedText(Feature.RACIK), size = 13, color = Color.White)
         }
         TAB_FRIDGE -> FridgeTab(g, onChange)
-        4 -> MenuBook(g)
+        4 -> RecipeBook(g, now, onChange) { MenuBook(g) }
         else -> IngredientTab(g)
     }
 
     show?.let { res -> FoodShowcase(res.food, res.isNew, res.count) { show = null } }
 }
 
+private const val TAB_MIX = 2
 private const val TAB_FRIDGE = 3
+
+/** A small padlock for locked tabs (7x7). */
+private val LOCK_ART = listOf(
+    "..ooo..",
+    ".o...o.",
+    ".o...o.",
+    "ooooooo",
+    "oyyoyyo",
+    "oyyoyyo",
+    "ooooooo",
+)
+private val LOCK_PAL = mapOf('o' to Pal.outline, 'y' to Pal.yellow)
 
 /** Feeding happens in the kitchen: every food the pet can eat now, with the stock in the fridge. */
 @Composable
@@ -361,7 +402,10 @@ private fun CookTab(g: Game, cooking: Boolean, onCook: (Recipe) -> Unit) {
         }
     }
     Spacer(Modifier.height(6.dp))
-    PixelText("Resep lain? Coba di Racik!", size = 12, color = Pal.grey)
+    PixelText(
+        if (Meta.open(g, Feature.RACIK)) "Resep lain? Coba di Racik!" else Meta.lockedText(Feature.RACIK),
+        size = 12, color = Pal.grey,
+    )
     Spacer(Modifier.height(16.dp))
 }
 

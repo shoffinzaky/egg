@@ -46,6 +46,7 @@ fun PetScene(
     placed: Set<Decor> = g.placedDecor,
     onPoop: (() -> Unit)? = null,
     onGift: (() -> Unit)? = null,
+    onPet: (() -> Unit)? = null,  // tapping the pet opens its card
     trip: Boolean = false,
     guest: Profile? = null,      // a friend's pet playing in the bedroom
     friend: Profile? = null,     // during a visit: the friend whose house it is
@@ -54,6 +55,7 @@ fun PetScene(
     // each frame and dropped taps, so it is keyed once and always calls the latest callbacks.
     val poopNow by rememberUpdatedState(onPoop)
     val giftNow by rememberUpdatedState(onGift)
+    val petNow by rememberUpdatedState(onPet)
     val gameNow by rememberUpdatedState(g)
     val puff = remember { longArrayOf(0L, 0L) }   // time and x of the last cleaned poop, for a little sparkle
     val tap = if (onPoop == null) Modifier else Modifier.pointerInput(Unit) {
@@ -75,6 +77,11 @@ fun PetScene(
                 puff[0] = System.currentTimeMillis()
                 puff[1] = (6 + (game.poops - 1) * 8).toLong()
                 poopNow?.invoke()
+                return@detectTapGestures
+            }
+            val left = petLeft(game, System.currentTimeMillis())
+            if (game.exploring == null && !game.runaway && x in left - 2f..left + 18f && y >= FLOOR_Y - 19f) {
+                petNow?.invoke()
             }
         }
     }
@@ -559,6 +566,17 @@ private object Furniture {
         ".ooo.",
     )
     val LAMP_PAL = mapOf('o' to Pal.outline, 'y' to Color(0xFFFFE27A))
+}
+
+/** Where the pet stands right now (left edge, in scene pixels), for tapping it. */
+private fun petLeft(g: Game, now: Long): Float {
+    if (g.stage == Stage.TELUR) return 24f
+    if (g.asleep && Decor.KASUR in g.placedDecor) return 0f
+    val mood = Engine.mood(g)
+    val walking = !g.asleep && mood != Mood.SAKIT && !g.retired
+    val speed = if (mood == Mood.SEDIH) 5200.0 else 3000.0
+    val t = now / speed
+    return if (walking) (24 + 13 * sin(t) + 2 * sin(t * 2.7)).toFloat() else 24f
 }
 
 private fun DrawScope.drawPetInRoom(g: Game, now: Long, px: Float, treat: Food?, bed: Boolean) {

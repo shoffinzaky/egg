@@ -429,6 +429,26 @@ enum class Place(val label: String, val minutes: Int, val energy: Int, val desc:
 }
 
 /** Daily missions: three are picked each day. Progress counts from the start of the day. */
+/** v14: parts of the game that open with the player level (new players are not flooded). */
+enum class Feature(val label: String, val level: Int, val desc: String) {
+    RACIK("Racik", 2, "Campur bahan sendiri, temukan resep rahasia."),
+    JALAN("Jalan-jalan", 2, "Ajak pet ke pantai, hutan, atau gunung."),
+    TOKO("Toko", 3, "Jual hasil kebun dan masakan di lapak."),
+    BUKU("Buku", 3, "Baca cerita, jawab kuis, dapat koin."),
+    GAYA("Dekorasi & Baju", 4, "Hias rumah dan dandani pet."),
+    TEKA_TEKI("Teka-teki Rasa", 4, "Tebak masakan dari petunjuk. Hadiahnya besar!"),
+    TEMAN("Teman & Surat", 5, "Kirim surat dan main ke rumah teman."),
+}
+
+/** v14: kinds of notifications the player can switch off one by one. */
+enum class NotifyKind(val label: String) {
+    RAWAT("Pet butuh dirawat"),
+    MASAK("Masakan matang"),
+    KEBUN("Panen siap"),
+    SURAT("Surat & teman"),
+    KABAR("Kabar lain"),
+}
+
 enum class Mission(val desc: String, val goal: Int, val reward: Int) {
     MAKAN("Beri makan 3 kali", 3, 15),
     MAIN("Main mini-game 2 kali", 2, 15),
@@ -717,6 +737,21 @@ class Game {
     var visitHearts: Int = 0                  // closeness with the friend being visited (bigger present)
     var twoStepCooks: Int = 0                 // dishes cooked from a cooked base (bread, rice, spice paste...)
     var bestHearts: Int = 0                   // most hearts with any friend (for an achievement)
+
+    // v14: riddle wish, pet tastes, food quiz, news, notifications, cloud backup
+    var riddle: Food? = null                  // today's "Teka-teki Rasa" dish (guess it from clues)
+    var riddleDay: Int = 0
+    var riddleHints: Int = 0                  // clues shown so far
+    var riddleDone: Boolean = false
+    var riddlesSolved: Int = 0
+    val tasteKnown: MutableSet<Food> = mutableSetOf()       // foods the pet showed it loves or dislikes
+    val cookedDishes: MutableSet<Food> = mutableSetOf()     // every dish cooked at least once (Peta Nusantara)
+    var foodQuizDay: Int = 0                  // day the food quiz reward was last taken
+    var foodQuizzes: Int = 0
+    var seenNews: String = ""                 // last "Apa yang baru" shown
+    val notifyOff: MutableSet<NotifyKind> = mutableSetOf()
+    var backupKey: String = ""                // secret key of the cloud backup
+    var backupAt: Long = 0
 
     var soundOn: Boolean = true
     var musicOn: Boolean = true
