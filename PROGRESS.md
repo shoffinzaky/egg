@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-09 (v0.17)
+**Last updated:** 2026-12-09 (v0.18)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -169,6 +169,7 @@ Skala kecil, Firebase tetap dipakai, update kecil sesuai keinginan pengguna.
 | 87 | v14.1 + v15 (2026-12-09): nama masakan tanpa embel-embel (Burger, Pizza, Salad, Nasi Goreng); Chikuro = chicken crispy roll bergaya Jepang (gambar baru, resep Ayam+Tepung+Telur, fakta, petunjuk, peta Jepang). v15: 4 bahan baru (Gula Merah Lv1, Tepung Ketan Lv2, Sagu Lv3, Nangka Muda Lv3) dan 7 resep rahasia daerah (Mie Aceh, Gudeg, Ayam Betutu, Soto Banjar, Tinutuan, Papeda, Se'i) supaya Peta Nusantara terisi dari Aceh sampai Papua (wilayah baru: Aceh, Yogyakarta, Bali, NTT, Kalsel, Manado, Maluku & Papua). Resep lama lebih tepat: Pempek pakai sagu, Klepon & Mochi tepung ketan, Klepon/Wedang Jahe/Es Cendol/Kolak gula merah. | done (belum diuji) | `Food`/`Recipe` (hanya ditambah), `Region`, `Facts`, gambar `ui/FoodArtC.kt`, `NEWS_KEY = "v15"` |
 | 88 | v16 (2026-12-09): tombol "Atur" jadi ikon gerigi (`GearButton`); tombol Instagram dihapus, tinggal "Kirim Saran via DM"; tanaman kebun digambar ulang 12x12 detail per tahap (benih, tunas, tumbuh per jenis, panen per jenis) di `ui/CropArt3.kt`; lagu awal baru: lullaby F mayor pelan, gelombang PLUCK (kotak musik) + echo, bass arpeggio segitiga; label "Lagu tenang". | done (belum diuji) | `NEWS_KEY = "v16"` |
 | 89 | v17 (2026-12-09): bug pedagang diskon (barang tema terkunci level tetap bisa dibeli) diperbaiki di `Meta.buyOffer` + tombol; slot baru `DecorSlot.MANDI` (pilih satu, `DecorSlot.single`) dengan 8 kamar mandi bertema (`ui/ThemeBath.kt`), tab "Mandi" di Dekorasi; ruangan bertema (dinding kamar, hiasan dapur terbanyak, kamar mandi) dapat hiasan atas sesuai tema (`ui/ThemeTop.kt`) menggantikan lampu/bendera acara; gembok kecil di semua tombol terkunci (`PixelButton(locked)`); pratinjau pedagang untuk rumah/halaman/kamar mandi. | done (belum diuji) | `NEWS_KEY = "v17"` |
+| 90 | v18 (2026-12-09): ikon kuas (`BrushButton`, terkunci sampai fitur GAYA Lv4) di baris ruangan Rumah dan di Halaman; membuka `DecorPicker` (pratinjau ruangan + pasang/lepas dekorasi milik sendiri untuk ruangan itu). Membeli tetap di Supermarket > Dekorasi. `GearButton` kini memakai `PixelIconButton`. | done (belum diuji) | `NEWS_KEY = "v18"` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

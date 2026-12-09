@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -279,6 +280,78 @@ internal fun DecorShop(g: Game, onChange: () -> Unit) {
     Spacer(Modifier.height(8.dp))
     PixelText("Coba dulu, beli kalau suka.", size = 12, color = Pal.grey)
     Spacer(Modifier.height(16.dp))
+}
+
+/**
+ * Arrange decorations right where you are: [room] 0 bedroom, 1 kitchen, 2 bathroom, 3 front yard.
+ * Only owned items, with a live preview; buying stays in the Supermarket.
+ */
+@Composable
+fun DecorPicker(g: Game, room: Int, onChange: () -> Unit, onClose: () -> Unit) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(80)
+            now = System.currentTimeMillis()
+        }
+    }
+    val slots = when (room) {
+        0 -> listOf(DecorSlot.DINDING, DecorSlot.KARPET, DecorSlot.PERABOT)
+        1 -> listOf(DecorSlot.DAPUR)
+        2 -> listOf(DecorSlot.MANDI)
+        else -> listOf(DecorSlot.RUMAH, DecorSlot.HALAMAN)
+    }
+    val title = listOf("Hias Kamar", "Hias Dapur", "Hias Kamar Mandi", "Hias Halaman")[room.coerceIn(0, 3)]
+    val shown = g.placedDecor.toSet()
+    Dialog(onDismissRequest = onClose) {
+        Column(Modifier.fillMaxWidth().pixelPanel().padding(10.dp)) {
+            PixelText(title, size = 18)
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().pixelBorder()) {
+                when (room) {
+                    0 -> PetScene(g, now, null, Modifier.fillMaxWidth().aspectRatio(SCENE_W / SCENE_H.toFloat()), placed = shown)
+                    1 -> Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
+                        val px = size.width / KIT_W
+                        drawKitchen(shown, now, px)
+                        drawStovePot(now, px, emptyList(), -1f)
+                    }
+                    2 -> Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(BATH_W / BATH_H)) {
+                        drawBathPreview(shown, now, size.width / BATH_W)
+                    }
+                    else -> Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 34f)) {
+                        drawFrontYard(g, now, size.width / 64f, false, shown)
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            val mine = Decor.entries.filter { it.slot in slots && it in g.ownedDecor }
+            Column(Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+                if (mine.isEmpty()) {
+                    PixelText("Belum punya hiasan di sini. Beli di Kota > Supermarket > Dekorasi.", size = 13, color = Color(0xFF7A6A8A))
+                }
+                for (d in mine) {
+                    val placed = d in g.placedDecor
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 3.dp)
+                            .pixelPanel(if (placed) Color(0xFFFFF0B3) else Pal.panel).padding(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            PixelText(d.label, size = 14)
+                            PixelText(
+                                if (placed) "Terpasang" else (d.theme?.let { "Tema ${it.label}" } ?: d.slot.label),
+                                size = 11, color = Color(0xFF7A6A8A),
+                            )
+                        }
+                        if (placed) PixelButton("Lepas", Pal.pink, textSize = 12, padH = 6.dp) { Engine.unplace(g, d); onChange() }
+                        else PixelButton("Pasang", Pal.mint, textSize = 12, padH = 6.dp) { Engine.place(g, d); onChange() }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            PixelButton("Selesai", Pal.yellow, Modifier.fillMaxWidth()) { onClose() }
+        }
+    }
 }
 
 /** Pet name, sound, songs, notifications, cloud backup and the About card. */

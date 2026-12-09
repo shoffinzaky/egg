@@ -287,28 +287,62 @@ private val GEAR = listOf(
     "....ooo....",
 )
 
-/** A square button with a pixel gear: opens the settings. */
+private val BRUSH = listOf(
+    "........oo.",
+    ".......obbo",
+    "......obbo.",
+    ".....obbo..",
+    "....oEEo...",
+    "...oEEo....",
+    "..oppo.....",
+    ".oppqo.....",
+    "oppqo......",
+    "oqqo.......",
+    ".oo........",
+)
+private val BRUSH_PAL = mapOf(
+    'o' to Pal.outline, 'b' to Color(0xFFB0703C), 'E' to Color(0xFFC9C2D3),
+    'p' to Color(0xFFFF8FA3), 'q' to Color(0xFFE84A5F),
+)
+
+/** A square button with a small 11x11 pixel icon. */
 @Composable
-fun GearButton(onClick: () -> Unit) {
+fun PixelIconButton(icon: List<String>, pal: Map<Char, Color>, color: Color = Pal.grey, locked: Boolean = false, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Box(
         Modifier
             .size(46.dp)
             .border(4.dp, Pal.outline)
-            .background(if (pressed) Color(0xFFB8B0C4) else Pal.grey)
+            .background(if (pressed) Color(0xFFB8B0C4) else color)
             .clickable(interactionSource = interaction, indication = null) {
-                Sound.play(Sfx.TAP)
+                val before = Sound.plays
                 onClick()
+                if (Sound.plays == before) Sound.play(Sfx.TAP)
             },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(26.dp)) {
+        Canvas(Modifier.size(26.dp).alpha(if (locked) 0.5f else 1f)) {
             val px = size.width / 11f
-            drawSprite(GEAR, mapOf('o' to Pal.outline, 'W' to Color(0xFFF4F1F8)), 0f, if (pressed) px * 0.5f else 0f, px)
+            drawSprite(icon, pal, 0f, if (pressed) px * 0.5f else 0f, px)
+        }
+        if (locked) {
+            Canvas(Modifier.align(Alignment.TopEnd).padding(top = 5.dp, end = 5.dp).size(11.dp, 12.dp)) {
+                drawSprite(LOCK, LOCK_PAL, 0f, 0f, size.width / 7f)
+            }
         }
     }
 }
+
+/** Opens the settings. */
+@Composable
+fun GearButton(onClick: () -> Unit) =
+    PixelIconButton(GEAR, mapOf('o' to Pal.outline, 'W' to Color(0xFFF4F1F8)), onClick = onClick)
+
+/** Opens the decorations of the room you are in. */
+@Composable
+fun BrushButton(locked: Boolean, onClick: () -> Unit) =
+    PixelIconButton(BRUSH, BRUSH_PAL, color = Color(0xFFFFE9C7), locked = locked, onClick = onClick)
 
 /** A stat as a row of 10 blocks. */
 @Composable

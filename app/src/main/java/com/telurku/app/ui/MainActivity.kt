@@ -358,10 +358,28 @@ private fun HomeScreen(
                 },
             )
         }
+        // the brush in each room opens its decorations (Dekorasi & Baju level)
+        var decorRoom by remember { mutableStateOf<Int?>(null) }
+        val decorOpen = Meta.open(g, Feature.GAYA)
+        val brush: @Composable () -> Unit = {
+            BrushButton(locked = !decorOpen) {
+                if (decorOpen) {
+                    decorRoom = if (tab == Tab.HALAMAN) 3 else room.ordinal
+                } else { Sound.play(Sfx.WRONG); Toast.show(Meta.lockedText(Feature.GAYA)) }
+            }
+        }
+        decorRoom?.let { r -> DecorPicker(g, r, onChange) { decorRoom = null } }
+        if (tab == Tab.HALAMAN) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                horizontalArrangement = Arrangement.End,
+            ) { brush() }
+        }
         if (tab == Tab.RUMAH) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 for (r in Room.entries) {
                     val badge = when (r) {
@@ -375,6 +393,7 @@ private fun HomeScreen(
                         textSize = 11, padH = 2.dp, badge = badge && room != r,
                     ) { Sound.play(Sfx.TAP); setRoom(r) }
                 }
+                brush()
             }
         }
 
