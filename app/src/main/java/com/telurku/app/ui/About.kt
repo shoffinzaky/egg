@@ -28,10 +28,13 @@ import androidx.compose.ui.window.Dialog
 const val DEV_IG = "zaaaakyyyy"
 
 /** Key of the latest "Apa yang baru" notes; change it with every update that has notes. */
-const val NEWS_KEY = "v14"
+const val NEWS_KEY = "v15"
 
 /** Short notes shown once after the update. */
 val NEWS_LINES = listOf(
+    "7 masakan daerah baru: Mie Aceh, Gudeg, Ayam Betutu, Soto Banjar, Tinutuan, Papeda, Se'i.",
+    "Bahan baru: Gula Merah, Tepung Ketan, Sagu, Nangka Muda.",
+    "Klepon, Pempek, Mochi, dan lainnya kini pakai bahan aslinya.",
     "Menu lebih ringkas: Rumah, Halaman, Kota, Tugas.",
     "Fitur terbuka sedikit demi sedikit sesuai level.",
     "Pet punya makanan favorit. Coba cari tahu!",

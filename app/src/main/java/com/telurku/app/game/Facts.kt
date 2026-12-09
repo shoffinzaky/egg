@@ -6,15 +6,22 @@ package com.telurku.app.game
  * Timur), so a quiz never offers two answers that could both be right. Not saved; can change freely.
  */
 enum class Region(val label: String, val area: String, val x: Float = 0f, val y: Float = 0f, val foreign: Boolean = false) {
+    ACEH("Aceh", "Sumatra", 2.4f, 2.2f),
     SUMBAR("Sumatra Barat", "Sumatra", 8.5f, 9.8f),
     PALEMBANG("Palembang", "Sumatra", 12.5f, 12.2f),
     BANGKA("Bangka Belitung", "Sumatra", 16.2f, 11f),
     JAKARTA("Jakarta", "Jawa", 16f, 16.9f),
     JABAR("Jawa Barat", "Jawa", 17.8f, 17.8f),
-    JATENG("Jawa Tengah", "Jawa", 20.2f, 18f),
+    JATENG("Jawa Tengah", "Jawa", 19.8f, 17.3f),
+    YOGYA("Yogyakarta", "Jawa", 21.2f, 18.5f),
     JATIM("Jawa Timur", "Jawa", 23f, 18.4f),
     MADURA("Madura", "Jawa", 24.9f, 16.8f),
     MAKASSAR("Makassar", "Sulawesi", 33.3f, 15f),
+    BALI("Bali", "Bali", 27.4f, 19.3f),
+    NTT("Nusa Tenggara Timur", "Nusa Tenggara", 35.8f, 20.3f),
+    KALSEL("Kalimantan Selatan", "Kalimantan", 25f, 13f),
+    MANADO("Manado", "Sulawesi Utara", 39.2f, 6.6f),
+    PAPUA("Maluku dan Papua", "Papua", 55f, 13.5f),
 
     ITALIA("Italia", "Italia", foreign = true),
     JEPANG("Jepang", "Jepang", foreign = true),
@@ -80,6 +87,17 @@ object Facts {
         Food.SAYUR_LODEH -> "Sayur lodeh adalah masakan Jawa yang memakai banyak sayur dan santan."
         Food.OPOR_AYAM -> "Opor ayam adalah masakan Jawa yang biasa dimakan bersama ketupat saat Lebaran."
         Food.PEMPEK -> "Pempek berasal dari Palembang, dibuat dari ikan dan sagu, dimakan dengan kuah cuko."
+        Food.MIE_ACEH -> "Mie Aceh memakai mie kuning tebal dan bumbu kari yang kaya rempah. Konon rempahnya dipengaruhi pedagang India dan Arab."
+        Food.GUDEG -> "Gudeg khas Yogyakarta dibuat dari nangka muda yang dimasak berjam-jam dengan santan dan gula merah. Warna cokelatnya dari daun jati."
+        Food.AYAM_BETUTU -> "Ayam betutu khas Bali dimasak lama dengan base genep, bumbu Bali yang berisi banyak rempah."
+        Food.SOTO_BANJAR -> "Soto Banjar dari Kalimantan Selatan kuahnya harum kayu manis dan cengkih, biasa dimakan dengan ketupat dan perkedel."
+        Food.TINUTUAN -> "Tinutuan atau bubur Manado berisi beras, jagung, labu, dan sayuran hijau. Sehat dan mengenyangkan!"
+        Food.PAPEDA -> "Papeda adalah bubur sagu khas Maluku dan Papua. Teksturnya lengket seperti lem, dimakan dengan ikan kuah kuning."
+        Food.SEI -> "Se'i adalah daging asap khas Nusa Tenggara Timur. Konon dalam bahasa Rote artinya daging yang disayat tipis."
+        Food.SAGU -> "Sagu diambil dari batang pohon sagu. Di Maluku dan Papua, sagu jadi makanan pokok seperti nasi."
+        Food.GULA_MERAH -> "Gula merah dibuat dari nira, air manis dari bunga pohon kelapa atau aren."
+        Food.TEPUNG_KETAN -> "Tepung ketan dibuat dari beras ketan yang digiling. Hasil masakannya jadi kenyal."
+        Food.NANGKA -> "Nangka muda dimasak jadi sayur. Kalau sudah matang, buahnya manis dan harum."
         Food.GOSONG -> "Masakan gosong terjadi kalau bahannya tidak cocok. Coba campuran lain!"
         else -> "${f.label} buatanmu sendiri. Enak dan bergizi!"
     }
@@ -95,13 +113,20 @@ object Facts {
         Food.NASI_UDUK -> listOf("Rasanya gurih dan harum.", "Warnanya putih.", "Khas Betawi, Jakarta.", "Nasinya dimasak dengan santan.")
         Food.TUMPENG -> listOf("Rasanya gurih.", "Bentuknya kerucut seperti gunung.", "Disajikan saat syukuran.", "Nasinya kuning karena kunyit.")
         Food.PECEL -> listOf("Rasanya pedas dan manis.", "Isinya sayur hijau.", "Terkenal dari Madiun.", "Pakai bayam, kangkung, dan saus kacang.")
-        Food.KLEPON -> listOf("Rasanya manis dan kenyal.", "Bulat kecil, warnanya hijau.", "Isinya meletus saat digigit.", "Ditaburi parutan kelapa.")
+        Food.KLEPON -> listOf("Rasanya manis dan kenyal.", "Bulat kecil, warnanya hijau.", "Isinya gula merah cair.", "Ditaburi parutan kelapa.")
         Food.SERABI -> listOf("Rasanya manis dan gurih.", "Bentuknya bulat pipih.", "Ada versi Bandung dan Solo.", "Adonannya pakai santan.")
-        Food.ES_CENDOL -> listOf("Rasanya manis dan segar.", "Ada butiran hijau kenyal.", "Di Jawa disebut juga dawet.", "Pakai santan dan gula.")
-        Food.WEDANG_JAHE -> listOf("Ini minuman hangat.", "Rasanya agak pedas.", "Enak diminum saat malam dingin.", "Pakai serai dan gula.")
+        Food.ES_CENDOL -> listOf("Rasanya manis dan segar.", "Ada butiran hijau kenyal.", "Di Jawa disebut juga dawet.", "Pakai santan dan gula merah.")
+        Food.WEDANG_JAHE -> listOf("Ini minuman hangat.", "Rasanya agak pedas.", "Enak diminum saat malam dingin.", "Pakai serai dan gula merah.")
         Food.BAKSO -> listOf("Rasanya gurih, kuahnya hangat.", "Bentuknya bulat-bulat.", "Sering dijual pedagang keliling.", "Pakai daging sapi dan kaldu.")
         Food.SAYUR_LODEH -> listOf("Rasanya gurih, berkuah.", "Kuahnya putih kekuningan.", "Masakan khas Jawa.", "Pakai labu, terong, dan buncis.")
         Food.OPOR_AYAM -> listOf("Rasanya gurih dan lembut.", "Kuahnya kental, warnanya krem.", "Teman ketupat saat Lebaran.", "Pakai ayam dan santan.")
+        Food.MIE_ACEH -> listOf("Rasanya pedas dan kaya rempah.", "Mienya kuning dan tebal.", "Asalnya dari ujung barat Indonesia.", "Pakai daging sapi.")
+        Food.GUDEG -> listOf("Rasanya manis dan gurih.", "Warnanya cokelat.", "Asalnya dari Yogyakarta.", "Pakai nangka muda.")
+        Food.AYAM_BETUTU -> listOf("Rasanya pedas berempah.", "Warnanya kuning kemerahan.", "Asalnya dari Pulau Dewata.", "Pakai ayam.")
+        Food.SOTO_BANJAR -> listOf("Kuahnya harum rempah.", "Ada telur dan kentang.", "Asalnya dari Kalimantan Selatan.", "Pakai kaldu ayam.")
+        Food.TINUTUAN -> listOf("Rasanya gurih dan segar.", "Berupa bubur penuh sayur.", "Asalnya dari Manado.", "Pakai labu dan jagung.")
+        Food.PAPEDA -> listOf("Teksturnya lengket dan kenyal.", "Warnanya putih bening.", "Asalnya dari Maluku dan Papua.", "Pakai sagu.")
+        Food.SEI -> listOf("Rasanya gurih berasap.", "Berupa irisan daging merah.", "Asalnya dari Nusa Tenggara Timur.", "Pakai daging sapi.")
         Food.PEMPEK -> listOf("Rasanya gurih dan kenyal.", "Kuahnya cokelat, asam, pedas.", "Asalnya dari Palembang.", "Pakai ikan.")
         Food.NASI_GORENG -> listOf("Rasanya gurih dan agak manis.", "Warnanya cokelat.", "Sering dijual malam hari di gerobak.", "Pakai nasi, telur, dan kecap.")
         Food.GADO_GADO -> listOf("Rasanya gurih dan manis.", "Isinya sayur campur-campur.", "Khas Betawi, Jakarta.", "Ada kentang, telur, saus kacang.")
@@ -128,6 +153,13 @@ object Facts {
     fun region(f: Food): Region? = when (f) {
         Food.RENDANG, Food.TERONG_BALADO -> Region.SUMBAR
         Food.PEMPEK -> Region.PALEMBANG
+        Food.MIE_ACEH -> Region.ACEH
+        Food.GUDEG -> Region.YOGYA
+        Food.AYAM_BETUTU -> Region.BALI
+        Food.SOTO_BANJAR -> Region.KALSEL
+        Food.TINUTUAN -> Region.MANADO
+        Food.PAPEDA -> Region.PAPUA
+        Food.SEI -> Region.NTT
         Food.MARTABAK -> Region.BANGKA
         Food.NASI_UDUK, Food.GADO_GADO -> Region.JAKARTA
         Food.ES_CENDOL -> Region.JABAR

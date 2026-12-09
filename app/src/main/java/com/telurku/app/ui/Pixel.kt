@@ -191,6 +191,7 @@ object Sprites {
         // v13 foods: the detailed picture shrunk to the small size
         else -> (FoodArtB.art(f)?.let { half(it) to FoodArtB.PAL }
             ?: FoodArt.art(f)?.let { half(it) to FoodArt.PAL }
+            ?: FoodArtC.art(f)?.let { half(it) to FoodArtC.PAL }
             ?: (Dish.SOUP to Dish.PAL))
     }
 
@@ -198,6 +199,7 @@ object Sprites {
     fun hi(f: Food): Pair<List<String>, Map<Char, Color>> =
         FoodArt.art(f)?.let { it to FoodArt.PAL }
             ?: FoodArtB.art(f)?.let { it to FoodArtB.PAL }
+            ?: FoodArtC.art(f)?.let { it to FoodArtC.PAL }
             ?: food(f)
 
     /** Halves a picture: one pixel per 2x2 block (the first filled one). */

@@ -288,7 +288,21 @@ enum class Food(
     BAKSO("Bakso", FoodKind.DISH, 0, 60, 38, 6, sell = 60),
     SAYUR_LODEH("Sayur Lodeh", FoodKind.DISH, 0, 50, 24, 16, sell = 38),
     OPOR_AYAM("Opor Ayam", FoodKind.DISH, 0, 58, 34, 8, sell = 44),
-    PEMPEK("Pempek", FoodKind.DISH, 0, 45, 32, 6, sell = 32);
+    PEMPEK("Pempek", FoodKind.DISH, 0, 45, 32, 6, sell = 32),
+
+    // v15: ingredients for truer traditional recipes
+    GULA_MERAH("Gula Merah", FoodKind.GROCERY, 3, sell = 1, edible = false, stock = 6),
+    TEPUNG_KETAN("Tepung Ketan", FoodKind.GROCERY, 3, sell = 1, edible = false, level = 2, stock = 5),
+    SAGU("Sagu", FoodKind.GROCERY, 4, sell = 2, edible = false, level = 3, stock = 4),
+    NANGKA("Nangka Muda", FoodKind.GROCERY, 5, sell = 2, edible = false, level = 3, stock = 3),
+    // v15: dishes from every corner of the Peta Nusantara (secret recipes)
+    MIE_ACEH("Mie Aceh", FoodKind.DISH, 0, 60, 36, 5, sell = 48),
+    GUDEG("Gudeg", FoodKind.DISH, 0, 55, 36, 6, sell = 46),
+    AYAM_BETUTU("Ayam Betutu", FoodKind.DISH, 0, 60, 38, 6, sell = 50),
+    SOTO_BANJAR("Soto Banjar", FoodKind.DISH, 0, 55, 34, 7, sell = 44),
+    TINUTUAN("Tinutuan", FoodKind.DISH, 0, 50, 30, 9, sell = 36),
+    PAPEDA("Papeda", FoodKind.DISH, 0, 50, 32, 7, sell = 40),
+    SEI("Se'i Sapi", FoodKind.DISH, 0, 60, 36, 5, sell = 50);
 
     /** Paid with coins at feeding time when there is none in the pantry. */
     val buyable: Boolean get() = kind == FoodKind.FEED
@@ -328,8 +342,8 @@ enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val starter: Boolea
     DIMSUM(Food.DIMSUM, mapOf(Food.AYAM to 1, Food.UDANG to 1, Food.TEPUNG to 1, Food.WORTEL to 1), false, "Ayam, udang, kulit, sayur oranye.", true),
     MARTABAK(Food.MARTABAK, mapOf(Food.TEPUNG to 1, Food.TELUR to 1, Food.COKELAT to 1, Food.KEJU to 1), false, "Adonan, cokelat, dan keju.", true),
     TAKOYAKI(Food.TAKOYAKI, mapOf(Food.TEPUNG to 1, Food.TELUR to 1, Food.UDANG to 1), false, "Bola adonan isi laut.", true),
-    MOCHI(Food.MOCHI, mapOf(Food.TEPUNG to 1, Food.GULA to 1, Food.STROBERI to 1), false, "Kenyal, manis, buah merah.", true),
-    KOLAK_LABU(Food.KOLAK_LABU, mapOf(Food.LABU to 1, Food.PISANG to 1, Food.SANTAN to 1, Food.GULA to 1), false, "Labu, pisang, santan, manis.", true),
+    MOCHI(Food.MOCHI, mapOf(Food.TEPUNG_KETAN to 1, Food.GULA to 1, Food.STROBERI to 1), false, "Kenyal, manis, buah merah.", true),
+    KOLAK_LABU(Food.KOLAK_LABU, mapOf(Food.LABU to 1, Food.PISANG to 1, Food.SANTAN to 1, Food.GULA_MERAH to 1), false, "Labu, pisang, santan, gula merah.", true),
     GADO_GADO(Food.GADO_GADO, mapOf(Food.KUBIS to 1, Food.KENTANG to 1, Food.TELUR to 1, Food.KACANG to 1), false, "Sayur, telur, saus kacang.", true),
 
     // v13: bases (cook these first, then use them in another recipe)
@@ -352,14 +366,22 @@ enum class Recipe(val dish: Food, val needs: Map<Food, Int>, val starter: Boolea
     NASI_UDUK(Food.NASI_UDUK, mapOf(Food.NASI to 1, Food.SANTAN to 1, Food.SERAI to 1), false, "Nasi, santan, serai.", true),
     TUMPENG(Food.TUMPENG, mapOf(Food.NASI to 1, Food.KUNYIT to 1, Food.SANTAN to 1, Food.AYAM to 1), false, "Nasi kuning dan lauk ayam.", true),
     PECEL(Food.PECEL, mapOf(Food.BAYAM to 1, Food.KANGKUNG to 1, Food.KACANG to 1, Food.CABAI to 1), false, "Dua sayur hijau, saus kacang pedas.", true),
-    KLEPON(Food.KLEPON, mapOf(Food.TEPUNG to 1, Food.GULA to 1, Food.KELAPA to 1), false, "Bola kenyal, manis, kelapa.", true),
+    KLEPON(Food.KLEPON, mapOf(Food.TEPUNG_KETAN to 1, Food.GULA_MERAH to 1, Food.KELAPA to 1), false, "Ketan, gula merah, kelapa.", true),
     SERABI(Food.SERABI, mapOf(Food.TEPUNG to 1, Food.SANTAN to 1, Food.TELUR to 1), false, "Tepung, santan, telur.", true),
-    ES_CENDOL(Food.ES_CENDOL, mapOf(Food.TEPUNG to 1, Food.SANTAN to 1, Food.GULA to 1), false, "Tepung, santan, manis.", true),
-    WEDANG_JAHE(Food.WEDANG_JAHE, mapOf(Food.JAHE to 1, Food.GULA to 1, Food.SERAI to 1), false, "Minuman hangat rimpang pedas.", true),
+    ES_CENDOL(Food.ES_CENDOL, mapOf(Food.TEPUNG to 1, Food.SANTAN to 1, Food.GULA_MERAH to 1), false, "Tepung, santan, gula merah.", true),
+    WEDANG_JAHE(Food.WEDANG_JAHE, mapOf(Food.JAHE to 1, Food.GULA_MERAH to 1, Food.SERAI to 1), false, "Minuman hangat rimpang pedas.", true),
     BAKSO(Food.BAKSO, mapOf(Food.DAGING to 1, Food.TEPUNG to 1, Food.KALDU to 1), false, "Bola daging di kuah kaldu.", true),
     SAYUR_LODEH(Food.SAYUR_LODEH, mapOf(Food.SANTAN to 1, Food.LABU to 1, Food.TERONG to 1, Food.BUNCIS to 1), false, "Santan dan tiga sayur.", true),
     OPOR_AYAM(Food.OPOR_AYAM, mapOf(Food.AYAM to 1, Food.SANTAN to 1, Food.BAWANG_PUTIH to 1, Food.SERAI to 1), false, "Ayam, santan, bawang, serai.", true),
-    PEMPEK(Food.PEMPEK, mapOf(Food.IKAN to 1, Food.TEPUNG to 1, Food.BAWANG_PUTIH to 1), false, "Ikan, tepung, bawang putih.", true),
+    PEMPEK(Food.PEMPEK, mapOf(Food.IKAN to 1, Food.SAGU to 1, Food.BAWANG_PUTIH to 1), false, "Ikan, sagu, bawang putih.", true),
+    // v15: regional dishes
+    MIE_ACEH(Food.MIE_ACEH, mapOf(Food.MIE to 1, Food.DAGING to 1, Food.BUMBU to 1), false, "Mie tebal, daging, bumbu pedas.", true),
+    GUDEG(Food.GUDEG, mapOf(Food.NANGKA to 1, Food.SANTAN to 1, Food.GULA_MERAH to 1, Food.TELUR to 1), false, "Nangka muda, santan, gula merah, telur.", true),
+    AYAM_BETUTU(Food.AYAM_BETUTU, mapOf(Food.AYAM to 1, Food.BUMBU to 1, Food.KUNYIT to 1, Food.JAHE to 1), false, "Ayam, bumbu halus, kunyit, jahe.", true),
+    SOTO_BANJAR(Food.SOTO_BANJAR, mapOf(Food.KALDU to 1, Food.TELUR to 1, Food.KENTANG to 1, Food.WORTEL to 1), false, "Kaldu, telur, kentang, wortel.", true),
+    TINUTUAN(Food.TINUTUAN, mapOf(Food.BERAS to 1, Food.JAGUNG to 1, Food.LABU to 1, Food.BAYAM to 1), false, "Beras, jagung, labu, daun hijau.", true),
+    PAPEDA(Food.PAPEDA, mapOf(Food.SAGU to 1, Food.IKAN to 1, Food.KUNYIT to 1), false, "Sagu, ikan, kuah kuning.", true),
+    SEI(Food.SEI, mapOf(Food.DAGING to 1, Food.CABAI to 1, Food.BAWANG_PUTIH to 1), false, "Daging asap dan sambal.", true),
 }
 
 /** Garden crops: seed price, growing time in game minutes, harvest amount. */
