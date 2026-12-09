@@ -43,8 +43,10 @@ object Engine {
     val FRIDGE_SIZES = listOf(30, 45, 60, 80, 100)
     val FRIDGE_PRICES = listOf(60, 120, 200, 300)
     const val BIG_FRIDGE_BONUS = 10
-    /** A known recipe makes this many portions. */
-    const val PORTIONS = 2
+    /** A known recipe makes this many portions (v13: one; a harvest gives two). */
+    const val PORTIONS = 1
+    /** Visits to the same friend's house per day. */
+    const val VISITS_PER_DAY = 3
 
     private val NAMES = listOf(
         "Mochi", "Bakpao", "Cimol", "Klepon", "Onde", "Tahu", "Kerupuk", "Serabi",
@@ -527,7 +529,7 @@ object Engine {
     /** Puts a decoration in the room. Walls and rugs replace the one already there. */
     fun place(g: Game, d: Decor) {
         if (d !in g.ownedDecor) return
-        if (d.slot == DecorSlot.DINDING || d.slot == DecorSlot.KARPET) g.placedDecor.removeAll { it.slot == d.slot }
+        if (d.slot == DecorSlot.DINDING || d.slot == DecorSlot.KARPET || d.slot == DecorSlot.RUMAH) g.placedDecor.removeAll { it.slot == d.slot }
         g.placedDecor.add(d)
         g.message = "${d.label} dipasang."
     }
@@ -687,7 +689,14 @@ object Engine {
 
     fun hasIngredients(g: Game, needs: Map<Food, Int>): Boolean = needs.all { (f, n) -> (g.pantry[f] ?: 0) >= n }
 
-    fun canCook(g: Game, r: Recipe): Boolean = r in g.recipes && hasIngredients(g, r.needs) && g.cookFood == null
+    fun canCook(g: Game, r: Recipe): Boolean = r in g.recipes && hasIngredients(g, r.needs) && g.cookFood == null && g.exploring == null
+
+    /** Nobody cooks while the pet is out (on a trip or at a friend's house). Sets the message. */
+    fun cookAway(g: Game): Boolean {
+        if (g.exploring == null) return false
+        g.message = "${g.name} sedang pergi. Masak nanti, ya."
+        return true
+    }
 
     // ---------- fridge ----------
 
@@ -760,6 +769,7 @@ object Engine {
 
     /** Starts cooking a recipe from the menu book. */
     fun cook(g: Game, r: Recipe): Boolean {
+        if (cookAway(g)) return false
         if (g.cookFood != null) { g.message = "Panci masih dipakai."; return false }
         if (r !in g.recipes) { g.message = "Resep ${r.dish.label} belum ditemukan."; return false }
         if (!hasIngredients(g, r.needs)) {
@@ -780,6 +790,7 @@ object Engine {
     /** Puts a free mix in the pot. What comes out is a surprise (burnt when nothing matches). */
     fun experiment(g: Game, pot: List<Food>): Boolean {
         if (pot.isEmpty()) return false
+        if (cookAway(g)) return false
         if (g.cookFood != null) { g.message = "Panci masih dipakai."; return false }
         val counts = pot.groupingBy { it }.eachCount()
         if (!hasIngredients(g, counts)) { g.message = "Bahannya kurang."; return false }
@@ -822,12 +833,13 @@ object Engine {
         give(g, f, n)
         clearPot(g)
         g.cooks++
+        if (r != null && r.needs.keys.any { it.kind == FoodKind.PREP || it == Food.NASI }) g.twoStepCooks++
         val isNew = r != null && g.recipes.add(r)
         Meta.addXp(g, if (isNew) 15 else 4)
         g.message = when {
             r == null -> "Ups, gosong. Coba campuran lain!"
-            isNew -> "Resep baru: ${f.label}! +$n porsi"
-            else -> "$n ${f.label} masuk kulkas."
+            isNew -> "Resep baru: ${f.label}!"
+            else -> "${f.label} masuk kulkas."
         }
         return CookResult(f, n, isNew, r?.secret == true)
     }
@@ -1002,8 +1014,12 @@ object Engine {
     fun tripLengthOf(g: Game, place: Place): Long = place.minutes * 60_000L / (if (g.fastMode) FAST_FACTOR else 1)
 
     /** Checks that the pet can leave now; sets the message when not. */
+    /** True while a friend's pet is playing here. */
+    fun hosting(g: Game, now: Long = System.currentTimeMillis()): Boolean = now < g.hostUntil
+
     private fun canLeave(g: Game, place: Place): Boolean {
         if (busy(g)) return false
+        if (hosting(g)) { g.message = "Ada tamu. Tunggu tamu pulang dulu."; return false }
         if (g.asleep) { g.message = "Ssst... ${g.name} sedang tidur."; return false }
         if (g.sick) { g.message = "${g.name} sedang sakit. Sembuhkan dulu, ya."; return false }
         if (g.energy < place.energy + 5) { g.message = "${g.name} terlalu capek untuk pergi."; return false }
@@ -1030,23 +1046,25 @@ object Engine {
     private fun localDay(now: Long): Long =
         (now + java.util.TimeZone.getDefault().getOffset(now)) / (24L * 60 * 60 * 1000)
 
-    /** True when the pet already played at this friend's house today (once a day per friend). */
-    fun visitedToday(g: Game, code: String, now: Long = System.currentTimeMillis()): Boolean =
-        g.visitDay == localDay(now) && code in g.visitedToday
+    /** Visits left today at this friend's house (a few a day per friend). */
+    fun visitsLeft(g: Game, code: String, now: Long = System.currentTimeMillis()): Int =
+        if (g.visitDay != localDay(now)) VISITS_PER_DAY else (VISITS_PER_DAY - (g.visitCount[code] ?: 0)).coerceAtLeast(0)
 
     /** Checks before visiting a friend (call it before sending the visit to the server). */
     fun canVisit(g: Game, code: String, name: String): Boolean {
         if (!canLeave(g, Place.RUMAH_TEMAN)) return false
-        if (visitedToday(g, code)) { g.message = "Sudah main ke rumah $name hari ini. Besok lagi, ya."; return false }
+        if (visitsLeft(g, code) <= 0) { g.message = "Sudah $VISITS_PER_DAY kali ke rumah $name. Besok lagi, ya."; return false }
         return true
     }
 
-    /** The pet goes to play at a friend's house for an hour. */
-    fun startVisit(g: Game, code: String, name: String): Boolean {
+    /** The pet goes to play at a friend's house for an hour. [hearts]: closeness, gives a bigger present. */
+    fun startVisit(g: Game, code: String, name: String, hearts: Int = 0): Boolean {
         if (!canVisit(g, code, name)) return false
         val today = localDay(System.currentTimeMillis())
-        if (g.visitDay != today) { g.visitDay = today; g.visitedToday.clear() }
+        if (g.visitDay != today) { g.visitDay = today; g.visitedToday.clear(); g.visitCount.clear() }
         g.visitedToday.add(code)
+        g.visitCount[code] = (g.visitCount[code] ?: 0) + 1
+        g.visitHearts = hearts
         g.visitCode = code
         g.visitName = name
         depart(g, Place.RUMAH_TEMAN)
@@ -1055,7 +1073,8 @@ object Engine {
     }
 
     /** A friend's pet came to play here: a happy bonus and a photo, once per visit. */
-    fun welcomeGuest(g: Game, id: String, name: String): Boolean {
+    fun welcomeGuest(g: Game, id: String, name: String, until: Long = 0): Boolean {
+        if (until > g.hostUntil) g.hostUntil = until
         if (!g.guestsSeen.add(id)) return false
         while (g.guestsSeen.size > 40) g.guestsSeen.remove(g.guestsSeen.first())
         g.happy = (g.happy + 10).coerceAtMost(100.0)
@@ -1083,7 +1102,7 @@ object Engine {
             Place.PANTAI -> Random.nextInt(5, 16)
             Place.HUTAN -> Random.nextInt(8, 21)
             Place.GUNUNG -> Random.nextInt(20, 41)
-            Place.RUMAH_TEMAN -> Random.nextInt(5, 16)
+            Place.RUMAH_TEMAN -> Random.nextInt(5, 16) + g.visitHearts * 2
         }
         g.coins += coins
         found.add(0, "$coins koin")
@@ -1099,7 +1118,9 @@ object Engine {
             }
             Place.RUMAH_TEMAN -> {
                 // oleh-oleh from the friend, a photo of the day and an extra happy boost
-                bring(listOf(Food.KUE, Food.ES_KRIM, Food.COKELAT, Food.PUDING, Food.KUE_COKELAT).random(), 1)
+                val treats = listOf(Food.KUE, Food.ES_KRIM, Food.COKELAT, Food.PUDING, Food.KUE_COKELAT, Food.KLEPON, Food.SERABI)
+                bring(treats.random(), 1)
+                if (g.visitHearts >= 4) bring(treats.random(), 1)
                 g.happy = (g.happy + 10).coerceAtMost(100.0)
                 g.visits++
                 Meta.snap(g, "Main di rumah ${g.visitName}")
@@ -1179,6 +1200,17 @@ object Engine {
                 Achievement.KUIS_10 -> g.quizPerfect.size >= 10
                 Achievement.AKHIR_SEMUA -> Book.entries.any { BookPaths.allEndingsFound(g, it) }
                 Achievement.PANEN_MUSIM -> g.seasonHarvests >= 10
+                Achievement.GAYA_KLASIK -> Theme.KLASIK in g.themeSets
+                Achievement.GAYA_TROPIS -> Theme.TROPIS in g.themeSets
+                Achievement.GAYA_KERAJAAN -> Theme.KERAJAAN in g.themeSets
+                Achievement.GAYA_MASA_DEPAN -> Theme.MASA_DEPAN in g.themeSets
+                Achievement.GAYA_ANGKASA -> Theme.ANGKASA in g.themeSets
+                Achievement.GAYA_NUSANTARA -> Theme.NUSANTARA in g.themeSets
+                Achievement.GAYA_LAUT -> Theme.LAUT in g.themeSets
+                Achievement.GAYA_PERMEN -> Theme.PERMEN in g.themeSets
+                Achievement.MASAK_DUA -> g.twoStepCooks >= 1
+                Achievement.KULINER_NUSANTARA -> g.recipes.count { it.secret } >= 10
+                Achievement.SAHABAT -> g.bestHearts >= 5
             }
             if (done) {
                 g.unlocked.add(a)
@@ -1186,7 +1218,7 @@ object Engine {
             }
         }
         if (news.isNotEmpty()) {
-            g.message = news.joinToString(" ") { "Prestasi baru: ${it.label}! Ambil ${it.reward} koin di Prestasi." }
+            g.message = if (news.size == 1) "Prestasi baru: ${news[0].label}!" else "${news.size} prestasi baru!"
         }
         return news
     }

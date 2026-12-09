@@ -35,7 +35,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.telurku.app.game.Facts
 import com.telurku.app.game.Food
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -49,6 +52,7 @@ private const val SHOW_LEN = 2600L
 fun FoodShowcase(food: Food, isNew: Boolean, count: Int, onDone: () -> Unit) {
     var t by remember { mutableLongStateOf(0L) }
     var closed by remember { mutableStateOf(false) }
+    var fact by remember { mutableStateOf(false) }
     val done by rememberUpdatedState(onDone)
     fun close() {
         if (!closed && t > 900) { closed = true; done() }
@@ -82,9 +86,21 @@ fun FoodShowcase(food: Food, isNew: Boolean, count: Int, onDone: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             if (t > SHOW_LEN - 300) {
-                PixelText("${food.label} x$count masuk kulkas", size = 16, color = Color.White, center = true)
-                Spacer(Modifier.height(4.dp))
-                PixelText("Ketuk untuk lanjut", size = 12, color = Pal.grey, center = true)
+                PixelText("${food.label} masuk kulkas", size = 14, color = Color.White, center = true)
+                Spacer(Modifier.height(8.dp))
+                // tap for a fun fact about the dish (tapping elsewhere closes)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .pixelPanel()
+                        .clickable { Sound.play(Sfx.TAP); fact = !fact }
+                        .padding(8.dp)
+                ) {
+                    if (fact) PixelText(Facts.of(food), size = 13, color = Pal.ink)
+                    else PixelText("Fakta unik? Ketuk di sini", size = 13, color = Pal.ink, center = true, modifier = Modifier.fillMaxWidth())
+                }
+                Spacer(Modifier.height(6.dp))
+                PixelText("Ketuk luar untuk lanjut", size = 11, color = Pal.grey, center = true)
             }
         }
     }
@@ -137,12 +153,21 @@ private fun DrawScope.drawShowcase(t: Long, food: Food, isNew: Boolean) {
             // tape on top
             drawRect(Color(0x99FFB6C9), Offset(cx - 8 * u, top - 2 * u), Size(16 * u, 4 * u))
             if (frame >= 1f) {
-                val cell = 0.75f * u
+                // small letters; long names go on two lines instead of being cut off
                 val name = food.label.uppercase()
-                val chars = PixelFont.charsFit(iw, cell)
-                val line = if (name.length > chars) name.take(chars) else name
-                val tw = PixelFont.lineWidth(line.length, cell)
-                drawPixelText(line, cx - tw / 2, top + 3 * u + ih + (h - 3 * u - ih) / 2 - 4 * cell, cell, Pal.ink)
+                var cell = 0.6f * u
+                var lines = PixelFont.wrap(name, PixelFont.charsFit(iw, cell))
+                if (lines.size > 2) {
+                    cell = 0.45f * u
+                    lines = PixelFont.wrap(name, PixelFont.charsFit(iw, cell)).take(2)
+                }
+                val blockH = PixelFont.height(lines.size, cell)
+                var y = top + 3 * u + ih + (h - 3 * u - ih - blockH) / 2
+                for (line in lines) {
+                    val tw = PixelFont.lineWidth(line.length, cell)
+                    drawPixelText(line, cx - tw / 2, y, cell, Pal.ink)
+                    y += blockH / lines.size + cell
+                }
             }
         }
     }
@@ -232,9 +257,9 @@ private fun DrawScope.drawFlatLay(u: Float, food: Food, plateY: Float, blur: Flo
     drawRect(Color.White, Offset(cx - 16 * u, cy - 22 * u), Size(6 * u, 1.5f * u))
 
     // the dish in the middle; blurred until the camera has focused
-    val (art, pal) = Sprites.food(food)
+    val (art, pal) = Sprites.hi(food)
     val aw = art.maxOf { it.length }
-    val cell = 4.4f * u * pop
+    val cell = 27f * u * pop / maxOf(aw, art.size)   // finer pixels: the dish fills the plate well
     val left = cx - aw * cell / 2
     val topY = cy - art.size * cell / 2
     if (blur > 0.1f * u) {

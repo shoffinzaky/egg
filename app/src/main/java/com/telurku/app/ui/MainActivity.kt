@@ -65,6 +65,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         game = Store.load(this).also { Engine.advance(it) }
+        lastSeq = game.messageSeq
+        Sound.setMusic(game.music)
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -77,6 +79,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private var lastStage: Stage? = null
+    private var lastSeq = 0
 
     override fun onResume() {
         super.onResume()
@@ -105,7 +108,13 @@ class MainActivity : ComponentActivity() {
         Sound.musicOn = game.musicOn
         if (lastStage == Stage.TELUR && game.stage != Stage.TELUR) Sound.play(Sfx.HATCH)
         lastStage = game.stage
+        game.bestHearts = maxOf(game.bestHearts, com.telurku.app.net.SocialStore.bestHearts())
         if (Engine.checkAchievements(game).isNotEmpty()) Sound.play(Sfx.ACHIEVE)
+        // every new message pops up for a moment as the cream notice
+        if (game.messageSeq != lastSeq) {
+            lastSeq = game.messageSeq
+            Toast.show(game.message)
+        }
         Store.save(this, game)
         game = game
     }
@@ -201,6 +210,7 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit) {
             Screen.TULIS -> WriteLetterScreen(g, onChange) { screen = Screen.HOME }
             Screen.PUSTAKA -> LibraryScreen(g, onChange) { screen = Screen.HOME }
         }
+        ToastHost(Modifier.align(Alignment.Center))
         if (g.lastLevelUp > 0) {
             val lv = g.lastLevelUp
             InfoDialog(
@@ -239,7 +249,11 @@ private fun HomeScreen(
                 if (tripOver && g.exploring == null) Sound.play(Sfx.COIN)
                 // a friend's pet just came to play
                 Social.guests.firstOrNull { it.until > now && it.id !in g.guestsSeen }?.let { gu ->
-                    if (Engine.welcomeGuest(g, gu.id, gu.profile.name)) Sound.play(Sfx.ACHIEVE)
+                    if (Engine.welcomeGuest(g, gu.id, gu.profile.name, gu.until)) {
+                        Sound.play(Sfx.ACHIEVE)
+                        com.telurku.app.net.SocialStore.addBond(gu.profile.code, com.telurku.app.net.SocialStore.BOND_VISIT)
+                        Social.publishProfile(g)
+                    }
                 }
                 Social.guests.filter { it.until <= now }.forEach { Social.endVisit(it.id) }
                 onChange()
@@ -248,28 +262,17 @@ private fun HomeScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        // header: app name, pet, day / trip countdown, coins and level, then the latest news
-        Column(Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        // header: pet, one short line (day and weather, or the trip countdown), coins, level bar
+        Column(Modifier.fillMaxWidth().background(Color(0xFF221A36)).padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PixelText("EGG", size = 26, color = Pal.yellow)
-                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     PixelText(titleLine(g), size = 16, color = Color.White)
-                    PixelText(subLine(g, now), size = 13, color = if (g.exploring != null) Pal.yellow else Pal.mint)
+                    PixelText(subLine(g, now), size = 12, color = if (g.exploring != null) Pal.yellow else Pal.mint)
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    PixelText("${g.coins} koin", size = 16, color = Pal.yellow)
-                    PixelText("Lv ${Meta.level(g)}", size = 13, color = Pal.mint)
-                }
+                CoinText(g.coins, size = 17)
             }
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.fillMaxWidth().background(Color(0xFF3A3150)).padding(horizontal = 8.dp, vertical = 6.dp)) {
-                PixelText(g.message, size = 13, color = Color.White)
-            }
-            Spacer(Modifier.height(4.dp))
-            Box(Modifier.fillMaxWidth().height(4.dp).background(Color(0xFF3A3150))) {
-                Box(Modifier.fillMaxWidth(Meta.progress(g)).height(4.dp).background(Pal.mint))
-            }
+            LevelBar(g)
         }
 
         Column(
@@ -363,12 +366,8 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
         g.stage != Stage.TELUR && g.hunger < 40 && !g.asleep -> "${g.name} lapar. Beri makan di Dapur."
         else -> ""
     }
-    if (hint.isNotEmpty()) {
-        Box(Modifier.fillMaxWidth().pixelPanel().padding(8.dp)) {
-            PixelText(hint, size = 14, color = Pal.ink)
-        }
-        Spacer(Modifier.height(6.dp))
-    }
+    // tips pop up for a moment as the cream notice, only when they change
+    LaunchedEffect(hint) { if (hint.isNotEmpty()) Toast.show(hint) }
 
     if (g.stage != Stage.TELUR && !g.runaway && !g.retired) {
         PixelText(if (g.sick) "SAKIT" else "Status", size = 14, color = if (g.sick) Pal.pink else Pal.yellow)
@@ -377,7 +376,7 @@ private fun BedroomPanel(g: Game, now: Long, onChange: () -> Unit, go: (Screen, 
         StatBar("Energi", g.energy, Pal.yellow)
         StatBar("Bersih", g.clean, Pal.blue)
         StatBar("Sehat", g.health, Pal.green)
-        g.wish?.let { PixelText("Ingin: ${it.label} (+${Engine.WISH_COINS} koin)", size = 12, color = Pal.mint) }
+        g.wish?.let { PixelText("Ingin: ${it.label}", size = 12, color = Pal.mint) }
         Spacer(Modifier.height(8.dp))
     }
 
@@ -466,20 +465,54 @@ private fun titleLine(g: Game): String = when {
         Rarity.SUPER -> "Telur pelangi"
     }
     g.runaway -> "${g.name} kabur!"
-    g.stage == Stage.DEWASA && g.form != Form.BIASA -> "${g.name} · ${g.species.label} ${g.form.label}"
-    else -> "${g.name} · ${g.species.label} ${g.stage.label}"
+    else -> g.name
 }
 
-/** One short line: day, weather (and event); during a trip the only countdown in the app. */
+/** "Anak Kucing", "Kucing Remaja", "Naga Bintang": what the pet is, in plain words. */
+fun petKind(g: Game): String {
+    val s = g.species.label
+    return when (g.stage) {
+        Stage.TELUR -> "Telur"
+        Stage.BAYI -> "Bayi $s"
+        Stage.ANAK -> "Anak $s"
+        Stage.REMAJA -> "$s Remaja"
+        Stage.DEWASA -> if (g.form != Form.BIASA) "$s ${g.form.label}" else "$s Dewasa"
+    }
+}
+
+/** One short line: kind, day and weather; during a trip the only countdown in the app. */
 private fun subLine(g: Game, now: Long): String {
     val fast = if (g.fastMode) " · CEPAT" else ""
-    if (g.stage == Stage.TELUR) return "Sebentar lagi menetas...$fast"
-    if (g.exploring != null) return "Di ${Engine.placeText(g)} · pulang ${Engine.clock(Engine.tripSecondsLeft(g, now))}"
+    if (g.stage == Stage.TELUR) return "Segera menetas$fast"
+    if (g.exploring != null) return "Di ${Engine.placeText(g)} · ${Engine.clock(Engine.tripSecondsLeft(g, now))}"
     val day = g.ageMinutes / (24 * 60) + 1
-    val event = Engine.eventAt(now)?.let { " · ${it.label}" } ?: ""
-    val streak = if (g.streak > 1) " · ${g.streak} hari beruntun" else ""
-    val season = if (Engine.seasonAt(now) == com.telurku.app.game.Season.HUJAN) "Mus. Hujan" else "Kemarau"
-    return "Hari $day · $season · ${Engine.weatherAt(now).label}$event$streak$fast"
+    return "${petKind(g)} · Hari $day · ${Engine.weatherAt(now).label}$fast"
+}
+
+/** "Lv 3" badge, a block bar to the next level, and the XP still needed. */
+@Composable
+private fun LevelBar(g: Game) {
+    val lv = Meta.level(g)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.background(Pal.mint).padding(horizontal = 6.dp, vertical = 1.dp)) {
+            PixelText("Lv $lv", size = 12, color = Pal.ink)
+        }
+        Spacer(Modifier.width(6.dp))
+        val fill = Meta.progress(g).coerceIn(0f, 1f)
+        Box(
+            Modifier
+                .weight(1f)
+                .height(12.dp)
+                .background(Pal.outline)
+                .padding(2.dp)
+        ) {
+            Box(Modifier.fillMaxSize().background(Color(0xFF3A3150)))
+            if (fill > 0f) Box(Modifier.fillMaxWidth(fill).height(8.dp).background(Pal.mint))
+            if (fill > 0f) Box(Modifier.fillMaxWidth(fill).height(2.dp).background(Color(0x66FFFFFF)))
+        }
+        Spacer(Modifier.width(6.dp))
+        PixelText(if (lv >= Meta.MAX_LEVEL) "MAX" else "${Meta.xpToNext(g)} XP", size = 11, color = Pal.grey)
+    }
 }
 
 @Composable

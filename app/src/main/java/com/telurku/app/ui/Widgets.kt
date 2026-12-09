@@ -1,5 +1,8 @@
 package com.telurku.app.ui
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -276,5 +279,63 @@ fun StatBar(label: String, value: Double, color: Color) {
                 )
             }
         }
+    }
+}
+
+
+/** The cream notice in the middle of the screen: shows the latest news for a moment, then fades away. */
+object Toast {
+    var text by mutableStateOf("")
+        private set
+    var seq by mutableIntStateOf(0)
+        private set
+
+    fun show(t: String) {
+        if (t.isBlank()) return
+        text = t
+        seq++
+    }
+}
+
+@Composable
+fun ToastHost(modifier: Modifier = Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    val seq = Toast.seq
+    LaunchedEffect(seq) {
+        if (seq == 0) return@LaunchedEffect
+        visible = true
+        kotlinx.coroutines.delay(2400L + Toast.text.length * 30L)
+        visible = false
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        modifier = modifier,
+        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = 0.85f),
+        exit = androidx.compose.animation.fadeOut(),
+    ) {
+        Box(Modifier.padding(horizontal = 28.dp).pixelPanel().padding(horizontal = 10.dp, vertical = 8.dp)) {
+            PixelText(Toast.text, size = 14, color = Pal.ink, center = true)
+        }
+    }
+}
+
+/** A small round gold coin, used instead of the word "koin". */
+@Composable
+fun CoinIcon(size: Dp = 16.dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val p = this.size.width / 8f
+        val rows = listOf("..oooo..", ".oyyyyo.", "oyywyyyo", "oywyyddo", "oyyyyddo", "oyyyddyo", ".oyddyo.", "..oooo..")
+        val pal = mapOf('o' to Color(0xFF8A5A10), 'y' to Color(0xFFFFD23F), 'w' to Color(0xFFFFF6C0), 'd' to Color(0xFFE0A82A))
+        drawSprite(rows, pal, 0f, 0f, p)
+    }
+}
+
+/** Coins with the coin picture: "[o] 120". */
+@Composable
+fun CoinText(n: Int, size: Int = 15, color: Color = Pal.yellow) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        CoinIcon((size + 3).dp)
+        Spacer(Modifier.width(4.dp))
+        PixelText("$n", size = size, color = color)
     }
 }

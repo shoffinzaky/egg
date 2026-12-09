@@ -188,6 +188,28 @@ object Sprites {
         Food.TERONG_BALADO -> Dish.BALADO to Dish.PAL
         Food.CAPCAY -> Dish.CAPCAY to Dish.PAL
         Food.ACAR_TIMUN -> Dish.PICKLE to Dish.PAL
+        // v13 foods: the detailed picture shrunk to the small size
+        else -> (FoodArtB.art(f)?.let { half(it) to FoodArtB.PAL }
+            ?: FoodArt.art(f)?.let { half(it) to FoodArt.PAL }
+            ?: (Dish.SOUP to Dish.PAL))
+    }
+
+    /** The detailed 12x12 picture (icons, the finished-dish animation); falls back to the small one. */
+    fun hi(f: Food): Pair<List<String>, Map<Char, Color>> =
+        FoodArt.art(f)?.let { it to FoodArt.PAL }
+            ?: FoodArtB.art(f)?.let { it to FoodArtB.PAL }
+            ?: food(f)
+
+    /** Halves a picture: one pixel per 2x2 block (the first filled one). */
+    fun half(rows: List<String>): List<String> {
+        val w = rows.maxOf { it.length }
+        return (rows.indices step 2).map { y ->
+            (0 until w step 2).map { x ->
+                listOf(x to y, x + 1 to y, x to y + 1, x + 1 to y + 1)
+                    .map { (cx, cy) -> rows.getOrNull(cy)?.getOrNull(cx) ?: '.' }
+                    .firstOrNull { it != '.' } ?: '.'
+            }.joinToString("")
+        }
     }
 
     val LETTER = listOf(
@@ -367,7 +389,7 @@ private fun outfitColor(a: Accessory, x: Int, ry: Int): Color? {
             ry % 3 == 0 && !mid -> Color(0xFFD6DAE0)
             else -> Color(0xFFF7F7F7)
         }
-        else -> null
+        else -> ThemeArt.outfitColor(a, x, ry)
     }
 }
 
@@ -420,7 +442,10 @@ fun DrawScope.drawAccessory(rows: List<String>, a: Accessory, left: Float, top: 
             }
         }
         Accessory.JAS_KLASIK, Accessory.BAJU_PANTAI, Accessory.ZIRAH,
-        Accessory.BAJU_ROBOT, Accessory.BAJU_ASTRONOT -> Unit
+        Accessory.BAJU_ROBOT, Accessory.BAJU_ASTRONOT,
+        Accessory.BAJU_BATIK, Accessory.BAJU_SELAM, Accessory.BAJU_PERMEN -> Unit
+        Accessory.BLANGKON, Accessory.TOPI_PELAUT, Accessory.TOPI_CUPCAKE ->
+            ThemeArt.hat(a)?.let { (art, pal) -> put(art, pal, 4, headTop - art.size + 1) }
         Accessory.DASI_KUPU -> putAt(Acc.BOW, Acc.TIE_PAL, 5.5f, neck)
         Accessory.LONCENG -> {
             val row = rows.getOrNull(neck) ?: return

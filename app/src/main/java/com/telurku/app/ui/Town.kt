@@ -540,6 +540,8 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
         return
     }
     PixelText("Pilih tujuan. Pet pulang bawa hadiah.", size = 13, color = Color.White)
+    val guest = Engine.hosting(g, now)
+    if (guest) PixelText("Ada tamu. Tunggu tamu pulang.", size = 12, color = Pal.yellow)
     Spacer(Modifier.height(6.dp))
     for (place in Place.entries.filter { it != Place.RUMAH_TEMAN }) {
         Row(
@@ -552,9 +554,11 @@ private fun Trips(g: Game, now: Long, onChange: () -> Unit) {
                 val factor = if (g.fastMode) Engine.FAST_FACTOR else 1
                 PixelText("${Engine.clock(place.minutes * 60L / factor)} | energi -${place.energy}", size = 11, color = Color(0xFF7A6A8A))
             }
-            PixelButton("Pergi", Pal.yellow, enabled = g.stage != Stage.TELUR && !g.runaway && !g.retired) {
+            PixelButton("Pergi", Pal.yellow, enabled = g.stage != Stage.TELUR && !g.runaway && !g.retired && !guest) {
                 Engine.advance(g)
-                Sound.play(if (Engine.startTrip(g, place)) Sfx.TRIP else Sfx.WRONG)
+                val ok = Engine.startTrip(g, place)
+                Sound.play(if (ok) Sfx.TRIP else Sfx.WRONG)
+                if (ok) Social.publishProfile(g)   // friends see the pet is out: no visits meanwhile
                 onChange()
             }
         }
@@ -578,9 +582,17 @@ private fun FriendVisits(g: Game, now: Long, onChange: () -> Unit) {
     }
     if (!online) return
     val factor = if (g.fastMode) Engine.FAST_FACTOR else 1
+    val hosting = Engine.hosting(g, now)
+    if (hosting) PixelText("Ada tamu di rumahmu. Main nanti.", size = 12, color = Pal.yellow)
     for (f in pals) {
         val p = f.profile ?: continue
-        val done = Engine.visitedToday(g, p.code, now)
+        val left = Engine.visitsLeft(g, p.code, now)
+        val busy = when {
+            p.awayUntil > now -> "Pet-nya sedang pergi"
+            p.hostUntil > now -> "Sedang ada tamu"
+            else -> ""
+        }
+        val done = left <= 0
         Row(
             Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -595,13 +607,21 @@ private fun FriendVisits(g: Game, now: Long, onChange: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 PixelText("Rumah ${p.name}", size = 15)
+                val h = SocialStore.hearts(p.code)
+                PixelText("♥".repeat(h) + "♡".repeat(5 - h) + " " + SocialStore.title(p.code), size = 11, color = Color(0xFFE84A5F))
                 PixelText(
-                    if (done) "Sudah main hari ini"
-                    else "${Engine.clock(Place.RUMAH_TEMAN.minutes * 60L / factor)} | energi -${Place.RUMAH_TEMAN.energy}",
+                    when {
+                        busy.isNotEmpty() -> busy
+                        done -> "Sudah ${Engine.VISITS_PER_DAY}x hari ini"
+                        else -> "${Engine.clock(Place.RUMAH_TEMAN.minutes * 60L / factor)} | sisa ${left}x hari ini"
+                    },
                     size = 11, color = Color(0xFF7A6A8A),
                 )
             }
-            PixelButton("Main", Pal.pink, enabled = !done && !sending && g.stage != Stage.TELUR && !g.runaway && !g.retired) {
+            PixelButton(
+                "Main", Pal.pink,
+                enabled = !done && busy.isEmpty() && !hosting && !sending && g.stage != Stage.TELUR && !g.runaway && !g.retired,
+            ) {
                 Engine.advance(g)
                 if (!Engine.canVisit(g, p.code, p.name)) {
                     Sound.play(Sfx.WRONG)
@@ -609,13 +629,16 @@ private fun FriendVisits(g: Game, now: Long, onChange: () -> Unit) {
                 } else {
                     sending = true
                     scope.launch {
-                        val ok = Social.sendVisit(f.uid, g, Engine.tripLengthOf(g, Place.RUMAH_TEMAN))
+                        // the friend may have gone out or got another guest meanwhile: ask the server first
+                        val blocked = Social.visitBlocked(f.uid)
+                        val ok = blocked == null && Social.sendVisit(f.uid, g, Engine.tripLengthOf(g, Place.RUMAH_TEMAN))
                         sending = false
-                        if (ok && Engine.startVisit(g, p.code, p.name)) {
-                            SocialStore.addBond(p.code, 1)
+                        if (ok && Engine.startVisit(g, p.code, p.name, SocialStore.hearts(p.code))) {
+                            SocialStore.addBond(p.code, SocialStore.BOND_VISIT)
+                            Social.publishProfile(g)
                             Sound.play(Sfx.TRIP)
                         } else {
-                            if (!ok) g.message = "Gagal berangkat. Cek internet."
+                            g.message = blocked ?: if (!ok) "Gagal berangkat. Cek internet." else g.message
                             Sound.play(Sfx.WRONG)
                         }
                         onChange()

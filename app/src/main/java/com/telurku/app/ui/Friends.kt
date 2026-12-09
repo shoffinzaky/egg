@@ -244,8 +244,11 @@ private fun FriendCard(f: Friend, now: Long, onMore: () -> Unit) {
         Column(Modifier.weight(1f)) {
             PixelText(p?.name?.ifEmpty { "?" } ?: "Memuat...", size = 15)
             if (p != null) PixelText(petLine(p), size = 11, color = Color(0xFF7A6A8A))
-            val h = SocialStore.hearts(p?.code ?: "")
-            PixelText("♥".repeat(h) + "♡".repeat(5 - h), size = 13, color = Color(0xFFE84A5F))
+            val code = p?.code ?: ""
+            val h = SocialStore.hearts(code)
+            PixelText("♥".repeat(h) + "♡".repeat(5 - h) + " " + SocialStore.title(code), size = 13, color = Color(0xFFE84A5F))
+            val next = SocialStore.toNextHeart(code)
+            if (next > 0) PixelText("Surat & main bareng = hati naik", size = 10, color = Color(0xFF7A6A8A))
             when {
                 incoming > 0 -> PixelText("Ada surat di kotak surat", size = 11, color = Color(0xFF3E9A52))
                 travelling != null -> PixelText(
@@ -282,7 +285,7 @@ internal fun openMail(g: Game, m: Mail): Letter {
     val giftText = claimGift(g, m.gift)
     val l = Letter(m.id, m.fromName, m.fromCode, m.text, m.sticker, m.gift, m.sentAt, m.arriveAt)
     SocialStore.keep(SocialStore.received, l)
-    SocialStore.addBond(m.fromCode, 1)
+    SocialStore.addBond(m.fromCode, SocialStore.BOND_LETTER)
     Social.removeMail(m.id)
     Meta.addXp(g, 2)
     g.message = "Surat dari ${m.fromName} dibuka.$giftText"

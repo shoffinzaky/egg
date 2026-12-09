@@ -90,7 +90,7 @@ object Meta {
             if (themeOwned(g, t) == themeSize(t)) {
                 g.themeSets.add(t)
                 g.coins += THEME_BONUS
-                g.message = "Tema ${t.label} lengkap! Bonus $THEME_BONUS koin."
+                g.message = "Tema ${t.label} lengkap! +$THEME_BONUS koin, musik baru."
             }
         }
     }

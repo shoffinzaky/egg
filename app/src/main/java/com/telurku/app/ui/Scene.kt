@@ -165,6 +165,7 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
     }
 
     drawThemeWall(placed, px, now)
+    drawThemeWall2(placed, px, now)
 
     // floor
     val floor = Color(0xFFC98B5B)
@@ -220,7 +221,9 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
     drawRect(Pal.outline, Offset(wx * px, (wy + wh / 2 - 0.5f) * px), Size(ww * px, px))
 
     // rug
+    val rug2 = drawThemeRug2(placed, px, now)
     when {
+        rug2 -> Unit
         Decor.KARPET_PERSIA in placed -> {
             drawRect(Color(0xFFE0B13A), Offset(17 * px, (FLOOR_Y + 1.5f) * px), Size(30 * px, 4 * px))
             drawRect(Color(0xFF8E2B3A), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, 3 * px))
@@ -388,6 +391,7 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
         }
         drawSprite(Furniture.LAMP, Furniture.LAMP_PAL, 5 * px, 6 * px, px)
     }
+    drawThemeFurniture2(placed, px, now)
 
     // decorations for today's event
     val event = Engine.eventAt(now)

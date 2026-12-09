@@ -220,7 +220,12 @@ internal object CropArt {
         Crop.TERONG -> TERONG
         Crop.KUBIS -> KUBIS
         Crop.LABU -> LABU
+        else -> KUBIS
     }
+
+    /** The ripe plant and its palette: newer crops are drawn in CropArt2. */
+    fun ripe(c: Crop): Pair<List<String>, Map<Char, Color>> =
+        CropArt2.grown(c)?.let { it to CropArt2.PAL } ?: (grown(c) to PAL)
 }
 
 private const val GW = 64f
@@ -265,6 +270,13 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit, onMailbox: () -> Unit)
         PixelText(if (view == 0) "Depan Rumah" else "Kebun $view/2", size = 16, color = Color.White, modifier = Modifier.weight(1f), center = true)
         PixelButton(">", Pal.green, enabled = view < 2) { Sound.play(Sfx.TAP); view++; choosing = -1 }
     }
+    val season = Engine.seasonAt(now)
+    val left = Engine.seasonDaysLeft(now)
+    PixelText(
+        "${season.label} · ganti ${if (left <= 1) "besok" else "$left hari lagi"}",
+        size = 12, color = if (season == Season.HUJAN) Pal.blue else Pal.yellow,
+        modifier = Modifier.fillMaxWidth(), center = true,
+    )
     Spacer(Modifier.height(6.dp))
     if (view == 0) {
         FrontYard(g, now, onMailbox)
@@ -294,13 +306,6 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit, onMailbox: () -> Unit)
             drawGarden(g, page, now, size.width / GW, rain, wateredAt, harvestedAt)
         }
     }
-    Spacer(Modifier.height(4.dp))
-    val season = Engine.seasonAt(now)
-    val left = Engine.seasonDaysLeft(now)
-    PixelText(
-        "${season.label} · ganti ${if (left <= 1) "besok" else "$left hari lagi"}",
-        size = 12, color = if (season == Season.HUJAN) Pal.blue else Pal.yellow,
-    )
     Spacer(Modifier.height(4.dp))
 
     for (slot in 0 until PER_PAGE) {
@@ -400,7 +405,8 @@ private fun SeedPicker(g: Game, now: Long, onPick: (Crop) -> Unit) {
             val realSec = c.growMinutes * 60L / factor
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.clipToBounds().padding(end = 6.dp).width(30.dp).height(30.dp)) {
-                    drawSprite(CropArt.grown(c), CropArt.PAL, 0f, 0f, size.width / 8f)
+                    val (art, pal) = CropArt.ripe(c)
+                    drawSprite(art, pal, 0f, 0f, size.width / 8f)
                 }
                 val open = Meta.level(g) >= c.level
                 val inSeason = c.season == null || c.season == season
@@ -568,15 +574,15 @@ private fun DrawScope.drawGarden(
 
         val crop = plot.crop
         if (crop != null) {
-            val art = when {
-                plot.ready -> CropArt.grown(crop)
-                plot.progress >= 0.6 -> CropArt.GROWING
-                plot.progress >= 0.25 -> CropArt.SPROUT
-                else -> CropArt.SEED
+            val (art, pal) = when {
+                plot.ready -> CropArt.ripe(crop)
+                plot.progress >= 0.6 -> CropArt.GROWING to CropArt.PAL
+                plot.progress >= 0.25 -> CropArt.SPROUT to CropArt.PAL
+                else -> CropArt.SEED to CropArt.PAL
             }
             val sway = (sin(now / 520.0 + i) * 0.35).toFloat()
             val pop = if (plot.ready) (sin(now / 260.0 + i) * 0.4).toFloat() else 0f
-            drawSprite(art, CropArt.PAL, (x + 2.5f + sway) * px, (top - 6 + pop) * px, px)
+            drawSprite(art, pal, (x + 2.5f + sway) * px, (top - 6 + pop) * px, px)
             if (plot.ready) {
                 for (k in 0 until 3) {
                     val ph = ((now / 180 + k * 5 + i * 2) % 10).toInt()

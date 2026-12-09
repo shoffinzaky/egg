@@ -32,6 +32,10 @@ data class Profile(
     val hat: String,
     val outfit: String,
     val gen: Int,
+    /** v13: their pet is out until then (trip or visit): nobody can come over. */
+    val awayUntil: Long = 0,
+    /** v13: a friend's pet is playing at their house until then: one guest at a time. */
+    val hostUntil: Long = 0,
 )
 
 data class Friend(val uid: String, val profile: Profile?)
@@ -163,6 +167,8 @@ object Social {
                 "hat" to (g.equipped?.name ?: ""),
                 "outfit" to (g.outfit?.name ?: ""),
                 "gen" to g.generation,
+                "awayUntil" to (if (g.exploring != null) g.tripEndsAt else 0L),
+                "hostUntil" to g.hostUntil,
                 "updated" to ServerValue.TIMESTAMP,
             )
         )
@@ -228,6 +234,11 @@ object Social {
                 )
             }
             inbox.sortBy { it.arriveAt }
+            // one guest at a time: only the first one to arrive plays here
+            if (guests.size > 1) {
+                val first = guests.minByOrNull { it.until }!!
+                guests.retainAll { it.id == first.id }
+            }
         }
     }
 
@@ -242,22 +253,45 @@ object Social {
 
     private fun str(s: DataSnapshot, key: String) = s.child(key).value?.toString() ?: ""
 
+    private fun profileOf(p: DataSnapshot) = Profile(
+        str(p, "code"), str(p, "name"), str(p, "species"), str(p, "stage"), str(p, "form"),
+        str(p, "rarity"), str(p, "hat"), str(p, "outfit"),
+        ((p.child("gen").value as? Long) ?: 1L).toInt(),
+        (p.child("awayUntil").value as? Long) ?: 0L,
+        (p.child("hostUntil").value as? Long) ?: 0L,
+    )
+
     /** Reloads every friend's pet card. */
     fun refreshProfiles() {
         for (f in friends.toList()) {
             scope.launch {
                 try {
-                    val p = ref("users/${f.uid}/profile").get().await()
-                    val profile = Profile(
-                        str(p, "code"), str(p, "name"), str(p, "species"), str(p, "stage"), str(p, "form"),
-                        str(p, "rarity"), str(p, "hat"), str(p, "outfit"),
-                        ((p.child("gen").value as? Long) ?: 1L).toInt(),
-                    )
+                    val profile = profileOf(ref("users/${f.uid}/profile").get().await())
                     val i = friends.indexOfFirst { it.uid == f.uid }
                     if (i >= 0) friends[i] = Friend(f.uid, profile)
                 } catch (e: Exception) {
                 }
             }
+        }
+    }
+
+    /**
+     * Asks the server whether [friend] can have a visitor now. Returns null when yes,
+     * otherwise a short reason for the player.
+     */
+    suspend fun visitBlocked(friend: String): String? {
+        return try {
+            val p = withTimeout(10_000) { profileOf(ref("users/$friend/profile").get().await()) }
+            val i = friends.indexOfFirst { it.uid == friend }
+            if (i >= 0) friends[i] = Friend(friend, p)
+            val now = System.currentTimeMillis()
+            when {
+                p.awayUntil > now -> "Pet ${p.name} sedang pergi. Coba nanti."
+                p.hostUntil > now -> "Di rumah ${p.name} sedang ada tamu."
+                else -> null
+            }
+        } catch (e: Exception) {
+            "Gagal. Cek internet lalu coba lagi."
         }
     }
 

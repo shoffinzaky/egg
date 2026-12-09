@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-08 (v0.12)
+**Last updated:** 2026-12-09 (v0.13)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -66,6 +66,10 @@
   Panen, belanja, dan ambil masakan ditolak kalau kulkas penuh. Hadiah (jalan-jalan, kotak, surat) tetap masuk walau penuh.
 - v9 supermarket: stok per hari per bahan (Telur 6, Susu 5, Tepung 6, Gula 6, Keju 3, Bawang 8, Cokelat 3, Mie 4,
   Ayam 3, Udang 3, Pisang 5), isi ulang tiap ganti tanggal. Jumlah beli bebas 1..sisa stok.
+- v13: masak = **1 porsi** (`Engine.PORTIONS`); semua panen 2 buah (+1 kalau sedang musimnya).
+  Main ke rumah teman maks 3x per teman per hari (`Engine.VISITS_PER_DAY`), koin +2 per hati keakraban.
+  Keakraban: surat +2 poin, main +3 poin; hati di 3/8/15/25/40 poin (`SocialStore.HEART_AT`).
+  Harga dekorasi/baju naik ~1,5x; rumah tema 300-520 koin.
 
 ## Status
 
@@ -154,6 +158,7 @@
 | 82 | v11 (permintaan pengguna 2026-12-08): musim. Musim Hujan dan Musim Kemarau bergantian tiap minggu (Senin-Minggu, jam HP). Hujan: peluang hujan 4/10; kemarau 1/10. Sayur musiman hanya bisa ditanam di musimnya dan +1 panen kalau dipanen di musimnya (Hujan: bayam, timun, kubis, labu; Kemarau: tomat, cabai, buncis, terong; lainnya kapan saja). Kebun & halaman: rumput kuning + tanah retak saat kemarau, genangan saat hujan. Info musim di kebun, baris atas, dan tab Bahan. Prestasi PANEN_MUSIM (10 panen musiman). | done (belum diuji) | `Season`, `Crop.season`, `Engine.seasonAt/seasonDaysLeft/seasonBonus`, simpanan `seasonHarvests` |
 | 83 | v11: 3 buku Pilih Cerita (Misteri Gua Kristal 4 akhir, Pasar Malam Bulan Purnama 4 akhir, Perahu Kertas Kepi 4 akhir): pembaca memilih jalan cerita lewat tombol; halaman bisa digeser; akhir berbeda. Hadiah: akhir pertama +20 koin, akhir baru +10 koin. Rak menampilkan "Akhir x/4". Prestasi AKHIR_SEMUA. | done (belum diuji) | `game/BookPaths.kt` (`StoryNode`, `BookPaths.follow`), `Reading.reachEnding`, `BranchReader`; simpanan `endings` ("BUKU:id") |
 | 84 | v12 (permintaan pengguna 2026-12-08, "Cara 1"): main ke rumah teman. Kota > Jalan2 > bagian "Rumah Teman": tombol Main per teman (perlu internet). Pet pergi 1 jam (energi -10), 1x per teman per hari. Selama itu pet muncul di kamar teman (melompat, ada hati) dan teman dapat kabar "Pet X mampir ke rumahmu!" + senang +10 + foto Album. Di Jalan2 terlihat kamar teman: dua pet main lempar bola. Pulang: 5-15 koin, 1 oleh-oleh (kue/es krim/cokelat/puding/kue cokelat), senang +10 ekstra, foto Album. Kedua pemain harus pakai versi baru (versi lama melihatnya sebagai surat kosong). | done (belum diuji) | `Place.RUMAH_TEMAN`, `Engine.canVisit/startVisit/welcomeGuest`, `Social.sendVisit/guests/endVisit`, `drawVisit`, `drawGuest`, `FriendVisits`; dikirim lewat `mail/{uid}` dengan anak `visit` (aturan server tidak berubah); simpanan `visitName/visitCode/visitDay/visitedToday/visits/guestsSeen` |
+| 85 | v13 (masukan pengguna 2026-12-09, daftar panjang): pet pergi = tidak bisa masak; kabar header dihapus, ganti pesan krem di tengah yang muncul sebentar (`Toast`); buku lebih kecil di tengah + isi lebih banyak/bergambar; surat di tengah layar saat dibaca; tamu teman memblokir pergi/berkunjung (profil server `awayUntil/hostUntil`), main ke teman 3x/hari; masak 1 porsi, panen 2; resep 2 langkah (bahan olahan Nasi, Roti, Bumbu Halus, Santan, Kaldu) + sandwich/burger/dll; 5 sayur baru, 9 bahan supermarket baru; 14 resep rahasia Nusantara (rendang, soto, sate, tumpeng, dll) dengan Fakta unik di animasi foto; gambar makanan lebih detail (`FoodArt`, `FoodArtB`); harga diseimbangkan; keakraban berhati + gelar; header baru (nama, tahap "Anak Kucing", ikon koin, bar level); judul EGG dihapus; nama di polaroid lebih kecil; musim di Halaman; rumah tema di Depan Rumah (slot RUMAH, 8 rumah); 3 tema baru (Nusantara, Bawah Laut, Negeri Permen); tema lengkap = prestasi + lagu tema (pilih di Pengaturan > Lagu). | done (belum diuji) | `Facts.kt`, `ThemeArt.kt`, `FoodArt*.kt`, `Toast/ToastHost/CoinText` (Widgets), `Sound.setMusic/preview`, `Engine.cookAway/hosting/visitsLeft`, `Social.visitBlocked`, `SocialStore.hearts/title`; simpanan versi 11: `hostUntil, visitCount, music, visitHearts, twoStepCooks, bestHearts` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

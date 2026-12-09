@@ -180,7 +180,7 @@ internal fun DecorShop(g: Game, onChange: () -> Unit) {
     }
     val shown: Set<Decor> = g.placedDecor.toMutableSet().also { set ->
         trying?.let { t ->
-            if (t.slot == DecorSlot.DINDING || t.slot == DecorSlot.KARPET) set.removeAll { it.slot == t.slot }
+            if (t.slot == DecorSlot.DINDING || t.slot == DecorSlot.KARPET || t.slot == DecorSlot.RUMAH) set.removeAll { it.slot == t.slot }
             set.add(t)
         }
     }
@@ -212,7 +212,7 @@ internal fun DecorShop(g: Game, onChange: () -> Unit) {
     val slots = when (room) {
         0 -> listOf(DecorSlot.DINDING, DecorSlot.KARPET, DecorSlot.PERABOT)
         1 -> listOf(DecorSlot.DAPUR)
-        else -> listOf(DecorSlot.HALAMAN)
+        else -> listOf(DecorSlot.RUMAH, DecorSlot.HALAMAN)
     }
     val groups: List<Theme?> = listOf<Theme?>(null) + Theme.entries
     for (t in groups) {
@@ -357,6 +357,35 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
                 Sound.musicOn = g.musicOn
                 if (g.musicOn) Sound.startMusic() else Sound.stopMusic()
                 onChange()
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
+        PixelText("LAGU", size = 17, color = Pal.yellow)
+        PixelText("Lengkapi satu tema = lagu baru.", size = 12, color = Pal.grey)
+        Spacer(Modifier.height(6.dp))
+        val songs: List<Pair<String, String>> =
+            listOf("" to "Lagu biasa") + Theme.entries.filter { it in g.themeSets }.map { it.name to it.label }
+        for ((key, label) in songs) {
+            val on = g.music == key
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 3.dp)
+                    .pixelPanel(if (on) Color(0xFFFFF0B3) else Pal.panel)
+                    .padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PixelText(label, size = 15, modifier = Modifier.weight(1f))
+                PixelButton("Dengar", Pal.blue) { Sound.preview(key) }
+                Spacer(Modifier.width(6.dp))
+                PixelButton(if (on) "Dipakai" else "Pakai", if (on) Pal.grey else Pal.mint, enabled = !on) {
+                    Sound.stopPreview()
+                    g.music = key
+                    Sound.setMusic(key)
+                    Sound.play(Sfx.TAP)
+                    onChange()
+                }
             }
         }
 

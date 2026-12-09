@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -358,34 +359,37 @@ internal fun DrawScope.drawFrontYard(g: Game, now: Long, px: Float, hasMail: Boo
     r(0, 46, 128, 1, if (dry) Color(0xFFDAD69A) else Color(0xFFA6DFA2))
     for (x in 0 until 128 step 9) r(x + (x % 4), 60 + (x % 5), 1, 2, if (dry) Color(0xFFA8A060) else Color(0xFF5FAF63))
 
-    // house
-    r(14, 22, 54, 26, Pal.outline)
-    r(15, 23, 52, 25, Color(0xFFFFE9C7))
-    for (y in 26 until 48 step 4) r(15, y, 52, 0.6f, Color(0xFFF3D7AE))
-    // roof (stepped)
-    for (k in 0 until 8) {
-        val w = 62 - k * 7
-        r(41 - w / 2f, 21 - k * 2, w, 2.2f, if (k % 2 == 0) Color(0xFFE84A5F) else Color(0xFFD13E52))
-    }
-    r(10, 21, 62, 1, Pal.outline)
-    r(52, 6, 6, 10, Pal.outline)
-    r(53, 7, 4, 9, Color(0xFFB0603C))
-    // door with a heart window and knob
-    r(35, 31, 12, 17, Pal.outline)
-    r(36, 32, 10, 16, Color(0xFF8B5E3C))
-    r(37, 33, 8, 1, Color(0xFFA9774E))
-    r(44, 40, 1, 1, Color(0xFFFFD23F))
-    drawHeart(38.5f * s, 35f * s, s)
-    // windows (lit at night) with curtains
-    for (wx in listOf(19, 52)) {
-        r(wx, 28, 11, 9, Pal.outline)
-        r(wx + 1, 29, 9, 7, if (night) Color(0xFFFFE27A) else Color(0xFF9ED3F7))
-        r(wx + 1, 29, 2, 7, Color(0xFFFF8FA3))
-        r(wx + 8, 29, 2, 7, Color(0xFFFF8FA3))
-        r(wx + 5, 29, 1, 7, Pal.outline)
-        r(wx - 1, 37, 13, 1.5f, Color(0xFF8B5E3C))
-        // flower box
-        for (f in 0 until 4) r(wx + 1 + f * 2.6f, 35.5f, 1.4f, 1.4f, if (f % 2 == 0) Color(0xFFE84A5F) else Color(0xFFFFD23F))
+    // house: a themed one if placed, else the cosy default
+    if (!drawThemedHouse(placed, px, now, night)) {
+        // house
+        r(14, 22, 54, 26, Pal.outline)
+        r(15, 23, 52, 25, Color(0xFFFFE9C7))
+        for (y in 26 until 48 step 4) r(15, y, 52, 0.6f, Color(0xFFF3D7AE))
+        // roof (stepped)
+        for (k in 0 until 8) {
+            val w = 62 - k * 7
+            r(41 - w / 2f, 21 - k * 2, w, 2.2f, if (k % 2 == 0) Color(0xFFE84A5F) else Color(0xFFD13E52))
+        }
+        r(10, 21, 62, 1, Pal.outline)
+        r(52, 6, 6, 10, Pal.outline)
+        r(53, 7, 4, 9, Color(0xFFB0603C))
+        // door with a heart window and knob
+        r(35, 31, 12, 17, Pal.outline)
+        r(36, 32, 10, 16, Color(0xFF8B5E3C))
+        r(37, 33, 8, 1, Color(0xFFA9774E))
+        r(44, 40, 1, 1, Color(0xFFFFD23F))
+        drawHeart(38.5f * s, 35f * s, s)
+        // windows (lit at night) with curtains
+        for (wx in listOf(19, 52)) {
+            r(wx, 28, 11, 9, Pal.outline)
+            r(wx + 1, 29, 9, 7, if (night) Color(0xFFFFE27A) else Color(0xFF9ED3F7))
+            r(wx + 1, 29, 2, 7, Color(0xFFFF8FA3))
+            r(wx + 8, 29, 2, 7, Color(0xFFFF8FA3))
+            r(wx + 5, 29, 1, 7, Pal.outline)
+            r(wx - 1, 37, 13, 1.5f, Color(0xFF8B5E3C))
+            // flower box
+            for (f in 0 until 4) r(wx + 1 + f * 2.6f, 35.5f, 1.4f, 1.4f, if (f % 2 == 0) Color(0xFFE84A5F) else Color(0xFFFFD23F))
+        }
     }
     // bushes
     for (bx in listOf(10, 62)) {
@@ -559,6 +563,17 @@ fun MailboxScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     }
     BackHandler { back() }
     Column(Modifier.fillMaxSize()) {
+        val rdNow = reading
+        if (opening == null && rdNow != null) {
+            // reading: the letter sits in the middle of the screen
+            Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+                Column(Modifier.widthIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                    LetterView(g, rdNow, readingSent)
+                }
+            }
+            BackBar { back() }
+            return@Column
+        }
         Column(
             Modifier
                 .weight(1f)
@@ -1162,7 +1177,7 @@ fun WriteLetterScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
                                 Letter("", name, code, text.trim(), sticker, gift, sentAt, sentAt + delayMin * 60_000L, kind.key),
                             )
                             SocialStore.countSent()
-                            SocialStore.addBond(code, 1)
+                            SocialStore.addBond(code, SocialStore.BOND_LETTER)
                             SocialStore.save(ctx)
                             Meta.addXp(g, 3)
                             g.message = "Surat untuk $name dikirim! Tiba ${kind.note} lagi."

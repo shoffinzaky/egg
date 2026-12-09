@@ -56,7 +56,7 @@ object Store {
     }
 
     private fun toJson(g: Game): JSONObject = JSONObject().apply {
-        put("version", 10)
+        put("version", 11)
         put("name", g.name)
         put("species", g.species.name)
         put("trait", g.trait.name)
@@ -182,6 +182,12 @@ object Store {
         put("visitDay", g.visitDay)
         put("visitedToday", JSONArray(g.visitedToday.toList()))
         put("visits", g.visits)
+        put("hostUntil", g.hostUntil)
+        put("visitCount", JSONObject().apply { g.visitCount.forEach { (c, n) -> put(c, n) } })
+        put("music", g.music)
+        put("visitHearts", g.visitHearts)
+        put("twoStepCooks", g.twoStepCooks)
+        put("bestHearts", g.bestHearts)
         put("guestsSeen", JSONArray(g.guestsSeen.toList().takeLast(40)))
         put("album", JSONArray().apply {
             g.album.forEach { ph ->
@@ -374,6 +380,14 @@ object Store {
         visitDay = o.optLong("visitDay", 0L)
         o.optJSONArray("visitedToday")?.let { arr -> for (i in 0 until arr.length()) visitedToday.add(arr.optString(i)) }
         visits = o.optInt("visits", 0)
+        hostUntil = o.optLong("hostUntil", 0L)
+        val vc = o.optJSONObject("visitCount")
+        if (vc != null) vc.keys().forEach { c -> visitCount[c] = vc.optInt(c, 0) }
+        else visitedToday.forEach { c -> visitCount[c] = 1 }
+        music = o.optString("music", "")
+        visitHearts = o.optInt("visitHearts", 0)
+        twoStepCooks = o.optInt("twoStepCooks", 0)
+        bestHearts = o.optInt("bestHearts", 0)
         o.optJSONArray("guestsSeen")?.let { arr -> for (i in 0 until arr.length()) guestsSeen.add(arr.optString(i)) }
         o.optJSONArray("album")?.let { arr ->
             for (i in 0 until arr.length()) {

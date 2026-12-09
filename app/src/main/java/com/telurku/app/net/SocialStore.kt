@@ -106,8 +106,27 @@ object SocialStore {
         bond[friendCode] = (bond[friendCode] ?: 0) + n
     }
 
+    // closeness points: a letter 2, a visit (either way) 3
+    const val BOND_LETTER = 2
+    const val BOND_VISIT = 3
+    private val HEART_AT = listOf(3, 8, 15, 25, 40)
+    val TITLES = listOf("Kenalan", "Teman", "Teman Baik", "Akrab", "Sahabat", "Sahabat Sejati")
+
     /** 0..5 hearts. */
-    fun hearts(friendCode: String): Int = ((bond[friendCode] ?: 0) / 3).coerceAtMost(5)
+    fun hearts(friendCode: String): Int {
+        val p = bond[friendCode] ?: 0
+        return HEART_AT.count { p >= it }
+    }
+
+    fun title(friendCode: String): String = TITLES[hearts(friendCode)]
+
+    /** Points still needed for the next heart, 0 at five hearts. */
+    fun toNextHeart(friendCode: String): Int {
+        val p = bond[friendCode] ?: 0
+        return HEART_AT.firstOrNull { it > p }?.let { it - p } ?: 0
+    }
+
+    fun bestHearts(): Int = bond.keys.maxOfOrNull { hearts(it) } ?: 0
 
     fun keep(list: MutableList<Letter>, l: Letter) {
         list.add(0, l)
