@@ -174,6 +174,7 @@ Skala kecil, Firebase tetap dipakai, update kecil sesuai keinginan pengguna.
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 29 | 0c7edde | sukses | v0.16 (gerigi, kebun detail, lagu tenang). APK 2,42 MB; ukuran sama dengan build 27-28 karena APK diratakan per blok 4 KB (isi sudah dicek: string baru ada di dex). |
 | 28 | 778e497 | sukses | v0.15 (masakan daerah, bahan baru). APK 2,42 MB. |
 | 27 | 2ff28e4 | sukses | v0.14.1 (nama masakan polos, Chikuro). APK 2,42 MB. |
 | 26 | 78945b1 | sukses | **v0.14** (arah baru: menu 4 tombol, kunci per level, Tugas + Teka-teki Rasa, selera pet, Buku Resep + Peta Nusantara + Kuis Rasa, cadangan cloud, notifikasi per jenis, kartu Tentang). APK 2,42 MB. |
