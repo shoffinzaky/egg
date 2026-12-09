@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.telurku.app.game.Crop
 import com.telurku.app.game.Decor
 import com.telurku.app.game.Engine
+import com.telurku.app.game.Facts
 import com.telurku.app.game.Food
 import com.telurku.app.game.FoodKind
 import com.telurku.app.game.Game
