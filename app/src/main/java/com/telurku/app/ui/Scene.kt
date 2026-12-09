@@ -14,6 +14,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.telurku.app.game.Decor
+import com.telurku.app.game.DecorSlot
+import com.telurku.app.game.Theme
 import com.telurku.app.game.Engine
 import com.telurku.app.game.GameEvent
 import com.telurku.app.game.Meta
@@ -400,10 +402,14 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
     }
     drawThemeFurniture2(placed, px, now)
 
+    // a themed room gets its own hanging decoration instead of the event lights and flags
+    val roomTheme = themeIn(placed, DecorSlot.DINDING)
+    if (roomTheme != null) drawThemeTopper(roomTheme, SCENE_W.toFloat(), px, now)
+
     // decorations for today's event
     val event = Engine.eventAt(now)
     when (event) {
-        GameEvent.KEMERDEKAAN -> {
+        GameEvent.KEMERDEKAAN -> if (roomTheme == null) {
             drawRect(Pal.outline, Offset(0f, 1 * px), Size(SCENE_W * px, px * 0.4f))
             for (i in 0 until 16) {
                 val c = if (i % 2 == 0) Color(0xFFE84A5F) else Color.White
@@ -414,9 +420,11 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
         GameEvent.LIBURAN, GameEvent.TAHUN_BARU -> {
             val colors = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF7FC8F8))
             val blink = ((now / 600) % 2).toInt()
-            drawRect(Color(0xFF3E9A52), Offset(0f, 1.5f * px), Size(SCENE_W * px, px * 0.4f))
-            for (i in 0 until 16) {
-                drawRect(colors[(i + blink) % 4], Offset((i * 4 + 1) * px, 2 * px), Size(px, px))
+            if (roomTheme == null) {
+                drawRect(Color(0xFF3E9A52), Offset(0f, 1.5f * px), Size(SCENE_W * px, px * 0.4f))
+                for (i in 0 until 16) {
+                    drawRect(colors[(i + blink) % 4], Offset((i * 4 + 1) * px, 2 * px), Size(px, px))
+                }
             }
             if (event == GameEvent.TAHUN_BARU) {
                 for (i in 0 until 10) {
@@ -429,6 +437,14 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
         else -> Unit
     }
 }
+
+/**
+ * The style theme of one part of the house: the theme of the placed wall, bathroom, etc.
+ * For many-item slots (kitchen) the theme with the most placed items wins.
+ */
+internal fun themeIn(placed: Set<Decor>, slot: DecorSlot): Theme? =
+    placed.filter { it.slot == slot }.mapNotNull { it.theme }
+        .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
 
 /** Theme wallpapers, painted over the plain wall. */
 private fun DrawScope.drawThemeWall(placed: Set<Decor>, px: Float, now: Long) {

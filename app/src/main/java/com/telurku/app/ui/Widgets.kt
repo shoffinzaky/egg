@@ -214,6 +214,7 @@ fun PixelButton(
     textSize: Int = 13,
     badge: Boolean = false,
     padH: Dp = 10.dp,
+    locked: Boolean = false,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -235,6 +236,11 @@ fun PixelButton(
                 drawRect(bottom, Offset(o, size.height - o - b), Size(size.width - 2 * o, b))
                 drawRect(bottom, Offset(size.width - o - b, o), Size(b, size.height - 2 * o))
                 if (pressed) drawRect(Color(0x22000000), Offset(o, o), Size(size.width - 2 * o, size.height - 2 * o))
+                if (locked) {
+                    // small padlock in the top-right corner: this menu opens at a higher level
+                    val lp = 1.8f.dp.toPx()
+                    drawSprite(LOCK, LOCK_PAL, size.width - o - 1.dp.toPx() - 7 * lp, o + 1.dp.toPx(), lp)
+                }
                 if (badge) {
                     val d = 9.dp.toPx()
                     drawRect(Pal.outline, Offset(size.width - d - o + 2.dp.toPx(), o - 2.dp.toPx()), Size(d, d))
@@ -253,6 +259,19 @@ fun PixelButton(
         PixelText(label, size = textSize, color = Pal.ink, center = true)
     }
 }
+
+/** A small padlock drawn on locked buttons. */
+val LOCK = listOf(
+    "..ooo..",
+    ".oEEEo.",
+    ".oE.Eo.",
+    "ooooooo",
+    "oyYYYyo",
+    "oyyoyyo",
+    "oyyoyyo",
+    "ooooooo",
+)
+val LOCK_PAL = mapOf('o' to Pal.outline, 'E' to Color(0xFFC9C2D3), 'y' to Color(0xFFE0A82E), 'Y' to Color(0xFFFFE27A))
 
 private val GEAR = listOf(
     "....ooo....",

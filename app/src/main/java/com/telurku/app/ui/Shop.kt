@@ -150,7 +150,7 @@ internal fun AccessoryShop(g: Game, onChange: () -> Unit) {
                         Engine.wear(g, a)
                         onChange()
                     }
-                    else -> PixelButton("Beli", Pal.yellow, enabled = open && g.coins >= a.price) {
+                    else -> PixelButton("Beli", Pal.yellow, enabled = open && g.coins >= a.price, locked = !open) {
                         if (Engine.buy(g, a)) {
                             Sound.play(Sfx.BUY)
                             trying = null
@@ -170,7 +170,7 @@ internal fun AccessoryShop(g: Game, onChange: () -> Unit) {
 @Composable
 internal fun DecorShop(g: Game, onChange: () -> Unit) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var room by remember { mutableStateOf(0) }       // 0 bedroom, 1 kitchen, 2 front yard
+    var room by remember { mutableStateOf(0) }       // 0 bedroom, 1 kitchen, 2 bathroom, 3 front yard
     var trying by remember { mutableStateOf<Decor?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -180,15 +180,16 @@ internal fun DecorShop(g: Game, onChange: () -> Unit) {
     }
     val shown: Set<Decor> = g.placedDecor.toMutableSet().also { set ->
         trying?.let { t ->
-            if (t.slot == DecorSlot.DINDING || t.slot == DecorSlot.KARPET || t.slot == DecorSlot.RUMAH) set.removeAll { it.slot == t.slot }
+            if (t.slot.single) set.removeAll { it.slot == t.slot }
             set.add(t)
         }
     }
 
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        PixelButton("Kamar", if (room == 0) Pal.mint else Pal.grey, Modifier.weight(1f)) { room = 0; trying = null }
-        PixelButton("Dapur", if (room == 1) Pal.mint else Pal.grey, Modifier.weight(1f)) { room = 1; trying = null }
-        PixelButton("Halaman", if (room == 2) Pal.mint else Pal.grey, Modifier.weight(1f), padH = 2.dp) { room = 2; trying = null }
+        PixelButton("Kamar", if (room == 0) Pal.mint else Pal.grey, Modifier.weight(1f), textSize = 11, padH = 2.dp) { room = 0; trying = null }
+        PixelButton("Dapur", if (room == 1) Pal.mint else Pal.grey, Modifier.weight(1f), textSize = 11, padH = 2.dp) { room = 1; trying = null }
+        PixelButton("Mandi", if (room == 2) Pal.mint else Pal.grey, Modifier.weight(1f), textSize = 11, padH = 2.dp) { room = 2; trying = null }
+        PixelButton("Halaman", if (room == 3) Pal.mint else Pal.grey, Modifier.weight(1f), textSize = 11, padH = 2.dp) { room = 3; trying = null }
     }
     Spacer(Modifier.height(6.dp))
     Box(Modifier.fillMaxWidth().pixelBorder()) {
@@ -198,6 +199,9 @@ internal fun DecorShop(g: Game, onChange: () -> Unit) {
                 val px = size.width / KIT_W
                 drawKitchen(shown, now, px)
                 drawStovePot(now, px, emptyList(), -1f)
+            }
+            2 -> Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(BATH_W / BATH_H)) {
+                drawBathPreview(shown, now, size.width / BATH_W)
             }
             else -> Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 34f)) {
                 drawFrontYard(g, now, size.width / 64f, false, shown)
@@ -212,6 +216,7 @@ internal fun DecorShop(g: Game, onChange: () -> Unit) {
     val slots = when (room) {
         0 -> listOf(DecorSlot.DINDING, DecorSlot.KARPET, DecorSlot.PERABOT)
         1 -> listOf(DecorSlot.DAPUR)
+        2 -> listOf(DecorSlot.MANDI)
         else -> listOf(DecorSlot.RUMAH, DecorSlot.HALAMAN)
     }
     val groups: List<Theme?> = listOf<Theme?>(null) + Theme.entries
@@ -260,7 +265,7 @@ internal fun DecorShop(g: Game, onChange: () -> Unit) {
                 when {
                     placed -> PixelButton("Lepas", Pal.pink) { Engine.unplace(g, d); onChange() }
                     owned -> PixelButton("Pasang", Pal.mint) { Engine.place(g, d); onChange() }
-                    else -> PixelButton("Beli", Pal.yellow, enabled = open && g.coins >= d.price) {
+                    else -> PixelButton("Beli", Pal.yellow, enabled = open && g.coins >= d.price, locked = !open) {
                         if (Engine.buyDecor(g, d)) {
                             Sound.play(Sfx.BUY)
                             if (trying == d) trying = null

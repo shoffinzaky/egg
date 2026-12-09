@@ -24,6 +24,10 @@ enum class DecorSlot(val label: String) {
     DAPUR("Hiasan dapur"),
     HALAMAN("Hiasan halaman"),
     RUMAH("Rumah (pilih satu)"),
+    MANDI("Kamar mandi (pilih satu)");
+
+    /** Only one item of this kind is placed at a time (placing one replaces the other). */
+    val single: Boolean get() = this == DINDING || this == KARPET || this == RUMAH || this == MANDI
 }
 
 /** Style sets in the shop. Each item is bought on its own; a full set gives a bonus. */
@@ -107,6 +111,16 @@ enum class Decor(val label: String, val slot: DecorSlot, val price: Int, val des
     RUMAH_JOGLO("Rumah Joglo", DecorSlot.RUMAH, 480, "Rumah adat Jawa.", Theme.NUSANTARA),
     RUMAH_KERANG("Rumah Kerang", DecorSlot.RUMAH, 500, "Rumah dari kerang raksasa.", Theme.LAUT),
     RUMAH_PERMEN("Rumah Permen", DecorSlot.RUMAH, 520, "Atap biskuit, pintu cokelat.", Theme.PERMEN),
+
+    // v17: a whole bathroom in each theme (pick one)
+    MANDI_KLASIK("Kamar Mandi Klasik", DecorSlot.MANDI, 160, "Ubin hitam putih dan cermin emas.", Theme.KLASIK),
+    MANDI_TROPIS("Kamar Mandi Tropis", DecorSlot.MANDI, 170, "Dinding bambu dan lantai kerikil.", Theme.TROPIS),
+    MANDI_KERAJAAN("Kamar Mandi Kerajaan", DecorSlot.MANDI, 200, "Batu kastil dan lantai marmer.", Theme.KERAJAAN),
+    MANDI_MASA_DEPAN("Kamar Mandi Masa Depan", DecorSlot.MANDI, 220, "Panel putih bergaris neon.", Theme.MASA_DEPAN),
+    MANDI_ANGKASA("Kamar Mandi Angkasa", DecorSlot.MANDI, 240, "Jendela bulat ke luar angkasa.", Theme.ANGKASA),
+    MANDI_NUSANTARA("Kamar Mandi Nusantara", DecorSlot.MANDI, 250, "Batik, ukiran kayu, dan gentong.", Theme.NUSANTARA),
+    MANDI_LAUT("Kamar Mandi Bawah Laut", DecorSlot.MANDI, 260, "Mozaik ikan dan gelembung.", Theme.LAUT),
+    MANDI_PERMEN("Kamar Mandi Permen", DecorSlot.MANDI, 280, "Garis permen dan cermin lolipop.", Theme.PERMEN),
 }
 
 enum class Weather(val label: String) { CERAH("Cerah"), BERAWAN("Berawan"), HUJAN("Hujan") }

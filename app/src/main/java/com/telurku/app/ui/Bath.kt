@@ -29,14 +29,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import com.telurku.app.game.Decor
+import com.telurku.app.game.DecorSlot
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Game
 import com.telurku.app.game.Stage
 import kotlin.math.hypot
 import kotlin.math.sin
 
-private const val BATH_W = 64f
-private const val BATH_H = 40f
+internal const val BATH_W = 64f
+internal const val BATH_H = 40f
 private const val SOAP_GOAL = 26
 private const val PET_X = 24f
 private const val PET_TOP = 12f
@@ -142,7 +144,7 @@ fun BathPanel(g: Game, now: Long, onChange: () -> Unit) {
                 }
         ) {
             val px = size.width / BATH_W
-            drawBathroom(now, px)
+            drawBathRoom(g.placedDecor, now, px)
             if (canBathe || step == BathStep.DONE) {
                 drawBathPet(g, now, px, step, bubbles, dried, doneAt)
             }
@@ -206,7 +208,22 @@ fun BathPanel(g: Game, now: Long, onChange: () -> Unit) {
     Spacer(Modifier.height(16.dp))
 }
 
-private fun DrawScope.drawBathroom(now: Long, px: Float) {
+/** The bathroom background: themed when a theme bathroom is placed, with its hanging decoration on top. */
+internal fun DrawScope.drawBathRoom(placed: Set<Decor>, now: Long, px: Float) {
+    val theme = themeIn(placed, DecorSlot.MANDI)
+    if (theme != null) {
+        drawThemedBathroom(theme, now, px)
+        drawThemeTopper(theme, BATH_W, px, now)
+    } else drawPlainBathroom(now, px)
+}
+
+/** The empty bathroom with the tub, for the decoration shop. */
+internal fun DrawScope.drawBathPreview(placed: Set<Decor>, now: Long, px: Float) {
+    drawBathRoom(placed, now, px)
+    drawTubFront(px, now, BathStep.IDLE)
+}
+
+private fun DrawScope.drawPlainBathroom(now: Long, px: Float) {
     // tiled wall
     drawRect(Color(0xFFCFEFF5), Offset.Zero, Size(BATH_W * px, 30 * px))
     for (y in 0 until 30 step 5) for (x in 0 until 64 step 5) {

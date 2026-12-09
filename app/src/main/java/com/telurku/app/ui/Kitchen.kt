@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.telurku.app.game.Crop
 import com.telurku.app.game.Decor
+import com.telurku.app.game.DecorSlot
 import com.telurku.app.game.Engine
 import com.telurku.app.game.Facts
 import com.telurku.app.game.Feature
@@ -173,6 +174,7 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
                             else -> Pal.grey
                         },
                         Modifier.fillMaxWidth(), textSize = 12, padH = 2.dp, badge = i == 4 && bookBadge && tab != 4,
+                        locked = locked,
                     ) {
                         if (locked) {
                             Sound.play(Sfx.WRONG)
@@ -180,11 +182,6 @@ fun KitchenPanel(g: Game, now: Long, onChange: () -> Unit) {
                         } else {
                             Sound.play(Sfx.TAP)
                             tab = i
-                        }
-                    }
-                    if (locked) {
-                        Canvas(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp).size(12.dp)) {
-                            drawSprite(LOCK_ART, LOCK_PAL, 0f, 0f, size.width / 7f)
                         }
                     }
                 }
@@ -232,16 +229,6 @@ private const val TAB_MIX = 2
 private const val TAB_FRIDGE = 3
 
 /** A small padlock for locked tabs (7x7). */
-private val LOCK_ART = listOf(
-    "..ooo..",
-    ".o...o.",
-    ".o...o.",
-    "ooooooo",
-    "oyyoyyo",
-    "oyyoyyo",
-    "ooooooo",
-)
-private val LOCK_PAL = mapOf('o' to Pal.outline, 'y' to Pal.yellow)
 
 /** Feeding happens in the kitchen: every food the pet can eat now, with the stock in the fridge. */
 @Composable
@@ -748,6 +735,7 @@ fun DrawScope.drawKitchen(placed: Set<Decor>, now: Long, px: Float, fill: Float 
     }
 
     drawThemeKitchen2(placed, px, now)
+    themeIn(placed, DecorSlot.DAPUR)?.let { drawThemeTopper(it, KIT_W, px, now) }
 
     // hanging lamp over the stove
     if (Decor.LAMPU_GANTUNG in placed) {

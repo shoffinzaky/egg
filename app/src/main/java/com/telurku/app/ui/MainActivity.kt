@@ -556,7 +556,7 @@ private fun BedroomPanel(
                         PixelButton(
                             if (open) label else "$name\nLv $need",
                             if (open) colors[r * 3 + c] else Color(0xFF8A80A0),
-                            Modifier.weight(1f),
+                            Modifier.weight(1f), locked = !open,
                         ) {
                             if (open) {
                                 picking = false
@@ -588,7 +588,7 @@ private fun BedroomPanel(
                 val books = Meta.open(g, Feature.BUKU)
                 PixelButton(
                     if (books) "Buku" else "Buku\nLv ${Feature.BUKU.level}",
-                    if (books) Pal.orange else Color(0xFF8A80A0), Modifier.weight(1f),
+                    if (books) Pal.orange else Color(0xFF8A80A0), Modifier.weight(1f), locked = !books,
                 ) {
                     if (books) { Sound.play(Sfx.TAP); go(Screen.PUSTAKA) }
                     else { Sound.play(Sfx.WRONG); Toast.show(Meta.lockedText(Feature.BUKU)) }

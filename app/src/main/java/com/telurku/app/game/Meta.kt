@@ -211,6 +211,7 @@ object Meta {
 
     fun buyOffer(g: Game, o: Offer): Boolean {
         if (owns(g, o)) return false
+        if (!themeOpen(g, o.theme)) { g.message = "${o.label} terbuka di Level ${o.theme?.level}."; return false }
         if (g.coins < o.price) { g.message = "Koinnya kurang. ${o.label} harganya ${o.price} koin."; return false }
         g.coins -= o.price
         val day = today(System.currentTimeMillis())

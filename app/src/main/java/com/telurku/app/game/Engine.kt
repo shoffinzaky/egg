@@ -546,7 +546,7 @@ object Engine {
     /** Puts a decoration in the room. Walls and rugs replace the one already there. */
     fun place(g: Game, d: Decor) {
         if (d !in g.ownedDecor) return
-        if (d.slot == DecorSlot.DINDING || d.slot == DecorSlot.KARPET || d.slot == DecorSlot.RUMAH) g.placedDecor.removeAll { it.slot == d.slot }
+        if (d.slot.single) g.placedDecor.removeAll { it.slot == d.slot }
         g.placedDecor.add(d)
         g.message = "${d.label} dipasang."
     }

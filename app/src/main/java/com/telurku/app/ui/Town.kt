@@ -90,6 +90,7 @@ fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) 
                     if (shown == i) Pal.yellow else if (open) Pal.grey else Color(0xFF8A80A0), Modifier.weight(1f),
                     enabled = !away || i == TOWN_TRIPS, textSize = 11, padH = 2.dp,
                     badge = i == TOWN_FRIENDS && open && com.telurku.app.net.Social.requests.isNotEmpty(),
+                    locked = !open,
                 ) {
                     when {
                         !open && f != null -> { Sound.play(Sfx.WRONG); Toast.show(Meta.lockedText(f)) }
@@ -204,7 +205,7 @@ private fun Supermarket(g: Game, now: Long, onChange: () -> Unit) {
                 PixelButton(
                     if (open) label else "$label · Lv ${need?.level}",
                     if (sub == i) Pal.mint else if (open) Pal.grey else Color(0xFF8A80A0),
-                    Modifier.weight(1f), textSize = 12, padH = 2.dp,
+                    Modifier.weight(1f), textSize = 12, padH = 2.dp, locked = !open,
                 ) {
                     if (open) { Sound.play(Sfx.TAP); sub = i }
                     else if (need != null) { Sound.play(Sfx.WRONG); Toast.show(Meta.lockedText(need)) }
@@ -711,6 +712,15 @@ private fun OfferRow(g: Game, o: Offer, now: Long, onChange: () -> Unit) {
                         outfit = if (acc.outfit) acc else null,
                     )
                 }
+            } else if (decor != null && decor.slot == DecorSlot.MANDI) {
+                Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(BATH_W / BATH_H)) {
+                    drawBathPreview(g.placedDecor + decor, now, size.width / BATH_W)
+                }
+            } else if (decor != null && (decor.slot == DecorSlot.RUMAH || decor.slot == DecorSlot.HALAMAN)) {
+                val shown = g.placedDecor.filter { decor.slot == DecorSlot.HALAMAN || it.slot != decor.slot }.toSet() + decor
+                Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(64f / 34f)) {
+                    drawFrontYard(g, now, size.width / 64f, false, shown)
+                }
             } else if (decor != null && decor.slot == DecorSlot.DAPUR) {
                 Canvas(Modifier.clipToBounds().fillMaxWidth().aspectRatio(KIT_W / KIT_H)) {
                     drawKitchen(g.placedDecor + decor, now, size.width / KIT_W)
@@ -729,6 +739,9 @@ private fun OfferRow(g: Game, o: Offer, now: Long, onChange: () -> Unit) {
                 decor?.slot == DecorSlot.DINDING -> "Dinding kamar"
                 decor?.slot == DecorSlot.KARPET -> "Karpet kamar"
                 decor?.slot == DecorSlot.DAPUR -> "Hiasan dapur"
+                decor?.slot == DecorSlot.MANDI -> "Kamar mandi"
+                decor?.slot == DecorSlot.RUMAH -> "Rumah"
+                decor?.slot == DecorSlot.HALAMAN -> "Hiasan halaman"
                 else -> "Perabot kamar"
             }
             PixelText("$kind · Tema ${theme?.label ?: "-"}", size = 11, color = Color(0xFF7A6A8A))
@@ -742,7 +755,7 @@ private fun OfferRow(g: Game, o: Offer, now: Long, onChange: () -> Unit) {
         }
         if (!sold) {
             Spacer(Modifier.width(6.dp))
-            PixelButton("Beli", Pal.yellow, enabled = g.coins >= o.price) {
+            PixelButton("Beli", Pal.yellow, enabled = g.coins >= o.price && Meta.themeOpen(g, theme), locked = !Meta.themeOpen(g, theme)) {
                 Sound.play(if (Meta.buyOffer(g, o)) Sfx.BUY else Sfx.WRONG)
                 onChange()
             }
