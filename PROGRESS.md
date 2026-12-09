@@ -172,6 +172,8 @@ Skala kecil, Firebase tetap dipakai, update kecil sesuai keinginan pengguna.
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 26 | 78945b1 | sukses | **v0.14** (arah baru: menu 4 tombol, kunci per level, Tugas + Teka-teki Rasa, selera pet, Buku Resep + Peta Nusantara + Kuis Rasa, cadangan cloud, notifikasi per jenis, kartu Tentang). APK 2,42 MB. |
+| 25 | 467bc9f | gagal | Teks tab Kota terpotong baris (`"$label` + baris baru) di Town.kt. Satu-satunya error. |
 | 24 | a7c1eae | sukses | **v0.13** (masukan panjang 2026-12-09: resep 2 langkah, masakan Nusantara + fakta unik, gambar makanan detail, rumah & lagu tema, 3 tema baru, keakraban teman, pesan krem, buku bergambar). APK 2,37 MB. |
 | 23 | 9e95ea8 | gagal | v0.13: `import com.telurku.app.game.Facts` lupa di Kitchen.kt. Satu-satunya error. |
 | 22 | 0e4c684 | sukses | **v0.12** (main ke rumah teman: pet pergi 1 jam, muncul di kamar teman, pulang bawa oleh-oleh + foto). APK 2,29 MB. Lolos pada percobaan pertama. |
