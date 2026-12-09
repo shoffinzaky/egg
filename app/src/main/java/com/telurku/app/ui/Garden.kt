@@ -405,8 +405,7 @@ private fun SeedPicker(g: Game, now: Long, onPick: (Crop) -> Unit) {
             val realSec = c.growMinutes * 60L / factor
             Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.clipToBounds().padding(end = 6.dp).width(30.dp).height(30.dp)) {
-                    val (art, pal) = CropArt.ripe(c)
-                    drawSprite(art, pal, 0f, 0f, size.width / 8f)
+                    drawSprite(CropArt3.ripe(c), CropArt3.PAL, 0f, 0f, size.width / 12f)
                 }
                 val open = Meta.level(g) >= c.level
                 val inSeason = c.season == null || c.season == season
@@ -574,15 +573,16 @@ private fun DrawScope.drawGarden(
 
         val crop = plot.crop
         if (crop != null) {
-            val (art, pal) = when {
-                plot.ready -> CropArt.ripe(crop)
-                plot.progress >= 0.6 -> CropArt.GROWING to CropArt.PAL
-                plot.progress >= 0.25 -> CropArt.SPROUT to CropArt.PAL
-                else -> CropArt.SEED to CropArt.PAL
+            // detailed 12x12 plant at 0.8 scale, standing in the bed
+            val art = when {
+                plot.ready -> CropArt3.ripe(crop)
+                plot.progress >= 0.6 -> CropArt3.growing(crop)
+                plot.progress >= 0.25 -> CropArt3.SPROUT
+                else -> CropArt3.SEED
             }
-            val sway = (sin(now / 520.0 + i) * 0.35).toFloat()
+            val sway = (sin(now / 520.0 + i) * 0.3).toFloat()
             val pop = if (plot.ready) (sin(now / 260.0 + i) * 0.4).toFloat() else 0f
-            drawSprite(art, pal, (x + 2.5f + sway) * px, (top - 6 + pop) * px, px)
+            drawSprite(art, CropArt3.PAL, (x + 1.7f + sway) * px, (top - 6.4f + pop) * px, px * 0.8f)
             if (plot.ready) {
                 for (k in 0 until 3) {
                     val ph = ((now / 180 + k * 5 + i * 2) % 10).toInt()

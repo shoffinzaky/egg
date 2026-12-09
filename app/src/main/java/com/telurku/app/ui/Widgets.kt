@@ -3,6 +3,7 @@ package com.telurku.app.ui
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -250,6 +251,43 @@ fun PixelButton(
         contentAlignment = Alignment.Center,
     ) {
         PixelText(label, size = textSize, color = Pal.ink, center = true)
+    }
+}
+
+private val GEAR = listOf(
+    "....ooo....",
+    ".oo.oWo.oo.",
+    ".oWooWooWo.",
+    "..oWWWWWo..",
+    "ooWWoooWWoo",
+    "oWWWo.oWWWo",
+    "ooWWoooWWoo",
+    "..oWWWWWo..",
+    ".oWooWooWo.",
+    ".oo.oWo.oo.",
+    "....ooo....",
+)
+
+/** A square button with a pixel gear: opens the settings. */
+@Composable
+fun GearButton(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    Box(
+        Modifier
+            .size(46.dp)
+            .border(4.dp, Pal.outline)
+            .background(if (pressed) Color(0xFFB8B0C4) else Pal.grey)
+            .clickable(interactionSource = interaction, indication = null) {
+                Sound.play(Sfx.TAP)
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(26.dp)) {
+            val px = size.width / 11f
+            drawSprite(GEAR, mapOf('o' to Pal.outline, 'W' to Color(0xFFF4F1F8)), 0f, if (pressed) px * 0.5f else 0f, px)
+        }
     }
 }
 

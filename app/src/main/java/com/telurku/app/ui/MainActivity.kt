@@ -329,7 +329,7 @@ private fun HomeScreen(
                 }
                 CoinText(g.coins, size = 17)
                 Spacer(Modifier.width(8.dp))
-                PixelButton("Atur", Pal.grey, textSize = 11, padH = 4.dp) { Sound.play(Sfx.TAP); go(Screen.MORE) }
+                GearButton { go(Screen.MORE) }
             }
             Spacer(Modifier.height(6.dp))
             LevelBar(g)

@@ -28,10 +28,13 @@ import androidx.compose.ui.window.Dialog
 const val DEV_IG = "zaaaakyyyy"
 
 /** Key of the latest "Apa yang baru" notes; change it with every update that has notes. */
-const val NEWS_KEY = "v15"
+const val NEWS_KEY = "v16"
 
 /** Short notes shown once after the update. */
 val NEWS_LINES = listOf(
+    "Lagu awal baru yang lebih tenang.",
+    "Tanaman di kebun kini lebih detail, dari tunas sampai panen.",
+    "Pengaturan kini di ikon gerigi.",
     "7 masakan daerah baru: Mie Aceh, Gudeg, Ayam Betutu, Soto Banjar, Tinutuan, Papeda, Se'i.",
     "Bahan baru: Gula Merah, Tepung Ketan, Sagu, Nangka Muda.",
     "Klepon, Pempek, Mochi, dan lainnya kini pakai bahan aslinya.",
@@ -96,10 +99,7 @@ fun AboutCard() {
         PixelText("Dibuat dengan ♥ oleh", size = 12, color = Color(0xFF7A6A8A), center = true)
         PixelText("@$DEV_IG", size = 16, color = Pal.ink, center = true)
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PixelButton("Kirim Saran", Pal.pink, Modifier.weight(1f), padH = 2.dp) { Sound.play(Sfx.TAP); openSuggestion(ctx) }
-            PixelButton("Instagram", Pal.purple, Modifier.weight(1f), padH = 2.dp) { Sound.play(Sfx.TAP); openProfile(ctx) }
-        }
+        PixelButton("Kirim Saran via DM", Pal.pink, Modifier.fillMaxWidth(), padH = 2.dp) { Sound.play(Sfx.TAP); openSuggestion(ctx) }
     }
 }
 

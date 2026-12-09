@@ -58,7 +58,7 @@ object Sound {
     @Volatile var musicName: String = ""
         private set
 
-    private enum class Wave { SQUARE, PULSE, TRIANGLE, SINE, BELL }
+    private enum class Wave { SQUARE, PULSE, TRIANGLE, SINE, BELL, PLUCK }
 
     /**
      * One looping song. Each melody step lasts [beatMs]. One bass note covers [bassEvery] steps;
@@ -82,17 +82,34 @@ object Sound {
     private fun notes(vararg m: Int): List<Double> =
         m.map { if (it <= 0) 0.0 else 440.0 * Math.pow(2.0, (it - 69) / 12.0) }
 
-    // A gentle 8-bar loop (melody over a simple bass), in C major.
-    private val melody = listOf(
-        659.0, 0.0, 784.0, 659.0, 587.0, 0.0, 523.0, 0.0,
-        587.0, 659.0, 587.0, 523.0, 440.0, 0.0, 392.0, 0.0,
-        523.0, 0.0, 659.0, 784.0, 880.0, 0.0, 784.0, 659.0,
-        587.0, 0.0, 659.0, 587.0, 523.0, 0.0, 0.0, 0.0,
+    /**
+     * The default song: a slow, cozy lullaby in F major. A soft music-box pluck with a light echo
+     * over a gently rolling broken-chord bass. F | Am | Bb | C | F | Dm | Bb | C.
+     */
+    private val defaultSong = Song(
+        melody = notes(
+            72, 0, 0, 69, 72, 0, 74, 0,
+            76, 0, 0, 0, 72, 0, 69, 0,
+            74, 0, 0, 70, 74, 0, 77, 0,
+            76, 0, 74, 0, 72, 0, 0, 0,
+            69, 0, 72, 0, 77, 0, 76, 0,
+            74, 0, 0, 72, 69, 0, 0, 0,
+            70, 0, 74, 0, 72, 0, 70, 0,
+            69, 0, 67, 0, 65, 0, 0, 0,
+        ),
+        bass = notes(
+            53, 57, 60, 57,
+            57, 60, 64, 60,
+            58, 62, 65, 62,
+            55, 60, 64, 60,
+            53, 57, 60, 57,
+            50, 57, 62, 57,
+            58, 62, 65, 62,
+            55, 60, 64, 60,
+        ),
+        beatMs = 300, wave = Wave.PLUCK, bassWave = Wave.TRIANGLE,
+        bassEvery = 2, melodyVol = 0.09, bassVol = 0.045, bassHold = true, echo = true,
     )
-    private val bass = listOf(131.0, 131.0, 196.0, 196.0, 175.0, 175.0, 131.0, 131.0)
-
-    /** The original song, sounding exactly as before. */
-    private val defaultSong = Song(melody, bass, 220, Wave.SQUARE, Wave.SQUARE, 4, 0.05, 0.04)
 
     private val songs: Map<String, Song> = mapOf(
         "" to defaultSong,
@@ -306,7 +323,11 @@ object Sound {
         if (freq <= 0.0) return out
         val fade = minOf(n / 4, RATE / 200)
         // bell: decays to about 2% by the end of the note
-        val bellK = if (wave == Wave.BELL) Math.exp(-4.0 / maxOf(1, n)) else 1.0
+        val bellK = when (wave) {
+            Wave.BELL -> Math.exp(-4.0 / maxOf(1, n))
+            Wave.PLUCK -> Math.exp(-2.6 / maxOf(1, n))
+            else -> 1.0
+        }
         var env = 1.0
         for (i in 0 until n) {
             val phase = (i * freq / RATE) % 1.0
@@ -315,6 +336,12 @@ object Sound {
                 Wave.PULSE -> if (phase < 0.25) volume * 1.5 else -volume * 0.5
                 Wave.TRIANGLE -> volume * (1.0 - 4.0 * Math.abs(phase - 0.5))
                 Wave.SINE -> volume * Math.sin(2.0 * Math.PI * phase)
+                // music box: a soft triangle that fades, with a quiet octave shimmer
+                Wave.PLUCK -> {
+                    env *= bellK
+                    val p2 = (i * freq * 2.0 / RATE) % 1.0
+                    volume * env * ((1.0 - 4.0 * Math.abs(phase - 0.5)) + 0.25 * env * Math.sin(2.0 * Math.PI * p2))
+                }
                 Wave.BELL -> {
                     env *= bellK
                     val p2 = (i * freq * 2.76 / RATE) % 1.0

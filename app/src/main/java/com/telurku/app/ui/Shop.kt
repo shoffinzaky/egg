@@ -365,7 +365,7 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onRestore: (Game) -> Unit, onBack:
         PixelText("Lengkapi satu tema = lagu baru.", size = 12, color = Pal.grey)
         Spacer(Modifier.height(6.dp))
         val songs: List<Pair<String, String>> =
-            listOf("" to "Lagu biasa") + Theme.entries.filter { it in g.themeSets }.map { it.name to it.label }
+            listOf("" to "Lagu tenang") + Theme.entries.filter { it in g.themeSets }.map { it.name to it.label }
         for ((key, label) in songs) {
             val on = g.music == key
             Row(
