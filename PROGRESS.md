@@ -176,6 +176,7 @@ Skala kecil, Firebase tetap dipakai, update kecil sesuai keinginan pengguna.
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 31 | 58c22e5 | sukses | v0.18 (ikon kuas per ruangan). APK 2,45 MB (isi dicek). |
 | 30 | f507f01 | sukses | v0.17 (kamar mandi bertema, hiasan atas tema, gembok, bug pedagang). APK 2,45 MB. |
 | 29 | 0c7edde | sukses | v0.16 (gerigi, kebun detail, lagu tenang). APK 2,42 MB; ukuran sama dengan build 27-28 karena APK diratakan per blok 4 KB (isi sudah dicek: string baru ada di dex). |
 | 28 | 778e497 | sukses | v0.15 (masakan daerah, bahan baru). APK 2,42 MB. |
