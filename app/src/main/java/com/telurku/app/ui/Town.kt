@@ -86,8 +86,7 @@ fun TownPanel(g: Game, now: Long, onChange: () -> Unit, tab: Int, setTab: (Int) 
                 val f = need(i)
                 val open = f == null || Meta.open(g, f)
                 PixelButton(
-                    if (open) label else "$label
-Lv ${f?.level}",
+                    if (open) label else "$label\nLv ${f?.level}",
                     if (shown == i) Pal.yellow else if (open) Pal.grey else Color(0xFF8A80A0), Modifier.weight(1f),
                     enabled = !away || i == TOWN_TRIPS, textSize = 11, padH = 2.dp,
                     badge = i == TOWN_FRIENDS && open && com.telurku.app.net.Social.requests.isNotEmpty(),
