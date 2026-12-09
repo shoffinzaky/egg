@@ -823,11 +823,10 @@ object Dish {
         "od....",
     )
     val CHIKURO = listOf(
-        "..q..q..",
-        ".kkkkkk.",
-        "kktkktkk",
-        "ktkktkkt",
-        ".kkkkkk.",
+        ".oo..oo.",
+        "oktookto",
+        "otkootko",
+        ".oo..oo.",
         "owwwwwwo",
         ".oooooo.",
     )

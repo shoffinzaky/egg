@@ -848,19 +848,20 @@ object FoodArt {
         "..oooooooo..",
     )
 
+    // chicken crispy roll: two breaded slices showing the rolled chicken inside
     private val CHIKURO = listOf(
-        ".oooooooooo.",
-        "oKqKKKqKoiio",
-        "okkqkqkkoggo",
-        "ohhhhhhhoiio",
-        ".oooooooooo.",
-        "okiqkookqiko",
-        "oiggiooiggio",
-        "oigGiooigGio",
-        "okiikookiiko",
-        "oooooWWooooo",
+        "............",
+        "..gg....gg..",
+        ".gGLg..gLGg.",
+        ".oooo..oooo.",
+        "oKKKkooKKKko",
+        "oKlbkooKlbko",
+        "okbtkookbtko",
+        "okkhhookkhho",
+        ".oooo..oooo.",
         "oeWWWWWWWWeo",
-        ".oooooooooo.",
+        ".oeeeeeeeeo.",
+        "..oooooooo..",
     )
 
     private val ES_PISANG_IJO = listOf(

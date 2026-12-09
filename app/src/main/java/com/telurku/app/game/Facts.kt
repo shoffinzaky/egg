@@ -52,7 +52,7 @@ object Facts {
         Food.TERONG_BALADO -> "Balado adalah sambal cabai khas Minangkabau, Sumatra Barat."
         Food.CAPCAY -> "Capcay berasal dari bahasa Hokkian cap cai, artinya sepuluh sayur."
         Food.ACAR_TIMUN -> "Acar membuat sayur lebih awet karena direndam cuka. Acar sering menemani nasi goreng dan sate."
-        Food.CHIKURO -> "Chikuro adalah resep rahasia Pulau Cangkang: ayam gulung berisi buncis."
+        Food.CHIKURO -> "Chikuro singkatan dari chicken crispy roll: ayam gulung berbalut tepung roti yang renyah, bergaya jajanan Jepang."
         Food.ES_PISANG_IJO -> "Es pisang ijo khas Makassar, Sulawesi Selatan. Pisangnya dibalut adonan hijau dari daun pandan atau suji."
         Food.DIMSUM -> "Dim sum berasal dari Kanton, Tiongkok, dan biasa dinikmati bersama teh."
         Food.MARTABAK -> "Martabak manis juga disebut terang bulan. Konon asalnya dari Bangka, di sana disebut hok lo pan."
@@ -115,6 +115,7 @@ object Facts {
         Food.PERKEDEL -> listOf("Rasanya gurih dan lembut.", "Bulat pipih, kuning kecokelatan.", "Namanya dari bahasa Belanda.", "Pakai kentang dan telur.")
         Food.CAPCAY -> listOf("Rasanya gurih dan segar.", "Penuh sayur warna-warni.", "Namanya dari bahasa Hokkian.", "Pakai kubis, wortel, dan buncis.")
         Food.PIZZA -> listOf("Rasanya gurih.", "Bulat pipih, dipotong segitiga.", "Asalnya dari Italia.", "Pakai tomat dan keju.")
+        Food.CHIKURO -> listOf("Rasanya gurih dan renyah.", "Bentuknya gulungan, dipotong-potong.", "Gayanya jajanan Jepang.", "Isinya ayam.")
         Food.TAKOYAKI -> listOf("Rasanya gurih.", "Bentuknya bola-bola kecil.", "Asalnya dari Osaka, Jepang.", "Di resepku isinya udang.")
         Food.MOCHI -> listOf("Rasanya manis dan kenyal.", "Bulat, putih, lembut.", "Asalnya dari Jepang.", "Isinya stroberi.")
         Food.DIMSUM -> listOf("Rasanya gurih.", "Kecil-kecil dan dikukus.", "Dari Kanton, Tiongkok.", "Isinya ayam dan udang.")
@@ -135,7 +136,7 @@ object Facts {
         Food.SATE_AYAM -> Region.MADURA
         Food.ES_PISANG_IJO -> Region.MAKASSAR
         Food.PIZZA -> Region.ITALIA
-        Food.TAKOYAKI, Food.MOCHI -> Region.JEPANG
+        Food.TAKOYAKI, Food.MOCHI, Food.CHIKURO -> Region.JEPANG
         Food.DIMSUM, Food.CAPCAY -> Region.TIONGKOK
         Food.SANDWICH -> Region.INGGRIS
         Food.PERKEDEL -> Region.BELANDA
