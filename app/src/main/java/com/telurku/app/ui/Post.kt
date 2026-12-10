@@ -458,84 +458,8 @@ internal fun DrawScope.drawFrontYard(g: Game, now: Long, px: Float, hasMail: Boo
 }
 
 /** Yard decorations bought at the supermarket, drawn with the same half-size pixels as the yard. */
-private fun DrawScope.drawYardDecor(placed: Set<Decor>, now: Long, night: Boolean) {
-    val s = size.width / 128f
-    fun r(x: Number, y: Number, w: Number, h: Number, c: Color) =
-        drawRect(c, Offset(x.toFloat() * s, y.toFloat() * s), Size(w.toFloat() * s + 0.4f, h.toFloat() * s + 0.4f))
-    if (Decor.RUMAH_BURUNG in placed) {
-        r(6, 32, 1.5f, 15, Color(0xFF6B4A2E))
-        r(2, 24, 10, 9, Pal.outline)
-        r(3, 25, 8, 7, Color(0xFFFFD27A))
-        for (k in 0 until 4) r(1 + k, 23 - k, 12 - k * 2, 1, Color(0xFFE84A5F))
-        r(5.5f, 27, 3, 3, Pal.outline)
-        // a little bird hops on the roof now and then
-        val hop = if ((now / 400) % 5 == 0L) 1f else 0f
-        r(8, 17 - hop, 3, 2, Color(0xFF7FC8F8))
-        r(10.5f, 17.5f - hop, 1, 0.8f, Color(0xFFF7A34B))
-        r(9.5f, 17.2f - hop, 0.5f, 0.5f, Pal.outline)
-    }
-    if (Decor.LAMPU_TAMAN in placed) {
-        for (lx in listOf(26f, 54f)) {
-            if (night) r(lx - 3, 38, 7, 7, Color(0x44FFE27A))
-            r(lx, 43, 1.2f, 13, Pal.outline)
-            r(lx - 1.5f, 40, 4.2f, 4, Pal.outline)
-            r(lx - 1, 40.5f, 3.2f, 3, if (night) Color(0xFFFFE27A) else Color(0xFFFFF6E0))
-            r(lx - 2, 39.4f, 5.2f, 1, Pal.outline)
-        }
-    }
-    if (Decor.BANGKU_TAMAN in placed) {
-        r(4, 61, 20, 1.6f, Color(0xFF8B5E3C))
-        r(4, 58, 20, 1.4f, Color(0xFFB0703C))
-        r(4, 59.6f, 20, 0.6f, Pal.outline)
-        r(5, 62.6f, 1.4f, 4, Pal.outline)
-        r(21.6f, 62.6f, 1.4f, 4, Pal.outline)
-    }
-    if (Decor.KOLAM_IKAN in placed) {
-        r(57, 61, 24, 6.5f, Color(0xFF9A8FA8))
-        r(58, 62, 22, 4.5f, Color(0xFF4A9BE8))
-        r(59, 62.4f, 8, 0.8f, Color(0xFF9FD8FF))
-        val fx = 60 + ((now / 120) % 16).toFloat()
-        r(fx, 64, 2.5f, 1.2f, Color(0xFFF7A34B))
-        r(fx - 0.8f, 64.2f, 0.8f, 0.8f, Color(0xFFF7A34B))
-        r(76 - ((now / 170) % 14).toFloat(), 63, 2, 1, Color.White)
-    }
-    if (Decor.AIR_MANCUR in placed) {
-        r(84, 63, 16, 4, Pal.outline)
-        r(85, 63.6f, 14, 2.8f, Color(0xFFDDE3EE))
-        r(86, 63.8f, 12, 1, Color(0xFF7FC8F8))
-        r(91, 57, 2, 6, Color(0xFFC9D2DF))
-        r(89, 57, 6, 1, Color(0xFFC9D2DF))
-        for (k in 0 until 6) {
-            val ph = ((now / 80 + k * 3) % 12) / 12f
-            val dir = if (k % 2 == 0) -1 else 1
-            r(92 + dir * ph * 6, 55 - 6 * ph + 9 * ph * ph, 0.8f, 0.8f, Color(0xFF9FD8FF))
-        }
-    }
-    if (Decor.BUNGA_MATAHARI in placed) {
-        for (k in 0 until 3) {
-            val bx = 110 + k * 6f
-            val sway = (sin(now / 700.0 + k) * 0.6).toFloat()
-            val top = 50f + (k % 2) * 3
-            r(bx + 1, top + 3, 1, 68 - top - 3, Color(0xFF3E9A52))
-            r(bx + 2, top + 8, 2, 1, Color(0xFF5FB46D))
-            r(bx - 1 + sway, top - 1, 5, 5, Color(0xFFFFD23F))
-            r(bx + 0.5f + sway, top + 0.5f, 2, 2, Color(0xFF8B5E3C))
-        }
-    }
-    if (Decor.KINCIR in placed) {
-        val cx = 121f
-        val cy = 38f
-        r(cx - 0.4f, cy, 1, 16, Color(0xFFE4DCEB))
-        val step = ((now / 110) % 4).toInt()
-        val blades = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF7FC8F8), Color(0xFF6BCB77))
-        for (b in 0 until 4) {
-            val k = (b + step) % 4
-            val (dx, dy) = listOf(0 to -1, 1 to 0, 0 to 1, -1 to 0)[k]
-            r(cx - 1 + dx * 2, cy - 1 + dy * 2, 2, 2, blades[b])
-        }
-        r(cx - 0.5f, cy - 0.5f, 1, 1, Pal.outline)
-    }
-}
+private fun DrawScope.drawYardDecor(placed: Set<Decor>, now: Long, night: Boolean) =
+    drawYardDecorArt(placed, size.width / 128f, now, night)   // v22: art in DecorArt.kt
 
 // ---------- the mailbox screen ----------
 

@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import com.telurku.app.game.Decor
 import com.telurku.app.game.DecorSlot
 import com.telurku.app.game.Theme
@@ -155,23 +156,8 @@ fun PetScene(
 private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Long) {
     val night = Engine.isNight(hour)
 
-    // wall
-    val (wall, wallStripe) = when {
-        Decor.DINDING_BIRU in placed -> Color(0xFFCDEBFF) to Color(0xFFB5DEFF)
-        Decor.DINDING_HIJAU in placed -> Color(0xFFD8F5C8) to Color(0xFFC2EBAE)
-        Decor.DINDING_BINTANG in placed -> Color(0xFF3A3170) to Color(0xFF433A80)
-        else -> Color(0xFFFFE9C7) to Color(0xFFFFDDB0)
-    }
-    drawRect(wall, Offset.Zero, Size(SCENE_W * px, FLOOR_Y * px))
-    for (x in 0 until SCENE_W step 6) {
-        drawRect(wallStripe, Offset(x * px, 0f), Size(2 * px, FLOOR_Y * px))
-    }
-    if (Decor.DINDING_BINTANG in placed) {
-        listOf(3 to 5, 12 to 12, 21 to 3, 30 to 9, 37 to 20, 8 to 24, 26 to 27, 17 to 18).forEach { (x, y) ->
-            val twinkle = ((now / 500 + x) % 4).toInt() != 0
-            if (twinkle) drawRect(Pal.yellow, Offset(x * px, y * px), Size(px, px))
-        }
-    }
+    // wall (v22: plain walls with a skirting board, see DecorArt.kt)
+    drawBasicWall(placed, px, now)
 
     drawThemeWall(placed, px, now)
     drawThemeWall2(placed, px, now)
@@ -264,143 +250,32 @@ private fun DrawScope.drawRoom(placed: Set<Decor>, px: Float, hour: Int, now: Lo
                 drawRect(Color(0xFF8E88A0), Offset(x * px, (FLOOR_Y + 2 + y) * px), Size(2.4f * px, 1.2f * px))
             }
         }
-        Decor.KARPET_PELANGI in placed -> {
-            val bands = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF7FC8F8))
-            for (i in 0 until 7) {
-                drawRect(bands[i % 4], Offset((18 + i * 4) * px, (FLOOR_Y + 2) * px), Size(4 * px, 3 * px))
-            }
-        }
-        Decor.KARPET_BIRU in placed -> {
-            drawRect(Color(0xFF7FC8F8), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, 3 * px))
-            drawRect(Color(0xFFB5DEFF), Offset(20 * px, (FLOOR_Y + 3) * px), Size(24 * px, px))
-        }
-        else -> {
-            drawRect(Color(0xFFFF8FA3), Offset(18 * px, (FLOOR_Y + 2) * px), Size(28 * px, 3 * px))
-            drawRect(Color(0xFFFFB6C9), Offset(20 * px, (FLOOR_Y + 3) * px), Size(24 * px, px))
-        }
+        else -> drawBasicRug(placed, px)
     }
 
-    // furniture
-    if (Decor.LUKISAN in placed) {
-        drawRect(Color(0xFF8B5E3C), Offset(20 * px, 5 * px), Size(12 * px, 9 * px))
-        drawRect(Color(0xFF8FD3FF), Offset(21 * px, 6 * px), Size(10 * px, 4 * px))
-        drawRect(Color(0xFF3FA7D6), Offset(21 * px, 10 * px), Size(10 * px, 1.5f * px))
-        drawRect(Color(0xFFFFE9A8), Offset(21 * px, 11.5f * px), Size(10 * px, 1.5f * px))
-        drawRect(Color(0xFFFFE27A), Offset(28 * px, 6.8f * px), Size(1.6f * px, 1.6f * px))
-        val wave = ((now / 400) % 3).toFloat()
-        drawRect(Color.White, Offset((22 + wave * 2) * px, 10 * px), Size(1.5f * px, px * 0.5f))
-    }
-    if (Decor.RAK_BUKU in placed) {
-        val x = 26f
-        val top = FLOOR_Y - 13f
-        drawRect(Pal.outline, Offset(x * px, top * px), Size(9 * px, 13 * px))
-        drawRect(Color(0xFFB0703C), Offset((x + 0.5f) * px, (top + 0.5f) * px), Size(8 * px, 12.5f * px))
-        val books = listOf(Color(0xFFE84A5F), Color(0xFF7FC8F8), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFF9B7BFF))
-        for (shelf in 0 until 3) {
-            val sy = top + 1 + shelf * 4
-            drawRect(Color(0xFF8B5E3C), Offset((x + 0.5f) * px, (sy + 3) * px), Size(8 * px, px * 0.6f))
-            for (b in 0 until 4) {
-                val h = 2.4f + ((b + shelf) % 2) * 0.5f
-                drawRect(books[(b + shelf * 2) % books.size], Offset((x + 1 + b * 1.8f) * px, (sy + 3 - h) * px), Size(1.4f * px, h * px))
+    // furniture (v22): wall pieces, then the pieces along the back wall, moved sideways so the
+    // ones placed together stand side by side (floorLayout), then the ones in front
+    if (Decor.LUKISAN in placed) drawPainting(px, now)
+    if (Decor.PERISAI in placed) drawOlderThemePiece(setOf(Decor.PERISAI), px, now)
+    if (Decor.ROKET_MAINAN in placed) drawOlderThemePiece(setOf(Decor.ROKET_MAINAN), px, now)
+    val shift = floorLayout(placed)
+    for (d in FLOOR_PIECES) {
+        if (d !in placed) continue
+        translate(left = (shift[d] ?: 0f) * px) {
+            when (d) {
+                Decor.KASUR -> drawBed(px)
+                Decor.RAK_BUKU -> drawBookshelf(px)
+                Decor.AKUARIUM -> drawAquarium(px, now)
+                Decor.TANAMAN -> drawBigPlant(px, now)
+                Decor.PAPAN_SELANCAR, Decor.GRAMOFON -> drawOlderThemePiece(setOf(d), px, now)
+                else -> drawThemeFurniture2(setOf(d), px, now)
             }
         }
     }
-    if (Decor.AKUARIUM in placed) {
-        val x = 35f
-        val top = FLOOR_Y - 10f
-        drawRect(Color(0xFF8B5E3C), Offset((x + 1) * px, (top + 6) * px), Size(8 * px, 4 * px))
-        drawRect(Pal.outline, Offset(x * px, top * px), Size(10 * px, 6.5f * px))
-        drawRect(Color(0xFF7FC8F8), Offset((x + 0.5f) * px, (top + 0.8f) * px), Size(9 * px, 5.2f * px))
-        drawRect(Color(0xFFFFE9A8), Offset((x + 0.5f) * px, (top + 5) * px), Size(9 * px, px))
-        drawRect(Color(0xFF3E9A52), Offset((x + 1.5f) * px, (top + 2.5f + (sin(now / 500.0) * 0.3).toFloat()) * px), Size(px * 0.6f, 2.5f * px))
-        for (k in 0 until 2) {
-            val ph = now / (900.0 + k * 300) + k * 2
-            val fx = x + 1.5f + ((sin(ph) + 1) * 3.2).toFloat()
-            val fy = top + 2 + k * 1.5f
-            val c = if (k == 0) Color(0xFFF7A34B) else Color(0xFFE84A5F)
-            drawRect(c, Offset(fx * px, fy * px), Size(1.4f * px, px))
-            drawRect(c, Offset((if (cos(ph) > 0) fx - 0.6f else fx + 1.4f) * px, (fy + 0.2f) * px), Size(px * 0.6f, px * 0.6f))
-        }
-        val bub = ((now / 120) % 5).toFloat()
-        drawRect(Color(0xCCFFFFFF), Offset((x + 7.5f) * px, (top + 4.5f - bub) * px), Size(px * 0.5f, px * 0.5f))
-    }
-    if (Decor.PERISAI in placed) {
-        // two crossed swords behind a shield
-        for (k in 0 until 9) {
-            drawRect(Color(0xFFC9D1DC), Offset((34 + k) * px, (2 + k) * px), Size(px, px))
-            drawRect(Color(0xFFC9D1DC), Offset((42 - k) * px, (2 + k) * px), Size(px, px))
-        }
-        drawRect(Pal.outline, Offset(35 * px, 3.5f * px), Size(7 * px, 7 * px))
-        drawRect(Color(0xFF2F4A8A), Offset(35.5f * px, 4 * px), Size(6 * px, 5 * px))
-        drawRect(Color(0xFF2F4A8A), Offset(36.5f * px, 9 * px), Size(4 * px, px))
-        drawRect(Color(0xFFE0B13A), Offset(38 * px, 4 * px), Size(px, 6 * px))
-        drawRect(Color(0xFFE0B13A), Offset(35.5f * px, 6 * px), Size(6 * px, px))
-    }
-    if (Decor.ROKET_MAINAN in placed) {
-        val swing = (sin(now / 900.0) * 0.6).toFloat()
-        drawRect(Pal.outline, Offset(15 * px, 0f), Size(px * 0.3f, 2 * px))
-        val rx = 13f + swing
-        drawRect(Pal.outline, Offset(rx * px, 2 * px), Size(4 * px, 7 * px))
-        drawRect(Color.White, Offset((rx + 0.5f) * px, 3 * px), Size(3 * px, 5.5f * px))
-        drawRect(Color(0xFFE84A5F), Offset((rx + 0.5f) * px, 2.3f * px), Size(3 * px, 1.2f * px))
-        drawRect(Color(0xFF7FC8F8), Offset((rx + 1.3f) * px, 4.5f * px), Size(1.4f * px, 1.4f * px))
-        drawRect(Color(0xFFE84A5F), Offset((rx - 0.8f) * px, 7 * px), Size(1.2f * px, 2 * px))
-        drawRect(Color(0xFFE84A5F), Offset((rx + 3.6f) * px, 7 * px), Size(1.2f * px, 2 * px))
-        val flame = if ((now / 120) % 2 == 0L) 1.5f else 1f
-        drawRect(Color(0xFFFFD23F), Offset((rx + 1.3f) * px, 9 * px), Size(1.4f * px, flame * px))
-    }
-    if (Decor.PAPAN_SELANCAR in placed) {
-        val x = 16f
-        val top = FLOOR_Y - 17f
-        drawRect(Pal.outline, Offset(x * px, top * px), Size(4 * px, 17 * px))
-        drawRect(Color(0xFF3FBFB0), Offset((x + 0.5f) * px, (top + 0.5f) * px), Size(3 * px, 16 * px))
-        drawRect(Color(0xFFFFD23F), Offset((x + 1.5f) * px, (top + 0.5f) * px), Size(px, 16 * px))
-        drawRect(Color(0xFFFF8FA3), Offset((x + 0.5f) * px, (top + 6) * px), Size(3 * px, 1.5f * px))
-    }
-    if (Decor.GRAMOFON in placed) {
-        val x = 44f
-        val top = FLOOR_Y - 10f
-        drawRect(Color(0xFF8B5E3C), Offset(x * px, (top + 6) * px), Size(7 * px, 4 * px))
-        drawRect(Color(0xFF5A3A22), Offset(x * px, (top + 9) * px), Size(7 * px, px))
-        drawRect(Color(0xFF2A1E33), Offset((x + 0.5f) * px, (top + 5.4f) * px), Size(6 * px, px * 0.8f))
-        drawRect(Color(0xFFE0B13A), Offset((x + 5) * px, (top + 2) * px), Size(px * 0.6f, 4 * px))
-        drawRect(Color(0xFFE0B13A), Offset((x + 3) * px, top * px), Size(5 * px, 3 * px))
-        drawRect(Color(0xFFFFE27A), Offset((x + 3.5f) * px, (top + 0.5f) * px), Size(4 * px, 2 * px))
-        // floating notes
-        val t = ((now / 40) % 100) / 100f
-        drawRect(Pal.outline, Offset((x + 7 + t * 3) * px, (top - 1 - t * 6) * px), Size(px * 0.8f, px * 0.8f))
-        drawRect(Pal.outline, Offset((x + 7.6f + t * 3) * px, (top - 3 - t * 6) * px), Size(px * 0.3f, 2 * px))
-    }
-    if (Decor.ROBOT_MINI in placed) {
-        val rx = 30f + 12f * sin(now / 2600.0).toFloat()
-        val y = FLOOR_Y - 5f
-        drawRect(Pal.outline, Offset(rx * px, y * px), Size(5 * px, 5 * px))
-        drawRect(Color(0xFFC9D1DC), Offset((rx + 0.5f) * px, (y + 0.5f) * px), Size(4 * px, 3.5f * px))
-        val blink = (now / 400) % 6 != 0L
-        if (blink) {
-            drawRect(Color(0xFF4FE3F0), Offset((rx + 1) * px, (y + 1.3f) * px), Size(px, px))
-            drawRect(Color(0xFF4FE3F0), Offset((rx + 3) * px, (y + 1.3f) * px), Size(px, px))
-        }
-        drawRect(Pal.outline, Offset((rx + 2.2f) * px, (y - 1.5f) * px), Size(px * 0.5f, 1.5f * px))
-        drawRect(Color(0xFFE84A5F), Offset((rx + 2) * px, (y - 2) * px), Size(px, px))
-        drawRect(Pal.outline, Offset((rx + 0.5f) * px, (y + 4.5f) * px), Size(4 * px, px))
-    }
-    if (Decor.KASUR in placed) {
-        drawSprite(Furniture.BED, Furniture.BED_PAL, 1 * px, (FLOOR_Y - 5) * px, px)
-    }
-    if (Decor.TANAMAN in placed) {
-        drawSprite(Furniture.PLANT, Furniture.PLANT_PAL, 57 * px, (FLOOR_Y - 8) * px, px)
-    }
-    if (Decor.BOLA in placed) {
-        drawSprite(Furniture.BALL, Furniture.BALL_PAL, 49 * px, (FLOOR_Y + 1) * px, px)
-    }
-    if (Decor.LAMPU in placed) {
-        if (night) {
-            drawRect(Color(0x33FFE27A), Offset(0f, 2 * px), Size(16 * px, 16 * px))
-        }
-        drawSprite(Furniture.LAMP, Furniture.LAMP_PAL, 5 * px, 6 * px, px)
-    }
-    drawThemeFurniture2(placed, px, now)
+    if (Decor.ROBOT_MINI in placed) drawOlderThemePiece(setOf(Decor.ROBOT_MINI), px, now)
+    if (Decor.GAMELAN in placed) drawThemeFurniture2(setOf(Decor.GAMELAN), px, now)
+    if (Decor.BOLA in placed) drawBall(px)
+    if (Decor.LAMPU in placed) drawWallLamp(px, night)
 
     // a themed room gets its own hanging decoration instead of the event lights and flags
     val roomTheme = themeIn(placed, DecorSlot.DINDING)
@@ -539,49 +414,69 @@ private fun DrawScope.drawGiftBox(now: Long, px: Float) {
     if ((now / 300) % 4 == 0L) drawRect(Color.White, Offset((x + 6) * px, (y - 2) * px), Size(px * 0.7f, px * 0.7f))
 }
 
-/** Furniture pixel art. */
-private object Furniture {
-    val BED = listOf(
-        "oooo..........",
-        "owwooooooooooo",
-        "owwbbbbbbbbbbo",
-        "oddddddddddddo",
-        "oooooooooooooo",
-        "o............o",
-    )
-    val BED_PAL = mapOf('o' to Pal.outline, 'w' to Color.White, 'b' to Color(0xFFFFB6C9), 'd' to Color(0xFFB0703C))
-
-    val PLANT = listOf(
-        ".g..g.",
-        "ggg.gg",
-        ".gggg.",
-        "..gg..",
-        "oooooo",
-        "obbbbo",
-        "obbbbo",
-        ".obbo.",
-        ".oooo.",
-    )
-    val PLANT_PAL = mapOf('g' to Color(0xFF6BCB77), 'o' to Pal.outline, 'b' to Color(0xFFD9782E))
-
-    val BALL = listOf(
-        ".ooo.",
-        "orwro",
-        "owrwo",
-        "orwro",
-        ".ooo.",
-    )
-    val BALL_PAL = mapOf('o' to Pal.outline, 'r' to Color(0xFFE84A5F), 'w' to Color.White)
-
-    val LAMP = listOf(
-        "..o..",
-        "..o..",
-        ".ooo.",
-        "oyyyo",
-        "oyyyo",
-        ".ooo.",
-    )
-    val LAMP_PAL = mapOf('o' to Pal.outline, 'y' to Color(0xFFFFE27A))
+/** Theme furniture drawn in this file (v6 themes); [placed] holds the one piece to draw. */
+private fun DrawScope.drawOlderThemePiece(placed: Set<Decor>, px: Float, now: Long) {
+    if (Decor.PERISAI in placed) {
+        // two crossed swords behind a shield
+        for (k in 0 until 9) {
+            drawRect(Color(0xFFC9D1DC), Offset((34 + k) * px, (2 + k) * px), Size(px, px))
+            drawRect(Color(0xFFC9D1DC), Offset((42 - k) * px, (2 + k) * px), Size(px, px))
+        }
+        drawRect(Pal.outline, Offset(35 * px, 3.5f * px), Size(7 * px, 7 * px))
+        drawRect(Color(0xFF2F4A8A), Offset(35.5f * px, 4 * px), Size(6 * px, 5 * px))
+        drawRect(Color(0xFF2F4A8A), Offset(36.5f * px, 9 * px), Size(4 * px, px))
+        drawRect(Color(0xFFE0B13A), Offset(38 * px, 4 * px), Size(px, 6 * px))
+        drawRect(Color(0xFFE0B13A), Offset(35.5f * px, 6 * px), Size(6 * px, px))
+    }
+    if (Decor.ROKET_MAINAN in placed) {
+        val swing = (sin(now / 900.0) * 0.6).toFloat()
+        drawRect(Pal.outline, Offset(15 * px, 0f), Size(px * 0.3f, 2 * px))
+        val rx = 13f + swing
+        drawRect(Pal.outline, Offset(rx * px, 2 * px), Size(4 * px, 7 * px))
+        drawRect(Color.White, Offset((rx + 0.5f) * px, 3 * px), Size(3 * px, 5.5f * px))
+        drawRect(Color(0xFFE84A5F), Offset((rx + 0.5f) * px, 2.3f * px), Size(3 * px, 1.2f * px))
+        drawRect(Color(0xFF7FC8F8), Offset((rx + 1.3f) * px, 4.5f * px), Size(1.4f * px, 1.4f * px))
+        drawRect(Color(0xFFE84A5F), Offset((rx - 0.8f) * px, 7 * px), Size(1.2f * px, 2 * px))
+        drawRect(Color(0xFFE84A5F), Offset((rx + 3.6f) * px, 7 * px), Size(1.2f * px, 2 * px))
+        val flame = if ((now / 120) % 2 == 0L) 1.5f else 1f
+        drawRect(Color(0xFFFFD23F), Offset((rx + 1.3f) * px, 9 * px), Size(1.4f * px, flame * px))
+    }
+    if (Decor.PAPAN_SELANCAR in placed) {
+        val x = 16f
+        val top = FLOOR_Y - 17f
+        drawRect(Pal.outline, Offset(x * px, top * px), Size(4 * px, 17 * px))
+        drawRect(Color(0xFF3FBFB0), Offset((x + 0.5f) * px, (top + 0.5f) * px), Size(3 * px, 16 * px))
+        drawRect(Color(0xFFFFD23F), Offset((x + 1.5f) * px, (top + 0.5f) * px), Size(px, 16 * px))
+        drawRect(Color(0xFFFF8FA3), Offset((x + 0.5f) * px, (top + 6) * px), Size(3 * px, 1.5f * px))
+    }
+    if (Decor.GRAMOFON in placed) {
+        val x = 44f
+        val top = FLOOR_Y - 10f
+        drawRect(Color(0xFF8B5E3C), Offset(x * px, (top + 6) * px), Size(7 * px, 4 * px))
+        drawRect(Color(0xFF5A3A22), Offset(x * px, (top + 9) * px), Size(7 * px, px))
+        drawRect(Color(0xFF2A1E33), Offset((x + 0.5f) * px, (top + 5.4f) * px), Size(6 * px, px * 0.8f))
+        drawRect(Color(0xFFE0B13A), Offset((x + 5) * px, (top + 2) * px), Size(px * 0.6f, 4 * px))
+        drawRect(Color(0xFFE0B13A), Offset((x + 3) * px, top * px), Size(5 * px, 3 * px))
+        drawRect(Color(0xFFFFE27A), Offset((x + 3.5f) * px, (top + 0.5f) * px), Size(4 * px, 2 * px))
+        // floating notes
+        val t = ((now / 40) % 100) / 100f
+        drawRect(Pal.outline, Offset((x + 7 + t * 3) * px, (top - 1 - t * 6) * px), Size(px * 0.8f, px * 0.8f))
+        drawRect(Pal.outline, Offset((x + 7.6f + t * 3) * px, (top - 3 - t * 6) * px), Size(px * 0.3f, 2 * px))
+    }
+    if (Decor.ROBOT_MINI in placed) {
+        val rx = 30f + 12f * sin(now / 2600.0).toFloat()
+        val y = FLOOR_Y - 5f
+        drawRect(Pal.outline, Offset(rx * px, y * px), Size(5 * px, 5 * px))
+        drawRect(Color(0xFFC9D1DC), Offset((rx + 0.5f) * px, (y + 0.5f) * px), Size(4 * px, 3.5f * px))
+        val blink = (now / 400) % 6 != 0L
+        if (blink) {
+            drawRect(Color(0xFF4FE3F0), Offset((rx + 1) * px, (y + 1.3f) * px), Size(px, px))
+            drawRect(Color(0xFF4FE3F0), Offset((rx + 3) * px, (y + 1.3f) * px), Size(px, px))
+        }
+        drawRect(Pal.outline, Offset((rx + 2.2f) * px, (y - 1.5f) * px), Size(px * 0.5f, 1.5f * px))
+        drawRect(Color(0xFFE84A5F), Offset((rx + 2) * px, (y - 2) * px), Size(px, px))
+        drawRect(Pal.outline, Offset((rx + 0.5f) * px, (y + 4.5f) * px), Size(4 * px, px))
+    }
 }
 
 /** Where the pet stands right now (left edge, in scene pixels), for tapping it. */

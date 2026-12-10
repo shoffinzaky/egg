@@ -613,51 +613,23 @@ fun DrawScope.drawKitchen(placed: Set<Decor>, now: Long, px: Float, fill: Float 
     } else drawRect(Color(0xFFFFF3C4), Offset((wx + 9) * px, (wy + 2) * px), Size(2.5f * px, 2.5f * px))
     drawRect(Pal.outline, Offset((wx + ww / 2 - 0.4f) * px, wy * px), Size(px * 0.8f, wh * px))
     drawRect(Color(0xFFFFFFFF), Offset((wx - 1.5f) * px, (wy + wh + 0.5f) * px), Size((ww + 3) * px, 1.2f * px))
-    if (Decor.TIRAI in placed) {
-        val sway = (sin(now / 900.0) * 0.4).toFloat()
-        for (side in 0..1) {
-            val cx = if (side == 0) wx - 2 else wx + ww - 2
-            for (row in 0 until 11) for (col in 0 until 4) {
-                val c = if ((row + col) % 2 == 0) Color(0xFFE84A5F) else Color.White
-                val off = if (row > 6) sway * (row - 6) / 4 else 0f
-                drawRect(c, Offset((cx + col + off) * px, (wy - 1 + row) * px), Size(px + 0.5f, px + 0.5f))
-            }
-        }
-        drawRect(Color(0xFF8B5E3C), Offset((wx - 3) * px, (wy - 2) * px), Size((ww + 6) * px, px * 0.8f))
-    }
-    if (Decor.POT_KEMANGI in placed) {
-        val s = (sin(now / 700.0) * 0.3).toFloat()
-        val bx = wx + 9
-        drawRect(Color(0xFF3E9A52), Offset((bx + 0.5f + s) * px, (wy + wh - 3) * px), Size(3 * px, 2 * px))
-        drawRect(Color(0xFF6BCB77), Offset((bx + s) * px, (wy + wh - 2) * px), Size(4 * px, px))
-        drawRect(Pal.outline, Offset(bx * px, (wy + wh - 1) * px), Size(4 * px, 2 * px))
-        drawRect(Color(0xFFD9782E), Offset((bx + 0.5f) * px, (wy + wh - 1) * px), Size(3 * px, 1.5f * px))
-    }
+    if (Decor.TIRAI in placed) drawKitchenCurtains(px, wx, wy, ww, now)
+    if (Decor.POT_KEMANGI in placed) drawBasil(px, wx + 9, wy + wh - 0.2f, now)
 
     // spice rack
-    if (Decor.RAK_BUMBU in placed) {
-        drawRect(Color(0xFF8B5E3C), Offset(12 * px, 9 * px), Size(13 * px, px))
-        val jars = listOf(Color(0xFFE84A5F), Color(0xFFFFD23F), Color(0xFF6BCB77), Color(0xFFF7A34B))
-        jars.forEachIndexed { k, c ->
-            val x = 13f + k * 3
-            drawRect(Pal.outline, Offset(x * px, 6 * px), Size(2.4f * px, 3 * px))
-            drawRect(c, Offset((x + 0.3f) * px, 7 * px), Size(1.8f * px, 1.8f * px))
-            drawRect(Color(0xFFB0703C), Offset(x * px, 5.5f * px), Size(2.4f * px, px * 0.6f))
-        }
-    }
+    if (Decor.RAK_BUMBU in placed) drawSpiceRack(px)
     // wall clock with the real time
     if (Decor.JAM_DINDING in placed) {
-        val cx = 30f; val cy = 4f
-        drawRect(Pal.outline, Offset((cx - 3) * px, (cy - 3) * px), Size(6 * px, 6 * px))
-        drawRect(Pal.outline, Offset((cx - 3.5f) * px, (cy - 2) * px), Size(7 * px, 4 * px))
-        drawRect(Color.White, Offset((cx - 2.5f) * px, (cy - 2.5f) * px), Size(5 * px, 5 * px))
+        // v22: above the fridge, so it no longer sits behind the hanging lamp
+        val cx = 4.3f; val cy = 3.3f
+        drawClockFace(px, cx, cy)
         val cal = Calendar.getInstance().apply { timeInMillis = now }
         val m = cal.get(Calendar.MINUTE)
         val h = cal.get(Calendar.HOUR) + m / 60f
         val am = Math.toRadians(m * 6.0 - 90)
         val ah = Math.toRadians(h * 30.0 - 90)
-        for (k in 1..4) drawRect(Pal.outline, Offset((cx + cos(am).toFloat() * k * 0.5f - 0.2f) * px, (cy + sin(am).toFloat() * k * 0.5f - 0.2f) * px), Size(px * 0.45f, px * 0.45f))
-        for (k in 1..3) drawRect(Color(0xFFE84A5F), Offset((cx + cos(ah).toFloat() * k * 0.45f - 0.25f) * px, (cy + sin(ah).toFloat() * k * 0.45f - 0.25f) * px), Size(px * 0.5f, px * 0.5f))
+        for (k in 1..4) drawRect(Pal.outline, Offset((cx + cos(am).toFloat() * k * 0.42f - 0.2f) * px, (cy + sin(am).toFloat() * k * 0.42f - 0.2f) * px), Size(px * 0.45f, px * 0.45f))
+        for (k in 1..3) drawRect(Color(0xFFE84A5F), Offset((cx + cos(ah).toFloat() * k * 0.38f - 0.25f) * px, (cy + sin(ah).toFloat() * k * 0.38f - 0.25f) * px), Size(px * 0.5f, px * 0.5f))
     }
 
     if (Decor.OBOR in placed) {
@@ -740,11 +712,7 @@ fun DrawScope.drawKitchen(placed: Set<Decor>, now: Long, px: Float, fill: Float 
     // hanging lamp over the stove
     if (Decor.LAMPU_GANTUNG in placed) {
         val swing = (sin(now / 1100.0) * 0.5).toFloat()
-        drawRect(Pal.outline, Offset((31 + swing * 0.3f) * px, 0f), Size(px * 0.4f, 3 * px))
-        if (night || hour >= 17) drawRect(Color(0x33FFE27A), Offset((25 + swing) * px, 4 * px), Size(13 * px, 10 * px))
-        drawRect(Pal.outline, Offset((28.5f + swing) * px, 3 * px), Size(5.5f * px, 2.5f * px))
-        drawRect(Color(0xFF6BCB77), Offset((29 + swing) * px, 3.4f * px), Size(4.5f * px, 1.6f * px))
-        drawRect(Color(0xFFFFE27A), Offset((30 + swing) * px, 5.4f * px), Size(2.5f * px, px * 0.8f))
+        drawPendantLamp(px, swing, night || hour >= 17)
     }
 }
 

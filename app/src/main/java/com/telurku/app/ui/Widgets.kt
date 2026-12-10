@@ -273,18 +273,23 @@ val LOCK = listOf(
 )
 val LOCK_PAL = mapOf('o' to Pal.outline, 'E' to Color(0xFFC9C2D3), 'y' to Color(0xFFE0A82E), 'Y' to Color(0xFFFFE27A))
 
+/** v22: a shaded 15 x 15 gear (light from the top left). */
 private val GEAR = listOf(
-    "....ooo....",
-    ".oo.oWo.oo.",
-    ".oWooWooWo.",
-    "..oWWWWWo..",
-    "ooWWoooWWoo",
-    "oWWWo.oWWWo",
-    "ooWWoooWWoo",
-    "..oWWWWWo..",
-    ".oWooWooWo.",
-    ".oo.oWo.oo.",
-    "....ooo....",
+    ".....ooooo.....",
+    ".....oWWWo.....",
+    ".ooo.oWWWo.ooo.",
+    ".oWWoWWWWWoGGo.",
+    ".oWWWWWWWWGGGo.",
+    ".ooWWWoooWGGoo.",
+    "ooWWWo...oGGGoo",
+    "oWWWWo...oGGDDo",
+    "ooWWWo...oGDDoo",
+    ".ooWGGoooGDDoo.",
+    ".oGGGGGGDDDDDo.",
+    ".oGGoGDDDDoDDo.",
+    ".ooo.oDDDo.ooo.",
+    ".....oDDDo.....",
+    ".....ooooo.....",
 )
 
 private val BRUSH = listOf(
@@ -323,7 +328,7 @@ fun PixelIconButton(icon: List<String>, pal: Map<Char, Color>, color: Color = Pa
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.size(26.dp).alpha(if (locked) 0.5f else 1f)) {
-            val px = size.width / 11f
+            val px = size.width / maxOf(11, icon.maxOf { it.length })
             drawSprite(icon, pal, 0f, if (pressed) px * 0.5f else 0f, px)
         }
         if (locked) {
@@ -334,10 +339,14 @@ fun PixelIconButton(icon: List<String>, pal: Map<Char, Color>, color: Color = Pa
     }
 }
 
+private val GEAR_PAL = mapOf(
+    'o' to Pal.outline, 'W' to Color(0xFFF4F1F8), 'G' to Color(0xFFC9C2D3), 'D' to Color(0xFF9A8FA8),
+)
+
 /** Opens the settings. */
 @Composable
 fun GearButton(onClick: () -> Unit) =
-    PixelIconButton(GEAR, mapOf('o' to Pal.outline, 'W' to Color(0xFFF4F1F8)), onClick = onClick)
+    PixelIconButton(GEAR, GEAR_PAL, onClick = onClick)
 
 /** Opens the decorations of the room you are in. */
 @Composable

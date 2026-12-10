@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-10 (v0.21)
+**Last updated:** 2026-12-10 (v0.22)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -182,6 +182,7 @@ bug yang belum diperbaiki: `EVALUASI.md`.
 | 91 | v19 (2026-12-10): evaluasi kode. Engine.kt (1.416 baris) dipecah jadi 12 file `*Rules.kt` per topik tanpa mengubah angka/aturan; Engine.kt tinggal angka + pintu masuk (217 baris), jadi layar tidak diubah. Tutorial 6 halaman saat pertama pasang (`ui/Tutorial.kt`, simpanan `tutorialDone`, simpanan lama = sudah), bisa dibuka lagi di Pengaturan > Cara Main. `EVALUASI.md` berisi 13 temuan bug + saran perapian (belum dikerjakan, menunggu persetujuan). | done (belum diuji) | `NEWS_KEY = "v19"` |
 | 92 | v20 (2026-12-10): perbaikan bug dari `EVALUASI.md` (12 dari 13; kinerja gambar ulang ditunda). Kirim surat & main ke teman tidak terputus saat pindah layar (`withContext(NonCancellable)`, `Social.Sent` OK/FAILED/LATER, batas 15 detik); kunjungan: pet berangkat dulu, `Engine.undoVisit` kalau gagal; hapus teman juga hapus `outgoing`; alarm surat diingat (`Reminders.letterTimes`); notifikasi keinginan tanpa nama makanan; kode cadangan baru disimpan + diberitahukan; data sosial rusak disisihkan; siram kebun setelah hujan; baca ulang buku: hadiah sekali sehari per buku (simpanan `rereadDay/rereadToday`); CI tidak menerbitkan APK berkunci sementara. | done (belum diuji) | `NEWS_KEY = "v20"` |
 | 93 | v21 (2026-12-10): **Cita-cita pet + Buku Harian** (rancangan di `RANCANGAN_CITA_CITA.md`, disetujui pengguna). Tiap pet menetas dengan 1 mimpi sesuai sifat (`Dream`, 11 mimpi, `game/DreamRules.kt`), dihitung sejak menetas; terwujud = +30 senang, +30 koin, foto Album, peluang telur langka +1 tingkat. Buku Harian: maks 4 baris per hari + 1 fakta asal masakan, 20 halaman, dibuka dari kartu pet (`ui/Diary.kt`). Kenangan mencatat mimpi (Terwujud/Belum sempat). Pet lama dapat mimpi dihitung dari hari update. Simpanan lama aman (field `opt*`). | done (belum diuji) | `NEWS_KEY = "v21"` |
+| 94 | v22 (2026-12-10): ikon gear baru (15x15 berbayang; `PixelIconButton` kini menyesuaikan ukuran ikon). Gambar baru untuk dekorasi biasa di `ui/DecorArt.kt`: dinding biru/hijau/bintang + list kayu, karpet oval berumbai, kasur, lampu dinding, lukisan, rak buku, akuarium, tanaman besar, bola; dapur: tirai, kemangi, rak bumbu, jam (pindah ke atas kulkas), lampu gantung; semua hiasan halaman. Perabot lantai kamar ditata otomatis (`floorLayout`): bergeser supaya tidak bertumpuk, kasur tetap di kiri. Pratinjau gambar dibuat dengan transpiler Python kecil (di luar repo). | done (belum diuji) | `NEWS_KEY = "v22"` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build
