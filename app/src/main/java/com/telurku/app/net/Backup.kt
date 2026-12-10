@@ -84,7 +84,8 @@ object Backup {
             if (System.currentTimeMillis() - g.backupAt <= EVERY_MS) return
             if (!isOnline(context)) return
             val uid = uid() ?: return
-            upload(g, uid) { ok -> if (ok) onDone?.invoke() }
+            // always: a failed try may have made a new code, which must be saved too
+            upload(g, uid) { onDone?.invoke() }
         } catch (e: Exception) {
         }
     }
@@ -125,6 +126,7 @@ object Backup {
                 // the code belongs to another sign-in (e.g. the save came over without a restore):
                 // make a new code; the next try uploads there
                 g.backupKey = newKey()
+                g.message = "Kode pulih baru dibuat. Catat lagi di Pengaturan."
             }
             try { done(ok) } catch (e: Exception) { }
         }

@@ -90,6 +90,22 @@ internal object TripRules {
         return true
     }
 
+    /**
+     * The visit could not reach the friend: the pet stays home as if it never left
+     * (energy back, today's count back). Only right after [startVisit].
+     */
+    fun undoVisit(g: Game) {
+        if (g.exploring != Place.RUMAH_TEMAN) return
+        g.energy = (g.energy + Place.RUMAH_TEMAN.energy).coerceAtMost(100.0)
+        g.exploring = null
+        g.tripEndsAt = 0
+        g.tripLength = 0
+        g.exploreLeft = 0
+        val code = g.visitCode
+        val n = (g.visitCount[code] ?: 0) - 1
+        if (n <= 0) { g.visitCount.remove(code); g.visitedToday.remove(code) } else g.visitCount[code] = n
+    }
+
     /** A friend's pet came to play here: a happy bonus and a photo, once per visit. */
     fun welcomeGuest(g: Game, id: String, name: String, until: Long): Boolean {
         if (until > g.hostUntil) g.hostUntil = until

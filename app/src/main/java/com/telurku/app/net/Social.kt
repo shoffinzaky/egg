@@ -16,6 +16,8 @@ import com.telurku.app.game.Game
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -144,6 +146,8 @@ object Social {
             val ok = try {
                 ref("codes/$code").setValue(uid).await()
                 true
+            } catch (e: CancellationException) {
+                throw e   // a timeout around the sign-in must stop the loop, not try more codes
             } catch (e: Exception) {
                 false   // taken: the rules refuse to overwrite an existing code
             }
@@ -191,6 +195,8 @@ object Social {
         }
         watch(ref("users/$u/friends")) { snap ->
             val ids = snap.children.mapNotNull { it.key }
+            // a request that became a friendship is no longer needed (it would let them re-add themselves later)
+            for (id in ids) ref("users/$u/outgoing/$id").removeValue()
             friends.removeAll { it.uid !in ids }
             for (id in ids) if (friends.none { it.uid == id }) friends.add(Friend(id, null))
             refreshProfiles()
@@ -245,7 +251,8 @@ object Social {
     private fun watch(r: DatabaseReference, onData: (DataSnapshot) -> Unit) {
         val l = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) = onData(snapshot)
-            override fun onCancelled(error: DatabaseError) {}
+            // the server refused to keep sending updates: show it instead of looking online
+            override fun onCancelled(error: DatabaseError) { status = Status.ERROR }
         }
         r.addValueEventListener(l)
         listeners.add(r to l)
@@ -330,6 +337,7 @@ object Social {
             ref("users/$u/friends/$other").setValue(true).await()
             ref("users/$other/friends/$u").setValue(true).await()
             ref("users/$u/requests/$other").removeValue().await()
+            ref("users/$u/outgoing/$other").removeValue()   // both had asked: my request is done too
             true
         } catch (e: Exception) {
             false
@@ -348,16 +356,41 @@ object Social {
         ref("users/$u/friends/$other").removeValue()
         ref("users/$other/friends/$u").removeValue()
         ref("users/$u/requests/$other").removeValue()
+        // the old friend request was what let them write into my friend list: remove it too
+        ref("users/$u/outgoing/$other").removeValue()
         friends.removeAll { it.uid == other }
     }
 
+    /** How a letter or visit send ended. */
+    enum class Sent {
+        /** The server has it. */
+        OK,
+        /** The server said no (or there was no sign-in): nothing was sent. */
+        FAILED,
+        /** No answer in time: it waits on the phone and goes out once the internet is back. */
+        LATER,
+    }
+
+    /** Waits for the server to take [write]; see [Sent]. Never swallows the caller being cancelled. */
+    private suspend fun send(write: suspend () -> Unit): Sent = try {
+        withTimeout(SEND_TIMEOUT_MS) { write() }
+        Sent.OK
+    } catch (e: TimeoutCancellationException) {
+        Sent.LATER
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Sent.FAILED
+    }
+
+    private const val SEND_TIMEOUT_MS = 15_000L
+
     /** Sends a letter; it can be opened after [delayMinutes]. [gift]: "", "COIN:25" or "FOOD:STROBERI:1". */
-    suspend fun sendLetter(to: String, text: String, sticker: String, gift: String, delayMinutes: Int, stamp: String): Boolean {
-        val u = uid ?: return false
-        if (to in blocked) return false
-        return try {
-            val r = ref("mail/$to").push()
-            r.setValue(
+    suspend fun sendLetter(to: String, text: String, sticker: String, gift: String, delayMinutes: Int, stamp: String): Sent {
+        val u = uid ?: return Sent.FAILED
+        if (to in blocked) return Sent.FAILED
+        return send {
+            ref("mail/$to").push().setValue(
                 mapOf(
                     "from" to u,
                     "fromCode" to myCode,
@@ -370,18 +403,14 @@ object Social {
                     "sentAt" to ServerValue.TIMESTAMP,
                 )
             ).await()
-            true
-        } catch (e: Exception) {
-            false
         }
     }
 
     /** My pet goes to play at [to]'s house for [lengthMs]: it shows up in their bedroom meanwhile. */
-    suspend fun sendVisit(to: String, g: Game, lengthMs: Long): Boolean {
-        val u = uid ?: return false
-        if (to in blocked) return false
-        return try {
-            withTimeout(15_000) {
+    suspend fun sendVisit(to: String, g: Game, lengthMs: Long): Sent {
+        val u = uid ?: return Sent.FAILED
+        if (to in blocked) return Sent.FAILED
+        return send {
                 ref("mail/$to").push().setValue(
                     mapOf(
                         "from" to u,
@@ -405,10 +434,6 @@ object Social {
                         ),
                     )
                 ).await()
-            }
-            true
-        } catch (e: Exception) {
-            false
         }
     }
 

@@ -73,6 +73,16 @@ object Reading {
         return true
     }
 
+    /**
+     * Reading a book again gives its small reward once a day per book (v19: it could be repeated
+     * without end for XP). True when the reward is still open today, and marks it taken.
+     */
+    internal fun takeRereadReward(g: Game, b: Book): Boolean {
+        val today = WorldRules.dayKey(System.currentTimeMillis())
+        if (g.rereadDay != today) { g.rereadDay = today; g.rereadToday.clear() }
+        return g.rereadToday.add(b)
+    }
+
     /** Finished the book with [right] quiz answers correct. Returns the reward lines. */
     fun finish(g: Game, b: Book, right: Int): List<String> {
         val first = b !in g.booksRead
@@ -80,7 +90,8 @@ object Reading {
         val out = mutableListOf<String>()
         g.readTimes++
         g.bookmarks.remove(b)
-        g.happy = (g.happy + if (first) 10 else 5).coerceAtMost(100.0)
+        val rewarded = first || takeRereadReward(g, b)
+        if (rewarded) g.happy = (g.happy + if (first) 10 else 5).coerceAtMost(100.0)
         if (first) {
             g.booksRead.add(b)
             val coins = COINS_FIRST + COINS_PER_RIGHT * right
@@ -88,11 +99,13 @@ object Reading {
             Meta.addXp(g, 15)
             out.add("+$coins koin")
             out.add("+15 XP")
-        } else {
+        } else if (rewarded) {
             Meta.addXp(g, 3)
             out.add("+3 XP")
+        } else {
+            out.add("Hadiah baca ulang: besok lagi.")
         }
-        out.add("Pet ikut senang!")
+        if (rewarded) out.add("Pet ikut senang!")
         if (perfect && g.quizPerfect.add(b)) out.add("Kuis sempurna!")
         g.message = "Selesai membaca ${b.title}. Kuis benar $right/${b.quiz.size}."
         return out
@@ -123,7 +136,7 @@ fun Reading.reachEnding(g: Game, b: Book, id: String): List<String> {
             out.add("+5 XP")
         }
         else -> {
-            Meta.addXp(g, 2)
+            if (Reading.takeRereadReward(g, b)) Meta.addXp(g, 2)
             out.add("Akhir ini sudah pernah ditemukan.")
         }
     }

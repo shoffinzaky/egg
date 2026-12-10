@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -246,6 +247,8 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit, onMailbox: () -> Unit)
     val wateredAt = remember { HashMap<Int, Long>() }
     val harvestedAt = remember { HashMap<Int, Long>() }
     val rain = Engine.weatherAt(now) == Weather.HUJAN
+    // the tap detector below lives as long as the page: it reads the weather through this
+    val rainNow by rememberUpdatedState(rain)
 
     fun water(i: Int) {
         Engine.advance(g)
@@ -297,7 +300,7 @@ fun GardenPanel(g: Game, now: Long, onChange: () -> Unit, onMailbox: () -> Unit)
                         when {
                             i >= g.plotsOwned -> Unit
                             p.ready -> harvest(i)
-                            p.crop != null && !p.watered && !rain -> water(i)
+                            p.crop != null && !p.watered && !rainNow -> water(i)
                             p.crop == null -> { Sound.play(Sfx.TAP); choosing = if (choosing == i) -1 else i }
                         }
                     }
@@ -726,7 +729,6 @@ fun AchievementScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
 @Composable
 fun MissionScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
     BackHandler { onBack() }
-    Engine.refreshMissions(g)
     Column(Modifier.fillMaxSize()) {
     Column(
         Modifier

@@ -755,6 +755,8 @@ class Game {
     val quizPerfect: MutableSet<Book> = mutableSetOf()
     val bookmarks: MutableMap<Book, Int> = mutableMapOf()   // page to open the book at
     var readTimes: Int = 0
+    var rereadDay: Int = 0                    // v19: day of [rereadToday]
+    val rereadToday: MutableSet<Book> = mutableSetOf()       // books whose re-read reward was taken today
     val endings: MutableSet<String> = mutableSetOf()          // "BOOK:node" endings found in Pilih Cerita books
     var seasonHarvests: Int = 0
 

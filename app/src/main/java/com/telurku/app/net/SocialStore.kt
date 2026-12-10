@@ -49,6 +49,9 @@ object SocialStore {
             readLetters(o.optJSONArray("sent"), sent)
             o.optJSONObject("bond")?.let { b -> b.keys().forEach { k -> bond[k] = b.optInt(k, 0) } }
         } catch (e: Exception) {
+            // unreadable: keep the text aside before the next save writes over it (as the game save does)
+            val prefs = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            if (prefs.getString("data_broken", null) == null) prefs.edit().putString("data_broken", raw).apply()
         }
     }
 

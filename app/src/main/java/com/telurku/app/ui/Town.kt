@@ -44,7 +44,9 @@ import com.telurku.app.game.PriceLevel
 import com.telurku.app.game.Stage
 import com.telurku.app.net.Social
 import com.telurku.app.net.SocialStore
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -666,19 +668,30 @@ private fun FriendVisits(g: Game, now: Long, onChange: () -> Unit) {
                 } else {
                     sending = true
                     scope.launch {
-                        // the friend may have gone out or got another guest meanwhile: ask the server first
-                        val blocked = Social.visitBlocked(f.uid)
-                        val ok = blocked == null && Social.sendVisit(f.uid, g, Engine.tripLengthOf(g, Place.RUMAH_TEMAN))
-                        sending = false
-                        if (ok && Engine.startVisit(g, p.code, p.name, SocialStore.hearts(p.code))) {
-                            SocialStore.addBond(p.code, SocialStore.BOND_VISIT)
-                            Social.publishProfile(g)
-                            Sound.play(Sfx.TRIP)
-                        } else {
-                            g.message = blocked ?: if (!ok) "Gagal berangkat. Cek internet." else g.message
-                            Sound.play(Sfx.WRONG)
+                        // NonCancellable: switching tab mid-send must not leave the friend with a guest
+                        // whose pet never left (or a pet that left without the friend knowing)
+                        withContext(NonCancellable) {
+                            // the friend may have gone out or got another guest meanwhile: ask the server first
+                            val blocked = Social.visitBlocked(f.uid)
+                            // the pet leaves here first, so the friend never sees a guest that is still at home
+                            Engine.advance(g)
+                            val left = blocked == null && Engine.startVisit(g, p.code, p.name, SocialStore.hearts(p.code))
+                            val sent = if (left) Social.sendVisit(f.uid, g, g.tripLength) else Social.Sent.FAILED
+                            sending = false
+                            if (left && sent == Social.Sent.FAILED) {
+                                Engine.undoVisit(g)
+                                g.message = "Gagal berangkat. Cek internet."
+                            }
+                            if (left && sent != Social.Sent.FAILED) {
+                                SocialStore.addBond(p.code, SocialStore.BOND_VISIT)
+                                Social.publishProfile(g)
+                                Sound.play(Sfx.TRIP)
+                            } else {
+                                if (blocked != null) g.message = blocked
+                                Sound.play(Sfx.WRONG)
+                            }
+                            onChange()
                         }
-                        onChange()
                     }
                 }
             }

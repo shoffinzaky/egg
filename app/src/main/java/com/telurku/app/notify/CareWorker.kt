@@ -98,7 +98,9 @@ class CareWorker(context: Context, params: WorkerParameters) : Worker(context, p
             if (c != null && g.plots[i].ready) events["harvest:$i:${c.name}"] = "${c.label} siap dipanen!"
         }
         if (g.giftBox) events["gift"] = "Ada kotak misterius di depan pintu!"
-        g.wish?.let { w -> if (!g.asleep && g.exploring == null) events["wish:${w.name}:${g.wishesDone}"] = "${g.name} kepingin ${w.label}!" }
+        // no food name: this check runs the clock on a copy, so the food it picks can differ from the one
+        // the game picks when it opens (the wish itself is chosen at random)
+        if (g.wish != null && !g.asleep && g.exploring == null) events["wish:${g.wishesDone}"] = "${g.name} punya keinginan! Lihat di Dapur."
         if (Meta.isBirthday(g)) events["birthday:${g.generation}"] = "Hari ini ulang tahun ${g.name}!"
         g.cookFood?.let { f ->
             if (now >= g.cookEndsAt) events["cook:${g.cookEndsAt}"] = if (g.cookMixed) "Racikan di dapur sudah matang!" else "${f.label} sudah matang!"

@@ -27,7 +27,7 @@ object Reminders {
     private const val HORIZON_MS = 26L * 60 * 60 * 1000
 
     /** Real moments (ms) when something worth a notification should be true. */
-    fun upcoming(g: Game, now: Long = System.currentTimeMillis()): List<Long> {
+    fun upcoming(g: Game, letters: List<Long>, now: Long = System.currentTimeMillis()): List<Long> {
         val out = mutableListOf<Long>()
         val factor = if (g.fastMode) Engine.FAST_FACTOR else 1
         fun inGameMinutes(min: Double) = now + (min * 60_000.0 / factor).toLong()
@@ -44,7 +44,7 @@ object Reminders {
             }
         }
         if (on(NotifyKind.SURAT)) {
-            for (m in Social.inbox) out.add(m.arriveAt)
+            out.addAll(letters)
         }
 
         // the pet's needs only change while it is home and awake
@@ -68,7 +68,7 @@ object Reminders {
         for (k in 0 until SLOTS) am.cancel(intent(ctx, k))
         // moments closer than a minute apart share one alarm
         val times = mutableListOf<Long>()
-        for (t in upcoming(g)) if (times.isEmpty() || t - times.last() > 60_000) times.add(t)
+        for (t in upcoming(g, letterTimes(ctx))) if (times.isEmpty() || t - times.last() > 60_000) times.add(t)
         times.take(SLOTS).forEachIndexed { k, t ->
             try {
                 // allowed while the phone dozes; no special permission needed
@@ -77,6 +77,23 @@ object Reminders {
             }
         }
     }
+
+    /**
+     * When the letters in the inbox arrive. Only the app knows the inbox (the background check starts
+     * with an empty one), so the times are remembered while the app is connected and reused otherwise.
+     * Without this, every background check cancelled the letter alarms set when the app closed.
+     */
+    private fun letterTimes(ctx: Context): List<Long> {
+        val prefs = ctx.getSharedPreferences("telurku_notify", Context.MODE_PRIVATE)
+        if (Social.status == Social.Status.ONLINE) {
+            val times = Social.inbox.map { it.arriveAt }
+            prefs.edit().putString(KEY_LETTERS, times.joinToString(",")).apply()
+            return times
+        }
+        return prefs.getString(KEY_LETTERS, "").orEmpty().split(',').mapNotNull { it.toLongOrNull() }
+    }
+
+    private const val KEY_LETTERS = "letter_times"
 
     private fun intent(ctx: Context, k: Int): PendingIntent = PendingIntent.getBroadcast(
         ctx, FIRST_CODE + k,

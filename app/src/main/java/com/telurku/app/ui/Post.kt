@@ -66,7 +66,9 @@ import com.telurku.app.net.Letter
 import com.telurku.app.net.Social
 import com.telurku.app.net.SocialStore
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -1155,34 +1157,39 @@ fun WriteLetterScreen(g: Game, onChange: () -> Unit, onBack: () -> Unit) {
                         val f = to ?: return@PixelButton
                         busy = true
                         info = ""
+                        // NonCancellable: leaving this screen mid-send must not skip paying for a letter that goes out
                         scope.launch {
-                            val delayMin = if (kind.maxMinutes > kind.minMinutes) Random.nextInt(kind.minMinutes, kind.maxMinutes + 1) else kind.minMinutes
-                            val ok = Social.sendLetter(f.uid, text.trim(), sticker, gift, delayMin, kind.key)
-                            busy = false
-                            if (!ok) {
-                                info = "Gagal mengirim. Cek internet lalu coba lagi."
-                                return@launch
-                            }
-                            g.coins -= cost
-                            if (gift.startsWith("FOOD:")) {
-                                Food.entries.firstOrNull { it.name == gift.split(":")[1] }?.let { food ->
-                                    val n = (g.pantry[food] ?: 0) - 1
-                                    if (n <= 0) g.pantry.remove(food) else g.pantry[food] = n
+                            withContext(NonCancellable) {
+                                val delayMin = if (kind.maxMinutes > kind.minMinutes) Random.nextInt(kind.minMinutes, kind.maxMinutes + 1) else kind.minMinutes
+                                val result = Social.sendLetter(f.uid, text.trim(), sticker, gift, delayMin, kind.key)
+                                busy = false
+                                if (result == Social.Sent.FAILED) {
+                                    info = "Gagal mengirim. Cek internet lalu coba lagi."
+                                    return@withContext
                                 }
+                                // OK, or LATER: it waits on the phone and goes out once the internet is back
+                                g.coins -= cost
+                                if (gift.startsWith("FOOD:")) {
+                                    Food.entries.firstOrNull { it.name == gift.split(":")[1] }?.let { food ->
+                                        val n = (g.pantry[food] ?: 0) - 1
+                                        if (n <= 0) g.pantry.remove(food) else g.pantry[food] = n
+                                    }
+                                }
+                                val sentAt = System.currentTimeMillis()
+                                val code = f.profile?.code ?: ""
+                                SocialStore.keep(
+                                    SocialStore.sent,
+                                    Letter("", name, code, text.trim(), sticker, gift, sentAt, sentAt + delayMin * 60_000L, kind.key),
+                                )
+                                SocialStore.countSent()
+                                SocialStore.addBond(code, SocialStore.BOND_LETTER)
+                                SocialStore.save(ctx)
+                                Meta.addXp(g, 3)
+                                g.message = if (result == Social.Sent.OK) "Surat untuk $name dikirim! Tiba ${kind.note} lagi."
+                                    else "Internet lambat. Surat untuk $name terkirim begitu tersambung."
+                                onChange()
+                                step = WStep.SENDING
                             }
-                            val sentAt = System.currentTimeMillis()
-                            val code = f.profile?.code ?: ""
-                            SocialStore.keep(
-                                SocialStore.sent,
-                                Letter("", name, code, text.trim(), sticker, gift, sentAt, sentAt + delayMin * 60_000L, kind.key),
-                            )
-                            SocialStore.countSent()
-                            SocialStore.addBond(code, SocialStore.BOND_LETTER)
-                            SocialStore.save(ctx)
-                            Meta.addXp(g, 3)
-                            g.message = "Surat untuk $name dikirim! Tiba ${kind.note} lagi."
-                            onChange()
-                            step = WStep.SENDING
                         }
                     }
                 }

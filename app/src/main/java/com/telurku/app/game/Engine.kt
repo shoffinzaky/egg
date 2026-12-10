@@ -188,6 +188,7 @@ object Engine {
     fun canVisit(g: Game, code: String, name: String): Boolean = TripRules.canVisit(g, code, name)
     fun startVisit(g: Game, code: String, name: String, hearts: Int = 0): Boolean =
         TripRules.startVisit(g, code, name, hearts)
+    fun undoVisit(g: Game) = TripRules.undoVisit(g)
     fun welcomeGuest(g: Game, id: String, name: String, until: Long = 0): Boolean =
         TripRules.welcomeGuest(g, id, name, until)
 

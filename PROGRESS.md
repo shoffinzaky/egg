@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-10 (v0.19)
+**Last updated:** 2026-12-10 (v0.20)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -180,6 +180,7 @@ bug yang belum diperbaiki: `EVALUASI.md`.
 | 89 | v17 (2026-12-09): bug pedagang diskon (barang tema terkunci level tetap bisa dibeli) diperbaiki di `Meta.buyOffer` + tombol; slot baru `DecorSlot.MANDI` (pilih satu, `DecorSlot.single`) dengan 8 kamar mandi bertema (`ui/ThemeBath.kt`), tab "Mandi" di Dekorasi; ruangan bertema (dinding kamar, hiasan dapur terbanyak, kamar mandi) dapat hiasan atas sesuai tema (`ui/ThemeTop.kt`) menggantikan lampu/bendera acara; gembok kecil di semua tombol terkunci (`PixelButton(locked)`); pratinjau pedagang untuk rumah/halaman/kamar mandi. | done (belum diuji) | `NEWS_KEY = "v17"` |
 | 90 | v18 (2026-12-09): ikon kuas (`BrushButton`, terkunci sampai fitur GAYA Lv4) di baris ruangan Rumah dan di Halaman; membuka `DecorPicker` (pratinjau ruangan + pasang/lepas dekorasi milik sendiri untuk ruangan itu). Membeli tetap di Supermarket > Dekorasi. `GearButton` kini memakai `PixelIconButton`. | done (belum diuji) | `NEWS_KEY = "v18"` |
 | 91 | v19 (2026-12-10): evaluasi kode. Engine.kt (1.416 baris) dipecah jadi 12 file `*Rules.kt` per topik tanpa mengubah angka/aturan; Engine.kt tinggal angka + pintu masuk (217 baris), jadi layar tidak diubah. Tutorial 6 halaman saat pertama pasang (`ui/Tutorial.kt`, simpanan `tutorialDone`, simpanan lama = sudah), bisa dibuka lagi di Pengaturan > Cara Main. `EVALUASI.md` berisi 13 temuan bug + saran perapian (belum dikerjakan, menunggu persetujuan). | done (belum diuji) | `NEWS_KEY = "v19"` |
+| 92 | v20 (2026-12-10): perbaikan bug dari `EVALUASI.md` (12 dari 13; kinerja gambar ulang ditunda). Kirim surat & main ke teman tidak terputus saat pindah layar (`withContext(NonCancellable)`, `Social.Sent` OK/FAILED/LATER, batas 15 detik); kunjungan: pet berangkat dulu, `Engine.undoVisit` kalau gagal; hapus teman juga hapus `outgoing`; alarm surat diingat (`Reminders.letterTimes`); notifikasi keinginan tanpa nama makanan; kode cadangan baru disimpan + diberitahukan; data sosial rusak disisihkan; siram kebun setelah hujan; baca ulang buku: hadiah sekali sehari per buku (simpanan `rereadDay/rereadToday`); CI tidak menerbitkan APK berkunci sementara. | done (belum diuji) | `NEWS_KEY = "v20"` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

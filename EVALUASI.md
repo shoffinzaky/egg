@@ -1,4 +1,4 @@
-# Evaluasi kode egg (2026-12-10)
+# Evaluasi kode egg (2026-12-10, diperbarui v0.20)
 
 Tujuan: kode lebih mudah dirawat dan dikembangkan **tanpa mengubah aturan main**.
 Semua angka permainan (harga, waktu, hadiah) dan alur game tetap sama.
@@ -37,38 +37,27 @@ Contoh: prestasi baru cukup satu baris di `GoalRules.reached`.
 - Pemain lama tidak dipaksa melihatnya (simpanan lama dianggap sudah tahu).
 - Bisa dibuka lagi: Pengaturan > **Cara Main**. File: `ui/Tutorial.kt`.
 
-## 2. Masalah yang ditemukan (belum diubah, menunggu persetujuan)
+## 2. Bug yang ditemukan dan perbaikannya (v0.20)
 
-Diurutkan dari yang paling penting. Sebagian kecil mengubah perilaku (memperbaiki bug), jadi sengaja
-belum dikerjakan.
+Setiap temuan dicek dulu di kode sebelum diubah.
 
-### Bug yang bisa merugikan pemain
-
-1. **Surat bisa terkirim gratis / tombol "Mengirim..." macet** (`ui/Post.kt` ±1158, `net/Social.kt` ±355).
-   Koin baru dipotong setelah kirim berhasil, dan pengiriman tidak punya batas waktu.
-   Perbaikan: potong koin dulu, kembalikan kalau gagal; beri batas waktu 15 detik.
-2. **"Tamu hantu" saat main ke rumah teman** (`ui/Town.kt` ±668). Kalau pindah tab saat berangkat,
-   teman bisa melihat tamu padahal pet tidak pergi. Perbaikan: cek dan berangkatkan pet dulu, batalkan kalau gagal.
-3. **Teman yang dihapus bisa menambahkan diri lagi** (`net/Social.kt` ±345 + aturan Firebase).
-   Perbaikan: hapus juga catatan "outgoing" saat menghapus teman.
-4. **Alarm surat bisa hilang** saat pengecekan latar belakang berjalan (`notify/CareWorker.kt` ±49).
-5. **Notifikasi keinginan bisa menyebut makanan yang salah** (`CareWorker.kt` ±101), karena keinginan dipilih acak lagi saat game dibuka.
-6. **Kode cadangan cloud bisa berganti diam-diam** (`net/Backup.kt` ±124).
-7. **Data surat/teman bisa tertimpa kalau gagal dibaca** (`net/SocialStore.kt` ±43).
-
-### Kinerja
-
-8. **Layar utama digambar ulang ~16x per detik** (`ui/MainActivity.kt` ±295). Semua panel ikut
-   dihitung ulang, jadi baterai lebih boros. Perbaikan: jam teks 1 detik, animasi saja yang 60 ms.
-
-### Kecil (1-2 baris)
-
-9. Kebun: siram saat hujan berhenti kadang tidak merespons (`ui/Garden.kt` ±291).
-10. Misi/teka-teki di-refresh saat menggambar layar (`ui/Tasks.kt` ±48, `ui/Garden.kt` ±729); sudah dilakukan oleh Engine.
-11. Pesan "Catat kode baru" setelah pulihkan data langsung tertimpa pesan lain (`ui/SettingsExtra.kt` ±183).
-12. Baca ulang buku memberi XP tanpa batas (`ui/Library.kt` ±1158).
-13. Build rilis diam-diam memakai kunci debug kalau secrets hilang (`app/build.gradle.kts`): APK tidak bisa
-    menimpa versi lama. Sebaiknya build gagal saja.
+| # | Masalah | Status |
+|---|---|---|
+| 1 | Surat bisa gratis kalau keluar layar saat mengirim; tombol "Mengirim..." bisa macet | **Diperbaiki.** Pengiriman tidak terputus walau layar ditutup; tunggu maks 15 detik. Kalau server menolak: tidak bayar. Kalau internet lambat: bayar, surat terkirim begitu tersambung. (Firebase tidak mengizinkan pengirim menarik surat, jadi "tarik kembali" tidak mungkin.) |
+| 2 | "Tamu hantu" saat main ke rumah teman | **Diperbaiki.** Pet berangkat dulu di HP, baru kabar dikirim; kalau server menolak, keberangkatan dibatalkan (energi & jatah kunjungan kembali). |
+| 3 | Teman yang dihapus bisa menambahkan diri lagi | **Diperbaiki.** Catatan "outgoing" dihapus saat menghapus teman dan setelah jadi teman. Aturan Firebase tidak perlu diubah. |
+| 4 | Alarm surat hilang saat cek latar belakang | **Diperbaiki.** Waktu tiba surat diingat di HP (`Reminders.letterTimes`). |
+| 5 | Notifikasi keinginan menyebut makanan yang salah | **Diperbaiki.** Teksnya kini "X punya keinginan! Lihat di Dapur." |
+| 6 | Kode cadangan berganti diam-diam | **Diperbaiki.** Kode baru langsung disimpan dan pemain diberi tahu. |
+| 7 | Data surat/teman tertimpa kalau gagal dibaca | **Diperbaiki.** Teks rusak disisihkan ke `data_broken` dulu. |
+| 8 | Layar utama digambar ulang ~16x per detik | **Belum.** Ini soal hemat baterai, bukan aturan salah. Perbaikannya menyentuh cara semua gambar bergerak menerima waktu (banyak file); sebaiknya dikerjakan terpisah setelah uji di HP. |
+| 9 | Siram kebun tidak merespons setelah hujan berhenti | **Diperbaiki** (`rememberUpdatedState`). |
+| 10 | Misi/teka-teki diperbarui saat menggambar layar | **Diperbaiki.** Cukup dari Engine. |
+| 11 | Pesan "Catat kode baru" tertimpa | **Diperbaiki.** Toast kedua dihapus. |
+| 12 | Baca ulang buku memberi XP tanpa batas | **Diperbaiki.** Hadiah baca ulang sekali sehari per buku (simpanan `rereadDay`, `rereadToday`). |
+| 13 | APK berkunci sementara bisa terbit | **Diperbaiki.** CI tidak menerbitkan APK kalau secrets tanda tangan hilang. |
+| - | Kegagalan koneksi Firebase tidak terlihat; `ensureCode` menelan pembatalan | **Diperbaiki.** Status jadi ERROR (tersambung ulang saat aplikasi dibuka lagi). |
+| - | `MainActivity.resumed` tanpa `@Volatile` | **Tidak benar**, sudah ada `@Volatile`. |
 
 ## 3. Saran perapian berikutnya (tidak mengubah permainan)
 

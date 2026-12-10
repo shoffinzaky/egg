@@ -62,6 +62,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # an APK signed with a temporary key cannot update the one on the phone: never publish it
+          if [ "$SIGNING" != "release" ]; then
+            echo "NOT PUBLISHED: signing secrets missing, the old egg.apk stays in the release" | tee -a build.log
+            exit 0
+          fi
           cp app/build/outputs/apk/release/app-release.apk egg.apk
           gh release delete latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
           gh release create latest egg.apk \

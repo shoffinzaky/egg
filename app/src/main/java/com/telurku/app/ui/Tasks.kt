@@ -45,8 +45,7 @@ private fun Title(text: String) {
  */
 @Composable
 fun TasksPanel(g: Game, onChange: () -> Unit, onAchievements: () -> Unit) {
-    Engine.refreshMissions(g)
-    Engine.refreshRiddle(g)
+    // missions and the riddle are renewed by Engine.advance (every few seconds), not while drawing
 
     // the pet's wish: always clear and specific
     Title("KEINGINAN ${g.name.uppercase()}")

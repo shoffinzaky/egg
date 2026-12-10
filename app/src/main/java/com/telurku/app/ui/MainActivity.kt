@@ -98,7 +98,8 @@ class MainActivity : ComponentActivity() {
         Social.resume()
         Social.start(applicationContext, game)
         // cloud backup at most once an hour, while online (the database goes offline on pause)
-        Backup.maybeUpload(applicationContext, game) { Store.save(this, game) }
+        // changed(): saves, and shows the notice when the backup had to make a new code
+        Backup.maybeUpload(applicationContext, game) { changed() }
     }
 
     override fun onPause() {
@@ -121,7 +122,7 @@ class MainActivity : ComponentActivity() {
         Sound.setMusic(g.music)
         Store.save(this, g)
         Social.start(applicationContext, g)
-        Toast.show("Data berhasil dipulihkan!")
+        // the restore screen already said so (with "catat kode baru" when a new code is needed)
         changed()
     }
 
