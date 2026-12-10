@@ -186,6 +186,7 @@ bug yang belum diperbaiki: `EVALUASI.md`.
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 32 | 4e9b617 | sukses | v0.19 (Engine dipecah jadi 12 file aturan, tutorial pertama pasang, EVALUASI.md). APK 2,47 MB. Lolos pada percobaan pertama. |
 | 31 | 58c22e5 | sukses | v0.18 (ikon kuas per ruangan). APK 2,45 MB (isi dicek). |
 | 30 | f507f01 | sukses | v0.17 (kamar mandi bertema, hiasan atas tema, gembok, bug pedagang). APK 2,45 MB. |
 | 29 | 0c7edde | sukses | v0.16 (gerigi, kebun detail, lagu tenang). APK 2,42 MB; ukuran sama dengan build 27-28 karena APK diratakan per blok 4 KB (isi sudah dicek: string baru ada di dex). |
