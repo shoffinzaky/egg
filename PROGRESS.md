@@ -187,6 +187,7 @@ bug yang belum diperbaiki: `EVALUASI.md`.
 
 | Run | Commit | Hasil | Catatan |
 |---|---|---|---|
+| 33 | ee3813a | sukses | v0.20 (perbaikan 12 bug dari EVALUASI.md). APK 2,47 MB. Lolos pada percobaan pertama. |
 | 32 | 4e9b617 | sukses | v0.19 (Engine dipecah jadi 12 file aturan, tutorial pertama pasang, EVALUASI.md). APK 2,47 MB. Lolos pada percobaan pertama. |
 | 31 | 58c22e5 | sukses | v0.18 (ikon kuas per ruangan). APK 2,45 MB (isi dicek). |
 | 30 | f507f01 | sukses | v0.17 (kamar mandi bertema, hiasan atas tema, gembok, bug pedagang). APK 2,45 MB. |
