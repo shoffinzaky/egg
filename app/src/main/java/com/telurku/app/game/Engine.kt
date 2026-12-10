@@ -206,6 +206,13 @@ object Engine {
     fun claimMissionBonus(g: Game): Boolean = GoalRules.claimMissionBonus(g)
     fun missionsWaiting(g: Game): Int = GoalRules.missionsWaiting(g)
 
+    // ================= the pet's dream and diary (DreamRules) =================
+
+    fun dreamProgress(g: Game): Int = DreamRules.progress(g)
+    /** True the moment the dream comes true; call after every change. */
+    fun checkDream(g: Game): Boolean = DreamRules.check(g)
+    fun diaryPages(g: Game): List<String> = DreamRules.pages(g)
+
     // ================= tastes and Teka-teki Rasa (TasteRules) =================
 
     fun madeOf(f: Food): Set<Food> = TasteRules.madeOf(f)

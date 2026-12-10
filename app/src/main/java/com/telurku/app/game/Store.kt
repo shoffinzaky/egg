@@ -207,6 +207,17 @@ object Store {
         put("foodQuizzes", g.foodQuizzes)
         put("seenNews", g.seenNews)
         put("tutorialDone", g.tutorialDone)
+        put("dream", g.dream?.name ?: "")
+        put("dreamBase", g.dreamBase)
+        put("dreamDone", g.dreamDone)
+        put("petDishes", JSONArray(g.petDishes.map { it.name }))
+        put("petPlaces", JSONArray(g.petPlaces.map { it.name }))
+        put("petTastes", JSONArray(g.petTastes.map { it.name }))
+        put("petDecor", JSONArray(g.petDecor.map { it.name }))
+        put("diaryDay", g.diaryDay)
+        put("diaryToday", JSONArray(g.diaryToday))
+        put("diaryFact", g.diaryFact)
+        put("diary", JSONArray(g.diary))
         put("notifyOff", JSONArray(g.notifyOff.map { it.name }))
         put("backupKey", g.backupKey)
         put("backupAt", g.backupAt)
@@ -233,6 +244,8 @@ object Store {
                     put("trait", m.trait.name)
                     put("days", m.days)
                     put("destination", m.destination)
+                    put("dream", m.dream?.name ?: "")
+                    put("dreamDone", m.dreamDone)
                 })
             }
         })
@@ -424,6 +437,18 @@ object Store {
         foodQuizzes = o.optInt("foodQuizzes", 0)
         seenNews = o.optString("seenNews", "")
         tutorialDone = o.optBoolean("tutorialDone", true)   // players from before the guide already know the game
+        // v21: older saves have no dream; the living pet gets one counted from now (DreamRules.ensure)
+        dream = enumOrNull<Dream>(o.optString("dream"))
+        dreamBase = o.optInt("dreamBase", 0)
+        dreamDone = o.optBoolean("dreamDone", false)
+        readSet(o, "petDishes", petDishes)
+        readSet(o, "petPlaces", petPlaces)
+        readSet(o, "petTastes", petTastes)
+        readSet(o, "petDecor", petDecor)
+        diaryDay = o.optInt("diaryDay", 0)
+        o.optJSONArray("diaryToday")?.let { arr -> for (i in 0 until arr.length()) diaryToday.add(arr.optString(i)) }
+        diaryFact = o.optString("diaryFact", "")
+        o.optJSONArray("diary")?.let { arr -> for (i in 0 until arr.length()) diary.add(arr.optString(i)) }
         readSet(o, "notifyOff", notifyOff)
         backupKey = o.optString("backupKey", "")
         backupAt = o.optLong("backupAt", 0L)
@@ -458,6 +483,8 @@ object Store {
                         trait = enumOf(m.optString("trait"), Trait.CERIA),
                         days = m.optInt("days", 0),
                         destination = m.optString("destination", ""),
+                        dream = enumOrNull<Dream>(m.optString("dream")),
+                        dreamDone = m.optBoolean("dreamDone", false),
                     )
                 )
             }

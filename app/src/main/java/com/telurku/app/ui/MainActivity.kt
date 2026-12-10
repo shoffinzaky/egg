@@ -134,6 +134,8 @@ class MainActivity : ComponentActivity() {
         lastStage = game.stage
         game.bestHearts = maxOf(game.bestHearts, com.telurku.app.net.SocialStore.bestHearts())
         if (Engine.checkAchievements(game).isNotEmpty()) Sound.play(Sfx.ACHIEVE)
+        // v21: the pet's dream came true (after achievements, so its message is the one shown)
+        if (Engine.checkDream(game)) Sound.play(Sfx.ACHIEVE)
         // every new message pops up for a moment as the cream notice
         if (game.messageSeq != lastSeq) {
             lastSeq = game.messageSeq
@@ -538,6 +540,12 @@ private fun BedroomPanel(
             PixelText(if (g.sick) "SAKIT" else "Status", size = 14, color = if (g.sick) Pal.pink else Pal.yellow, modifier = Modifier.weight(1f))
             PixelText("Ketuk pet = kartu pet", size = 11, color = Pal.grey)
         }
+        g.dream?.let { d ->
+            PixelText(
+                if (g.dreamDone) "Mimpi terwujud: ${d.label}" else "Mimpi: ${d.label} ${Engine.dreamProgress(g)}/${d.goal}",
+                size = 12, color = Pal.mint,
+            )
+        }
         StatBar("Kenyang", g.hunger, Pal.orange)
         StatBar("Senang", g.happy, Pal.pink)
         StatBar("Energi", g.energy, Pal.yellow)
@@ -740,14 +748,23 @@ private fun CollectionScreen(g: Game, onBack: () -> Unit) {
             }
 
             Spacer(Modifier.height(12.dp))
-            PixelText("KENANGAN", size = 18, color = Pal.yellow)
+            PixelText("BUKU KENANGAN", size = 18, color = Pal.yellow)
             Spacer(Modifier.height(4.dp))
             if (g.memories.isEmpty()) {
                 PixelText("Pet dewasa yang bertualang tercatat di sini.", size = 13, color = Pal.grey)
             }
             for (m in g.memories) {
                 Box(Modifier.fillMaxWidth().padding(vertical = 3.dp).pixelPanel().padding(6.dp)) {
-                    PixelText("${m.name}: ${m.species.label} ${m.form.label}, ${m.days} hari, kini di ${m.destination}.", size = 13)
+                    Column {
+                        PixelText("${m.name}: ${m.species.label} ${m.form.label}, ${m.days} hari, kini di ${m.destination}.", size = 13)
+                        m.dream?.let { d ->
+                            PixelText(
+                                "Mimpi: ${d.label} · " + if (m.dreamDone) "Terwujud" else "Belum sempat",
+                                size = 12, color = if (m.dreamDone) Color(0xFF3E9A52) else Color(0xFF7A6A8A),
+                            )
+                            if (m.dreamDone) PixelText("\"${d.thanks}\"", size = 12, color = Color(0xFF7A6A8A))
+                        }
+                    }
                 }
             }
 

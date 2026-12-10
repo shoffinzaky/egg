@@ -47,6 +47,7 @@ internal object CareRules {
         if (food.snack) g.snacks++ else g.meals++
         val liked = TasteRules.taste(g, food)
         if (liked != 0) g.tasteKnown.add(food)
+        DreamRules.ate(g, food, liked)
         g.happy += if (liked > 0) 10 else if (liked < 0) -5 else 0
         g.message = when (food) {
             Food.NASI -> "Nyam nyam! ${g.name} makan nasi."
@@ -71,6 +72,7 @@ internal object CareRules {
             g.wish = null
             g.wishCooldown = 150
             g.wishesDone++
+            DreamRules.note(g, "Keinginanku dipenuhi!")
             g.coins += Engine.WISH_COINS
             g.happy += 15
             g.message = "Hore, ${food.label}! Keinginan ${g.name} terpenuhi. +${Engine.WISH_COINS} koin"
@@ -86,6 +88,7 @@ internal object CareRules {
         g.totalBaths++
         Meta.addXp(g, 3)
         g.happy += if (g.trait == Trait.JOROK) -3 else 6
+        DreamRules.note(g, if (g.trait == Trait.JOROK) "Aku dimandikan... brr!" else "Aku mandi. Wangi!")
         clamp(g)
         g.message = "${g.name} sudah bersih, kering, dan wangi!"
         return true
@@ -124,6 +127,7 @@ internal object CareRules {
         g.health = max(g.health, 60.0)
         g.happy -= 10
         clamp(g)
+        DreamRules.note(g, "Aku sakit, minum obat pahit.")
         g.message = "Obatnya pahit, tapi ${g.name} sudah sembuh! Jaga makan dan kebersihannya, ya."
         return true
     }

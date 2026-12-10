@@ -28,10 +28,12 @@ import androidx.compose.ui.window.Dialog
 const val DEV_IG = "zaaaakyyyy"
 
 /** Key of the latest "Apa yang baru" notes; change it with every update that has notes. */
-const val NEWS_KEY = "v20"
+const val NEWS_KEY = "v21"
 
 /** Short notes shown once after the update. */
 val NEWS_LINES = listOf(
+    "Baru: tiap pet punya cita-cita. Wujudkan sebelum dia pensiun!",
+    "Baru: Buku Harian pet. Ketuk pet untuk membacanya.",
     "Baru: panduan Cara Main di Pengaturan.",
     "Perbaikan: kirim surat, main ke rumah teman, notifikasi, cadangan.",
     "Baca ulang buku: hadiah sekali sehari per buku.",

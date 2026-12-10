@@ -615,6 +615,8 @@ data class Memory(
     val trait: Trait,
     val days: Int,
     val destination: String,
+    val dream: Dream? = null,        // v21: the pet's dream, and whether it came true
+    val dreamDone: Boolean = false,
 )
 
 /**
@@ -791,6 +793,19 @@ class Game {
     val notifyOff: MutableSet<NotifyKind> = mutableSetOf()
     var backupKey: String = ""                // secret key of the cloud backup
     var backupAt: Long = 0
+
+    // v21: the pet's dream and diary (see DreamRules); all reset with each new egg
+    var dream: Dream? = null
+    var dreamBase: Int = 0                    // counter value when the dream started
+    var dreamDone: Boolean = false
+    val petDishes: MutableSet<Food> = mutableSetOf()       // dishes this pet ate
+    val petPlaces: MutableSet<Place> = mutableSetOf()      // trips this pet made
+    val petTastes: MutableSet<Food> = mutableSetOf()       // tastes this pet showed
+    val petDecor: MutableSet<Decor> = mutableSetOf()       // bedroom decorations placed for this pet
+    var diaryDay: Int = 0                     // pet day of [diaryToday]
+    val diaryToday: MutableList<String> = mutableListOf()  // today's lines so far
+    var diaryFact: String = ""                // today's fun fact
+    val diary: MutableList<String> = mutableListOf()       // finished pages, oldest first
 
     var soundOn: Boolean = true
     var musicOn: Boolean = true

@@ -44,12 +44,14 @@ internal object LifeRules {
         TripRules.checkTrip(g, now)
         GoalRules.refreshMissions(g, now)
         TasteRules.refreshRiddle(g, now)
+        DreamRules.ensure(g)
     }
 
     /** One game minute of the pet's life. */
     private fun step(g: Game, hour: Int, time: Long, resting: Boolean) {
         if (g.runaway) return
         g.ageMinutes++
+        if (g.stage != Stage.TELUR) DreamRules.stepDay(g)
 
         // on a trip: only gets a little hungry, no mess, no neglect
         if (g.exploring != null) {
@@ -156,9 +158,13 @@ internal object LifeRules {
     private fun hatch(g: Game) {
         g.stage = Stage.BAYI
         g.hunger = 70.0; g.happy = 80.0; g.energy = 90.0; g.clean = 100.0; g.health = 100.0
-        g.message = "Telurnya menetas! Ternyata seekor ${g.species.label}: ${g.name}!"
         g.discovered.add(g.species.name)
         Meta.snap(g, "Menetas!")
+        DreamRules.begin(g)
+        g.diaryDay = DreamRules.day(g)
+        DreamRules.note(g, "Aku baru menetas! Dunia luas sekali.")
+        g.message = "Telurnya menetas! Ternyata seekor ${g.species.label}: ${g.name}! " +
+            "Mimpinya: ${g.dream?.label}."
     }
 
     private fun grow(g: Game) {
@@ -166,16 +172,19 @@ internal object LifeRules {
             Stage.TELUR -> hatch(g)
             Stage.BAYI -> {
                 g.stage = Stage.ANAK
+                DreamRules.note(g, "Aku sudah besar sedikit!")
                 g.message = "${g.name} tumbuh jadi anak-anak!"
                 Meta.snap(g, "Jadi anak-anak")
             }
             Stage.ANAK -> {
                 g.stage = Stage.REMAJA
+                DreamRules.note(g, "Aku sekarang remaja!")
                 g.message = "${g.name} sekarang remaja!"
                 Meta.snap(g, "Jadi remaja")
             }
             Stage.REMAJA -> {
                 g.stage = Stage.DEWASA
+                DreamRules.note(g, "Aku sudah dewasa!")
                 g.form = decideForm(g)
                 g.discovered.add("${g.species.name}:${g.form.name}")
                 Meta.snap(g, "Dewasa: ${g.form.label}")
@@ -219,11 +228,12 @@ internal object LifeRules {
         g.retired = true
         g.asleep = false
         val days = (g.ageMinutes / (24 * 60)).toInt()
-        g.memories.add(0, Memory(g.name, g.species, g.form, g.trait, days, g.trait.destination))
+        g.memories.add(0, Memory(g.name, g.species, g.form, g.trait, days, g.trait.destination, g.dream, g.dreamDone))
         Meta.snap(g, "Berangkat bertualang")
         g.coins += Engine.RETIRE_COINS
         g.message = "${g.name} sudah besar dan berangkat bertualang ke ${g.trait.destination}! " +
-            "Dia meninggalkan hadiah ${Engine.RETIRE_COINS} koin."
+            "Dia meninggalkan hadiah ${Engine.RETIRE_COINS} koin." +
+            (if (g.dreamDone) " Mimpinya terwujud. \"${g.dream?.thanks}\"" else "")
     }
 
     fun bringBack(g: Game) {
@@ -246,7 +256,7 @@ internal object LifeRules {
             g.form == Form.BINTANG -> 2
             g.form == Form.BIASA -> 1
             else -> 0
-        } - g.runawayCount
+        } - g.runawayCount + (if (g.dreamDone) 1 else 0)   // v21: a dream come true helps the next egg
         g.generation++
         layEgg(g, max(0, bonus))
     }
@@ -277,6 +287,7 @@ internal object LifeRules {
         g.sick = false; g.asleep = false
         g.careMistakes = 0; g.meals = 0; g.snacks = 0; g.runawayCount = 0; g.neglectMinutes = 0
         g.birthdayDone = false
+        DreamRules.reset(g)
         g.runaway = false; g.retired = false
         g.lastUpdate = System.currentTimeMillis()
         g.message = when (g.eggRarity) {

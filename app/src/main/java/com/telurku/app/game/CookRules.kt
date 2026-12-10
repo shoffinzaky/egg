@@ -117,6 +117,13 @@ internal object CookRules {
         if (r != null && r.needs.keys.any { it.kind == FoodKind.PREP || it == Food.NASI }) g.twoStepCooks++
         val isNew = r != null && g.recipes.add(r)
         Meta.addXp(g, if (isNew) 15 else 4)
+        DreamRules.note(
+            g, when {
+                r == null -> "Masakan kita gosong. Hihi."
+                isNew -> "Kamu menemukan resep ${f.label}!"
+                else -> "Kamu masak ${f.label}."
+            }
+        )
         g.message = when {
             r == null -> "Ups, gosong. Coba campuran lain!"
             isNew -> "Resep baru: ${f.label}!"

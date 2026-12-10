@@ -51,6 +51,7 @@ internal object GardenRules {
         g.pantry[crop.food] = (g.pantry[crop.food] ?: 0) + n
         g.harvests++
         if (bonus > 0) g.seasonHarvests++
+        DreamRules.note(g, "Kita panen ${crop.label}!")
         Meta.addXp(g, 3)
         p.crop = null
         p.grown = 0.0

@@ -114,6 +114,7 @@ internal object TripRules {
         g.happy = (g.happy + 10).coerceAtMost(100.0)
         Meta.addXp(g, 3)
         Meta.snap(g, "$name main ke rumah")
+        DreamRules.note(g, "$name main ke rumahku!")
         g.message = "Pet $name mampir ke rumahmu!"
         return true
     }
@@ -126,6 +127,10 @@ internal object TripRules {
         g.tripEndsAt = 0
         g.tripLength = 0
         g.trips++
+        DreamRules.went(g, place)
+        DreamRules.note(
+            g, if (place == Place.RUMAH_TEMAN) "Aku main ke rumah ${g.visitName}!" else "Aku jalan-jalan ke ${place.label}!"
+        )
         Meta.addXp(g, 6)
         g.happy = (g.happy + 10).coerceAtMost(100.0)
         val found = mutableListOf<String>()

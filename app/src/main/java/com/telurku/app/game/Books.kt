@@ -90,6 +90,7 @@ object Reading {
         val out = mutableListOf<String>()
         g.readTimes++
         g.bookmarks.remove(b)
+        DreamRules.note(g, "Kamu membacakan ${b.title}.")
         val rewarded = first || takeRereadReward(g, b)
         if (rewarded) g.happy = (g.happy + if (first) 10 else 5).coerceAtMost(100.0)
         if (first) {
@@ -119,6 +120,7 @@ fun Reading.reachEnding(g: Game, b: Book, id: String): List<String> {
     val out = mutableListOf<String>()
     g.readTimes++
     g.bookmarks.remove(b)
+    DreamRules.note(g, "Kamu membacakan ${b.title}.")
     when {
         firstBook -> {
             g.booksRead.add(b)

@@ -134,7 +134,7 @@ private val GUIDE = listOf(
     GuidePage(
         "Siap main!",
         listOf(
-            "Ketuk pet untuk lihat kartunya.",
+            "Ketuk pet: cita-cita & buku harian.",
             "Cara Main ada lagi di Pengaturan.",
         ),
         listOf(

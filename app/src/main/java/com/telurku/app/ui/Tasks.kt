@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -177,6 +181,8 @@ private fun RiddleCard(g: Game, onChange: () -> Unit) {
 /** Tapping the pet: who it is, what it likes, and the way to the collection. */
 @Composable
 fun PetCardDialog(g: Game, onCollection: () -> Unit, onClose: () -> Unit) {
+    var diary by remember { mutableStateOf(false) }
+    if (diary) DiaryDialog(g) { diary = false }
     Dialog(onDismissRequest = onClose) {
         Column(
             Modifier.fillMaxWidth().heightIn(max = 600.dp).pixelPanel().padding(12.dp),
@@ -199,6 +205,17 @@ fun PetCardDialog(g: Game, onCollection: () -> Unit, onClose: () -> Unit) {
                 Spacer(Modifier.height(6.dp))
                 PixelText(g.trait.desc, size = 12, color = SOFT_INK)
 
+                // v21: the pet's dream, the thing to reach before it retires
+                g.dream?.let { d ->
+                    Spacer(Modifier.height(10.dp))
+                    PixelText("CITA-CITA", size = 15, color = Pal.ink)
+                    PixelText("${d.label}: \"${d.wish}\"", size = 12, color = SOFT_INK)
+                    PixelText(
+                        if (g.dreamDone) "Terwujud!" else "${Engine.dreamProgress(g)}/${d.goal} ${d.unit}",
+                        size = 14, color = if (g.dreamDone) Color(0xFF3E9A52) else Pal.ink,
+                    )
+                }
+
                 Spacer(Modifier.height(10.dp))
                 PixelText("SELERA", size = 15, color = Pal.ink)
                 PixelText(Engine.tasteHint(g.species), size = 12, color = SOFT_INK)
@@ -213,6 +230,7 @@ fun PetCardDialog(g: Game, onCollection: () -> Unit, onClose: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PixelButton("Buku\nHarian", Pal.orange, Modifier.weight(1f)) { Sound.play(Sfx.TAP); diary = true }
                 PixelButton("Koleksi", Pal.purple, Modifier.weight(1f)) { onClose(); onCollection() }
                 PixelButton("Tutup", Pal.mint, Modifier.weight(1f)) { onClose() }
             }

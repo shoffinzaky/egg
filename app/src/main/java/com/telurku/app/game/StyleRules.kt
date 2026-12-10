@@ -34,6 +34,7 @@ internal object StyleRules {
         if (d !in g.ownedDecor) return
         if (d.slot.single) g.placedDecor.removeAll { it.slot == d.slot }
         g.placedDecor.add(d)
+        DreamRules.decorated(g, d)
         g.message = "${d.label} dipasang."
     }
 
