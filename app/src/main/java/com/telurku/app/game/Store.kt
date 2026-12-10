@@ -204,6 +204,7 @@ object Store {
         put("foodQuizDay", g.foodQuizDay)
         put("foodQuizzes", g.foodQuizzes)
         put("seenNews", g.seenNews)
+        put("tutorialDone", g.tutorialDone)
         put("notifyOff", JSONArray(g.notifyOff.map { it.name }))
         put("backupKey", g.backupKey)
         put("backupAt", g.backupAt)
@@ -418,6 +419,7 @@ object Store {
         foodQuizDay = o.optInt("foodQuizDay", 0)
         foodQuizzes = o.optInt("foodQuizzes", 0)
         seenNews = o.optString("seenNews", "")
+        tutorialDone = o.optBoolean("tutorialDone", true)   // players from before the guide already know the game
         readSet(o, "notifyOff", notifyOff)
         backupKey = o.optString("backupKey", "")
         backupAt = o.optLong("backupAt", 0L)

@@ -785,6 +785,7 @@ class Game {
     var foodQuizDay: Int = 0                  // day the food quiz reward was last taken
     var foodQuizzes: Int = 0
     var seenNews: String = ""                 // last "Apa yang baru" shown
+    var tutorialDone: Boolean = false         // first-start guide ("Cara main") seen; old saves count as seen
     val notifyOff: MutableSet<NotifyKind> = mutableSetOf()
     var backupKey: String = ""                // secret key of the cloud backup
     var backupAt: Long = 0

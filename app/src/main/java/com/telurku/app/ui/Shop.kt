@@ -360,6 +360,8 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onRestore: (Game) -> Unit, onBack:
     BackHandler { onBack() }
     var newName by remember { mutableStateOf(g.name) }
     var info by remember { mutableStateOf("") }
+    var guide by remember { mutableStateOf(false) }
+    if (guide) TutorialDialog(firstTime = false) { guide = false }
 
     Column(Modifier.fillMaxSize()) {
     Column(
@@ -369,6 +371,8 @@ fun MoreScreen(g: Game, onChange: () -> Unit, onRestore: (Game) -> Unit, onBack:
             .padding(12.dp)
     ) {
         PixelText("PENGATURAN", size = 22, color = Pal.yellow)
+        Spacer(Modifier.height(12.dp))
+        PixelButton("Cara Main", Pal.mint, Modifier.fillMaxWidth()) { Sound.play(Sfx.TAP); guide = true }
         Spacer(Modifier.height(12.dp))
 
         PixelText("NAMA PET", size = 17, color = Pal.yellow)

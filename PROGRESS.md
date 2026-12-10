@@ -3,7 +3,7 @@
 > Log ini dibuat supaya pekerjaan bisa dilanjutkan kalau sesi terputus.
 > Update setiap kali satu langkah selesai.
 
-**Last updated:** 2026-12-09 (v0.18)
+**Last updated:** 2026-12-10 (v0.19)
 
 ## Cara melanjutkan (untuk Claude / sesi berikutnya)
 
@@ -46,6 +46,15 @@ Skala kecil, Firebase tetap dipakai, update kecil sesuai keinginan pengguna.
 | Status berhenti turun saat tidur; pet tertidur sendiri kalau energi habis | Supaya tidak perlu bangun malam-malam. |
 | SharedPreferences + JSON | Data kecil, tanpa dependency tambahan. |
 | Kunci tanda tangan terpisah dari Guardrail (`keystore/telurku.p12`, di-gitignore) | Secrets: `TELURKU_KEYSTORE_B64`, `TELURKU_KEYSTORE_PASSWORD`. |
+
+## Struktur aturan game (sejak v0.19)
+
+`game/Engine.kt` hanya berisi **semua angka permainan** + pintu masuk satu baris per aksi.
+Aturannya ada di file per topik: `WorldRules` (cuaca/musim/hari), `LifeRules` (jam game, tumbuh, kabur,
+pensiun, telur), `CareRules`, `PlayRules`, `StyleRules`, `PantryRules`, `CookRules`, `MarketRules`,
+`GardenRules`, `TripRules`, `GoalRules` (hadiah harian/prestasi/misi), `TasteRules` (selera, teka-teki).
+Aturan baru: tulis di file yang cocok, lalu tambah satu baris di Engine.kt. Evaluasi lengkap + daftar
+bug yang belum diperbaiki: `EVALUASI.md`.
 
 ## Angka permainan (di `game/Engine.kt`)
 
@@ -170,6 +179,7 @@ Skala kecil, Firebase tetap dipakai, update kecil sesuai keinginan pengguna.
 | 88 | v16 (2026-12-09): tombol "Atur" jadi ikon gerigi (`GearButton`); tombol Instagram dihapus, tinggal "Kirim Saran via DM"; tanaman kebun digambar ulang 12x12 detail per tahap (benih, tunas, tumbuh per jenis, panen per jenis) di `ui/CropArt3.kt`; lagu awal baru: lullaby F mayor pelan, gelombang PLUCK (kotak musik) + echo, bass arpeggio segitiga; label "Lagu tenang". | done (belum diuji) | `NEWS_KEY = "v16"` |
 | 89 | v17 (2026-12-09): bug pedagang diskon (barang tema terkunci level tetap bisa dibeli) diperbaiki di `Meta.buyOffer` + tombol; slot baru `DecorSlot.MANDI` (pilih satu, `DecorSlot.single`) dengan 8 kamar mandi bertema (`ui/ThemeBath.kt`), tab "Mandi" di Dekorasi; ruangan bertema (dinding kamar, hiasan dapur terbanyak, kamar mandi) dapat hiasan atas sesuai tema (`ui/ThemeTop.kt`) menggantikan lampu/bendera acara; gembok kecil di semua tombol terkunci (`PixelButton(locked)`); pratinjau pedagang untuk rumah/halaman/kamar mandi. | done (belum diuji) | `NEWS_KEY = "v17"` |
 | 90 | v18 (2026-12-09): ikon kuas (`BrushButton`, terkunci sampai fitur GAYA Lv4) di baris ruangan Rumah dan di Halaman; membuka `DecorPicker` (pratinjau ruangan + pasang/lepas dekorasi milik sendiri untuk ruangan itu). Membeli tetap di Supermarket > Dekorasi. `GearButton` kini memakai `PixelIconButton`. | done (belum diuji) | `NEWS_KEY = "v18"` |
+| 91 | v19 (2026-12-10): evaluasi kode. Engine.kt (1.416 baris) dipecah jadi 12 file `*Rules.kt` per topik tanpa mengubah angka/aturan; Engine.kt tinggal angka + pintu masuk (217 baris), jadi layar tidak diubah. Tutorial 6 halaman saat pertama pasang (`ui/Tutorial.kt`, simpanan `tutorialDone`, simpanan lama = sudah), bisa dibuka lagi di Pengaturan > Cara Main. `EVALUASI.md` berisi 13 temuan bug + saran perapian (belum dikerjakan, menunggu persetujuan). | done (belum diuji) | `NEWS_KEY = "v19"` |
 | 8 | Uji di HP (dilakukan pengguna) | todo | v7 perlu dicek: update dari v6 tanpa kehilangan data, naik level + dialog, tema/baju, pedagang, kotak misterius, Mancing, Masak Kilat, notifikasi baru, pemandangan gunung. |
 
 ## Riwayat build

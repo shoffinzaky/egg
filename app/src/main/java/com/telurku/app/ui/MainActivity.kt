@@ -115,6 +115,7 @@ class MainActivity : ComponentActivity() {
     private fun restore(g: Game) {
         Engine.advance(g)
         g.seenNews = NEWS_KEY
+        g.tutorialDone = true
         game = g
         lastSeq = g.messageSeq
         Sound.setMusic(g.music)
@@ -259,6 +260,12 @@ private fun TelurkuUi(g: Game, onChange: () -> Unit, onRestore: (Game) -> Unit) 
         }
         ToastHost(Modifier.align(Alignment.Center))
         when {
+            // first start: a short guide instead of the update notes (nothing is "new" yet)
+            !g.tutorialDone -> TutorialDialog(firstTime = true) {
+                g.tutorialDone = true
+                g.seenNews = NEWS_KEY
+                onChange()
+            }
             g.lastLevelUp > 0 -> LevelUpDialog(g.lastLevelUp) {
                 g.lastLevelUp = 0
                 onChange()
